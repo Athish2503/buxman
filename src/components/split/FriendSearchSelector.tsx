@@ -16,6 +16,7 @@ interface FriendSearchSelectorProps {
   placeholder?: string;
   className?: string;
   allowAddNew?: boolean;
+  allowSelf?: boolean;
 }
 
 export function FriendSearchSelector({
@@ -25,6 +26,7 @@ export function FriendSearchSelector({
   placeholder = 'Search friends by name, phone or UPI...',
   className,
   allowAddNew = true,
+  allowSelf = false,
 }: FriendSearchSelectorProps) {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -266,6 +268,32 @@ export function FriendSearchSelector({
                   </Button>
                 </div>
               </div>
+            )}
+
+            {/* Self / No one option */}
+            {allowSelf && (
+              <button
+                type="button"
+                onClick={() => handleSelect('')}
+                className={cn(
+                  "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all text-left group mb-1 border border-border/20",
+                  selectedIds.length === 0
+                    ? "bg-primary/20 text-primary font-bold"
+                    : "hover:bg-muted/50 text-muted-foreground"
+                )}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center shrink-0 text-xs">
+                    <User className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="text-xs font-bold">Self / No one</span>
+                </div>
+                {selectedIds.length === 0 && (
+                  <div className="h-5 w-5 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
+                    <Check className="h-3 w-3" strokeWidth={3} />
+                  </div>
+                )}
+              </button>
             )}
 
             {/* Friend List */}

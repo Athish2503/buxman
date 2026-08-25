@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
-import { X, Plus, Film, Tv, Check, Star, User, Clapperboard, Search, Loader2, Pin, ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
+import { X, Plus, Film, Tv, Check, Star, User, Clapperboard, Search, Loader2, Pin, ChevronDown, ChevronUp, AlertTriangle, FolderHeart } from 'lucide-react';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { mediaService } from '@/lib/media-service';
 import { contactService } from '@/lib/contact-service';
-import { MediaRecommendation, MediaPlatform } from '@/types/media';
+import { MediaRecommendation, MediaPlatform, CustomMediaList } from '@/types/media';
+import { FriendSearchSelector } from '@/components/split/FriendSearchSelector';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
 import { cn, rewardBurst } from '@/lib/utils';
@@ -67,9 +68,43 @@ const FormBody = forwardRef<HTMLDivElement, Omit<MediaEntryFormProps, 'open' | '
   const [newFriendName, setNewFriendName]   = useState('');
   const [contacts, setContacts]             = useState(() => contactService.getContacts());
 
+  // Collection / Custom Lists state
+  const [customLists, setCustomLists]         = useState<CustomMediaList[]>(() => mediaService.getCustomLists());
+  const [selectedListIds, setSelectedListIds] = useState<string[]>(initialData?.listIds || []);
+  const [isCreatingListInline, setIsCreatingListInline] = useState(false);
+  const [newListNameInline, setNewListNameInline]     = useState('');
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [success, setSuccess]           = useState(false);
   const [showFullDetails, setShowFullDetails] = useState(false);
+
+  useEffect(() => {
+    const handleListsUpdated = () => {
+      setCustomLists(mediaService.getCustomLists());
+    };
+    window.addEventListener('media-lists-updated', handleListsUpdated);
+    return () => window.removeEventListener('media-lists-updated', handleListsUpdated);
+  }, []);
+
+  const handleToggleList = (listId: string) => {
+    haptics.light();
+    setSelectedListIds(prev =>
+      prev.includes(listId) ? prev.filter(id => id !== listId) : [...prev, listId]
+    );
+  };
+
+  const handleCreateListInline = () => {
+    const trimmed = newListNameInline.trim();
+    if (trimmed) {
+      const created = mediaService.createCustomList({ name: trimmed });
+      setCustomLists(mediaService.getCustomLists());
+      setSelectedListIds(prev => [...prev, created.id]);
+      setNewListNameInline('');
+      setIsCreatingListInline(false);
+      haptics.success();
+      toast.success(`Collection "${created.name}" created`);
+    }
+  };
 
   // ── OMDb debounced search ────────────────────────────────────────────
   const triggerSearch = useCallback((query: string) => {
@@ -218,6 +253,7 @@ const FormBody = forwardRef<HTMLDivElement, Omit<MediaEntryFormProps, 'open' | '
         runtime: runtime || undefined,
         rated: rated || undefined,
         awards: awards || undefined,
+        listIds: selectedListIds.length > 0 ? selectedListIds : undefined,
       };
 
       setSuccess(true);
@@ -232,6 +268,7 @@ const FormBody = forwardRef<HTMLDivElement, Omit<MediaEntryFormProps, 'open' | '
         setPlatform(''); setPosterUrl(''); setReleaseYear('');
         setImdbId(''); setImdbRating(''); setPlot('');
         setDirector(''); setActors(''); setRuntime(''); setRated(''); setAwards('');
+        setSelectedListIds([]); setIsCreatingListInline(false); setNewListNameInline('');
       }
 
       onSubmit(payload);
@@ -528,95 +565,99 @@ const FormBody = forwardRef<HTMLDivElement, Omit<MediaEntryFormProps, 'open' | '
         <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block">
           Recommended By Friend
         </Label>
-        <div className="relative group">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 pt-1 px-1 -mx-1 scroll-smooth">
-            {/* Inline add friend button */}
-            <AnimatePresence mode="wait">
-              {!isAddingFriend ? (
+        <FriendSearchSelector
+          mode="single"
+          value={selectedFriendId}
+          onChange={(val) => setSelectedFriendId((val as string) || '')}
+          placeholder="Search friend by name, phone or UPI..."
+          allowAddNew={true}
+          allowSelf={true}
+        />
+      </div>
+
+      {/* ── Add to Collection / List (Optional) ────────────────────────── */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+            <FolderHeart className="h-3 w-3 text-purple-400" />
+            Add to Collection <span className="font-normal text-muted-foreground/60">(optional)</span>
+          </Label>
+          {selectedListIds.length > 0 && (
+            <span className="text-[9px] font-bold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-full">
+              {selectedListIds.length} selected
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pt-0.5 -mx-1 px-1">
+          {/* Inline Add Collection button or input */}
+          <AnimatePresence mode="wait">
+            {!isCreatingListInline ? (
+              <button
+                type="button"
+                onClick={() => setIsCreatingListInline(true)}
+                className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed border-purple-500/30 bg-purple-500/5 text-purple-400 hover:bg-purple-500/10 hover:border-purple-500/50 text-[10px] font-bold transition-all active:scale-95 whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>New Collection</span>
+              </button>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, width: 0 }}
+                animate={{ opacity: 1, width: 'auto' }}
+                exit={{ opacity: 0, width: 0 }}
+                className="flex items-center gap-1 shrink-0 bg-purple-500/10 rounded-full pr-1 pl-3 border border-purple-500/40"
+              >
+                <input
+                  value={newListNameInline}
+                  onChange={e => setNewListNameInline(e.target.value)}
+                  placeholder="Collection Name"
+                  className="h-8 w-28 bg-transparent text-xs outline-none font-bold text-foreground placeholder:text-muted-foreground/50"
+                  autoFocus
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') { e.preventDefault(); handleCreateListInline(); }
+                    else if (e.key === 'Escape') setIsCreatingListInline(false);
+                  }}
+                />
                 <button
                   type="button"
-                  onClick={() => setIsAddingFriend(true)}
-                  className="h-9 w-9 shrink-0 rounded-full border border-dashed border-border/40 flex items-center justify-center text-muted-foreground hover:border-primary/40 hover:text-primary transition-all active:scale-90"
+                  className="h-6 w-6 rounded-full bg-purple-500 text-white flex items-center justify-center hover:bg-purple-600"
+                  onClick={handleCreateListInline}
                 >
-                  <Plus className="h-4 w-4" />
+                  <Check className="h-3 w-3" />
                 </button>
-              ) : (
-                <motion.div
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: 'auto' }}
-                  exit={{ opacity: 0, width: 0 }}
-                  className="flex items-center gap-1 shrink-0 bg-muted/30 rounded-full pr-1 pl-3 border border-border/40"
-                >
-                  <input
-                    value={newFriendName}
-                    onChange={e => setNewFriendName(e.target.value)}
-                    placeholder="Name"
-                    className="h-9 w-20 bg-transparent text-xs outline-none font-bold text-foreground"
-                    autoFocus
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') { e.preventDefault(); handleAddFriend(); }
-                      else if (e.key === 'Escape') setIsAddingFriend(false);
-                    }}
-                  />
-                  <button type="button" className="h-7 w-7 rounded-full bg-primary/20 text-primary flex items-center justify-center hover:bg-primary/30" onClick={handleAddFriend}>
-                    <Check className="h-3.5 w-3.5" />
-                  </button>
-                  <button type="button" className="h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted/50" onClick={() => setIsAddingFriend(false)}>
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Self / No one chip */}
-            <button
-              type="button"
-              onClick={() => { haptics.light(); setSelectedFriendId(''); }}
-              className={cn(
-                'flex-shrink-0 relative flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border transition-all duration-300 active:scale-95',
-                selectedFriendId === ''
-                  ? 'bg-primary/10 border-primary/40 text-primary'
-                  : 'bg-muted/20 border-transparent text-muted-foreground hover:bg-muted/30'
-              )}
-            >
-              <div className={cn(
-                'h-6 w-6 rounded-full flex items-center justify-center overflow-hidden border transition-colors',
-                selectedFriendId === '' ? 'border-primary/40 bg-primary/20 text-primary' : 'border-background bg-muted/50 text-muted-foreground'
-              )}>
-                <User className="h-3 w-3" />
-              </div>
-              <span className="text-[11px] font-bold whitespace-nowrap">Self / No one</span>
-            </button>
-
-            {contacts.length > 0 && <div className="w-[1px] h-6 bg-border/40 flex-shrink-0 mx-1" />}
-
-            {/* Friend chips */}
-            {contacts.map(c => {
-              const isSelected = selectedFriendId === c.id;
-              return (
                 <button
-                  key={c.id}
                   type="button"
-                  onClick={() => { haptics.light(); setSelectedFriendId(isSelected ? '' : c.id); }}
-                  className={cn(
-                    'flex-shrink-0 relative flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border transition-all duration-300 active:scale-95',
-                    isSelected ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-muted/20 border-transparent text-muted-foreground hover:bg-muted/30'
-                  )}
+                  className="h-6 w-6 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted/50"
+                  onClick={() => setIsCreatingListInline(false)}
                 >
-                  <div className={cn('h-6 w-6 rounded-full flex items-center justify-center overflow-hidden border transition-colors', isSelected ? 'border-primary/40' : 'border-background')}>
-                    {c.avatar ? (
-                      <img src={c.avatar} alt={c.name} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className={cn('h-full w-full flex items-center justify-center', isSelected ? 'bg-primary/20 text-primary' : 'bg-muted/50')}>
-                        <User className="h-3 w-3" />
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-[11px] font-bold whitespace-nowrap">{c.name}</span>
+                  <X className="h-3 w-3" />
                 </button>
-              );
-            })}
-          </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Collection chips */}
+          {customLists.map(l => {
+            const isSelected = selectedListIds.includes(l.id);
+            return (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => handleToggleList(l.id)}
+                className={cn(
+                  'shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-bold transition-all whitespace-nowrap active:scale-95',
+                  isSelected
+                    ? 'bg-purple-500/20 text-purple-300 border-purple-500/50 shadow-[0_0_10px_rgba(168,85,247,0.2)] font-black'
+                    : 'bg-muted/20 border-border/20 text-muted-foreground hover:bg-muted/30'
+                )}
+              >
+                <span>{l.emoji || '🍿'}</span>
+                <span>{l.name}</span>
+                {isSelected && <Check className="h-3 w-3 text-purple-400 shrink-0" />}
+              </button>
+            );
+          })}
         </div>
       </div>
 

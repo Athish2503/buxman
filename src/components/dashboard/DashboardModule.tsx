@@ -135,7 +135,7 @@ function BalanceHeroCard({
               >
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">{greetingText}</p>
                 <h2 className="text-xs font-bold text-foreground tracking-tight mt-0.5">
-                  Financial Hub
+                  Overview
                 </h2>
               </div>
             </div>
@@ -163,7 +163,7 @@ function BalanceHeroCard({
           <div className="mb-4">
             <div className="flex items-baseline justify-between mb-1">
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                {timeframe === 'month' ? 'Spend Current Month' : 'Total Cumulative Spend'}
+                {timeframe === 'month' ? 'Spent This Month' : 'Total Spent'}
               </p>
               <span className="text-[9px] font-mono text-muted-foreground">
                 {filteredExpenses.length} {filteredExpenses.length === 1 ? 'item' : 'items'}
@@ -342,7 +342,6 @@ function QuickActions({ onNavigate }: { onNavigate: (t: any) => void }) {
 
   return (
     <div className="mb-4">
-      <p className="label-caps text-muted-foreground mb-3 px-0.5">Navigation</p>
       <div className="grid grid-cols-4 gap-2.5">
         {actions.map((a, i) => (
           <motion.button
@@ -487,8 +486,8 @@ export function DashboardModule({
     if (pendingAmount > 2000) {
       insights.push({
         id: 'pending-claims',
-        title: 'Pending Claims Nudge',
-        description: `You have ₹${pendingAmount.toLocaleString('en-IN')} in unclaimed reimbursable expenses ready for review.`,
+        title: 'Pending Claims',
+        description: `You have ₹${pendingAmount.toLocaleString('en-IN')} in pending claims.`,
         type: 'warning',
         actionLabel: 'View Claims',
         onClick: () => onNavigate('reimbursements')
@@ -512,7 +511,7 @@ export function DashboardModule({
           insights.push({
             id: `budget-${b.category}`,
             title: 'Budget Alert',
-            description: `Your spend in "${b.category}" has reached ${Math.round(pct)}% of its ₹${limit.toLocaleString('en-IN')} monthly limit.`,
+            description: `${b.category} budget is at ${Math.round(pct)}% (₹${spent.toLocaleString('en-IN')} of ₹${limit.toLocaleString('en-IN')}).`,
             type: 'warning',
             actionLabel: 'Manage',
             onClick: () => onNavigate('settings')
@@ -541,8 +540,8 @@ export function DashboardModule({
       if (topCat && topAmount > 1000) {
         insights.push({
           id: 'top-spending',
-          title: 'Top Category Spend',
-          description: `Your highest spend is in "${topCat}", totaling ₹${topAmount.toLocaleString('en-IN')} this period.`,
+          title: 'Top Category',
+          description: `Highest spend in ${topCat} (₹${topAmount.toLocaleString('en-IN')}).`,
           type: 'info',
           actionLabel: 'Details',
           onClick: () => onNavigate('expenses')
@@ -561,8 +560,8 @@ export function DashboardModule({
         if (kms >= v.serviceInterval * 0.9) {
           insights.push({
             id: `vehicle-service-${v.id}`,
-            title: 'Vehicle Service Alert',
-            description: `${v.name} is approaching its scheduled service interval (${kms.toLocaleString()} km logged).`,
+            title: 'Service Due',
+            description: `${v.name} is due for service soon (${kms.toLocaleString()} km logged).`,
             type: 'warning',
             actionLabel: 'Garage',
             onClick: () => onNavigate('vehicle')
@@ -574,8 +573,8 @@ export function DashboardModule({
     if (insights.length === 0) {
       insights.push({
         id: 'no-alerts',
-        title: 'All Systems Normal',
-        description: 'Your budgets are healthy and all claims are currently up to date.',
+        title: 'All Good',
+        description: 'Budgets and claims are up to date.',
         type: 'success'
       });
     }
@@ -680,7 +679,7 @@ export function DashboardModule({
             {/* Tabbed Analytics Hub */}
             <div className="card-premium p-4 space-y-4">
               <div className="flex items-center justify-between border-b border-border/40 pb-2.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Insights & Analysis</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Analytics</h3>
                 <div className="flex bg-secondary p-0.5 rounded-lg border border-border">
                   {(['trends', 'categories', 'budgets'] as const).map((mode) => {
                     if (mode === 'budgets' && (settings.budgets || []).length === 0) return null;
