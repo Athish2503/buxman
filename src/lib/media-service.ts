@@ -44,6 +44,25 @@ export const mediaService = {
     };
     list.unshift(newItem);
     this.saveMedia(list);
+
+    // Sync custom lists if listIds were provided during creation
+    if (newItem.listIds && newItem.listIds.length > 0) {
+      const customLists = this.getCustomLists();
+      let listsUpdated = false;
+      customLists.forEach(l => {
+        if (newItem.listIds!.includes(l.id)) {
+          if (!l.itemIds.includes(newItem.id)) {
+            l.itemIds.push(newItem.id);
+            l.updatedAt = new Date().toISOString();
+            listsUpdated = true;
+          }
+        }
+      });
+      if (listsUpdated) {
+        this.saveCustomLists(customLists);
+      }
+    }
+
     return newItem;
   },
 
@@ -56,6 +75,30 @@ export const mediaService = {
         updatedAt: new Date().toISOString(),
       };
       this.saveMedia(list);
+
+      // Sync custom lists when updating media recommendation
+      const customLists = this.getCustomLists();
+      let listsUpdated = false;
+      const newListIds = item.listIds || [];
+
+      customLists.forEach(l => {
+        const shouldBeInList = newListIds.includes(l.id);
+        const currentlyInList = l.itemIds.includes(item.id);
+
+        if (shouldBeInList && !currentlyInList) {
+          l.itemIds.push(item.id);
+          l.updatedAt = new Date().toISOString();
+          listsUpdated = true;
+        } else if (!shouldBeInList && currentlyInList) {
+          l.itemIds = l.itemIds.filter(id => id !== item.id);
+          l.updatedAt = new Date().toISOString();
+          listsUpdated = true;
+        }
+      });
+
+      if (listsUpdated) {
+        this.saveCustomLists(customLists);
+      }
     }
   },
 
