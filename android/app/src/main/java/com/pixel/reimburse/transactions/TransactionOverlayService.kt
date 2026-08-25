@@ -2,6 +2,8 @@ package com.pixel.reimburse.transactions
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -9,6 +11,8 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
+import android.transition.AutoTransition
+import android.transition.TransitionManager
 import android.util.Log
 import android.view.*
 import android.view.WindowManager.LayoutParams
@@ -23,6 +27,7 @@ class TransactionOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private var binding: LayoutTransactionOverlayBinding? = null
     private var params: LayoutParams? = null
+    private var pulseAnimator: ObjectAnimator? = null
 
     companion object {
         private const val TAG = "TRANSACTION_DEBUG"
@@ -109,25 +114,24 @@ class TransactionOverlayService : Service() {
             return
         }
 
-        // Premium Spring Entrance Animation
+        // Premium Spring Entrance Animation (Scale + Translate + Alpha)
         binding?.cardContainer?.apply {
             alpha = 0f
-            translationY = -200f
-            scaleX = 0.95f
-            scaleY = 0.95f
+            translationY = -180f
+            scaleX = 0.96f
+            scaleY = 0.96f
             animate()
                 .alpha(1f)
                 .translationY(0f)
                 .scaleX(1f)
                 .scaleY(1f)
-                .setDuration(500)
-                .setInterpolator(android.view.animation.OvershootInterpolator(1.2f))
+                .setDuration(450)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
                 .start()
         }
     }
 
     private fun updateOverlay(amount: Double, merchant: String, appName: String, type: String, account: String) {
-        // Pulse animation to indicate update
         binding?.cardContainer?.animate()
             ?.scaleX(1.02f)
             ?.scaleY(1.02f)
@@ -172,41 +176,65 @@ class TransactionOverlayService : Service() {
         }
     }
 
+    private fun startPulseAnimation() {
+        pulseAnimator?.cancel()
+        val b = binding ?: return
+        pulseAnimator = ObjectAnimator.ofFloat(b.ivHeaderDot, "alpha", 1.0f, 0.25f, 1.0f).apply {
+            duration = 1400
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    private fun formatCategoryLabel(category: String): String {
+        val lower = category.lowercase()
+        return when {
+            lower.contains("meal") || lower.contains("food") || lower.contains("dining") -> "🍔 $category"
+            lower.contains("travel") || lower.contains("ride") || lower.contains("cab") || lower.contains("fuel") -> "🚕 $category"
+            lower.contains("shop") || lower.contains("store") || lower.contains("retail") -> "🛍️ $category"
+            lower.contains("health") || lower.contains("med") || lower.contains("doctor") -> "🏥 $category"
+            lower.contains("salary") || lower.contains("income") || lower.contains("payroll") -> "💼 $category"
+            lower.contains("refund") -> "↩️ $category"
+            lower.contains("gift") -> "🎁 $category"
+            lower.contains("bill") || lower.contains("util") || lower.contains("recharge") -> "⚡ $category"
+            else -> "🏷️ $category"
+        }
+    }
+
     private fun setupUI(amount: Double, merchant: String, appName: String, type: String, account: String) {
         val b = binding ?: return
         selectedCategory = null
 
         val isCredit = type == "credit"
-        val accentColor = if (isCredit) 0xFF10B981.toInt() else 0xFFEF4444.toInt() // Emerald vs Red
+        // Semantic Accents: Rose Coral (#FB7185) for Debit, Mint Emerald (#34D399) for Credit
+        val accentColor = if (isCredit) 0xFF34D399.toInt() else 0xFFFB7185.toInt()
         val displayMerchant = if (merchant.isBlank() || merchant == "UNKNOWN MERCHANT") "Unknown Merchant" else merchant
         val displayAccount = if (account.isBlank()) "Account ending ****" else account
 
-        // Amount hierarchy focus
+        // Amount & Status Typography
         b.tvOverlayAmount.text = "₹${"%,.2f".format(amount)}"
         b.tvOverlayAmount.setTextColor(accentColor)
         
         b.tvOverlayMerchant.text = "$displayMerchant • $displayAccount"
-        b.tvSourceApp.text = if (isCredit) "CREDIT DETECTED" else "DEBIT DETECTED"
+        b.tvSourceApp.text = if (isCredit) "MONEY RECEIVED" else "DEBIT DETECTED"
         b.tvSourceApp.setTextColor(accentColor)
-        
-        // Icon Tint
-        val headerIcon = (b.tvSourceApp.parent as android.view.ViewGroup).getChildAt(0) as? android.widget.ImageView
-        headerIcon?.setImageResource(if (isCredit) android.R.drawable.presence_online else android.R.drawable.presence_busy)
-        headerIcon?.setColorFilter(accentColor)
+        b.ivHeaderDot.setColorFilter(accentColor)
+        startPulseAnimation()
 
         b.btnOverlaySave.backgroundTintList = android.content.res.ColorStateList.valueOf(accentColor)
-        b.btnOverlaySave.text = if (isCredit) "Record Income" else "Record Expense"
+        b.btnOverlaySave.text = if (isCredit) "Record Income  →" else "Record Expense  →"
 
-        // Reimbursable switch visibility & default state
+        // Reimbursable switch
         b.switchReimbursable.visibility = if (isCredit) View.GONE else View.VISIBLE
         b.switchReimbursable.isChecked = false
 
-        // Splits and contact section
+        // Expandable split section toggle
         b.switchSplit.visibility = if (isCredit) View.GONE else View.VISIBLE
         b.switchSplit.isChecked = false
         b.layoutSplitSection.visibility = View.GONE
 
         b.switchSplit.setOnCheckedChangeListener { _, isChecked ->
+            TransitionManager.beginDelayedTransition(b.cardContainer, AutoTransition().apply { duration = 250 })
             b.layoutSplitSection.visibility = if (isChecked) View.VISIBLE else View.GONE
             updateSplitSummary(amount)
         }
@@ -230,7 +258,7 @@ class TransactionOverlayService : Service() {
             contacts.forEach { (contactId, name) ->
                 val themedCtx = ContextThemeWrapper(this, R.style.AppTheme)
                 val chip = Chip(themedCtx, null, com.google.android.material.R.attr.chipStyle)
-                chip.text = name
+                chip.text = "👤 $name"
                 chip.isCheckable = true
                 chip.setTextColor(0xFFFFFFFF.toInt())
                 chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(0x1AFFFFFF)
@@ -245,28 +273,30 @@ class TransactionOverlayService : Service() {
             }
         }
 
-        // Dynamic category chips
+        // Category Pills setup
         b.chipGroupOverlayCategories.removeAllViews()
         val currentCategories = if (isCredit) listOf("Salary", "Refund", "Cash Deposit", "Gift", "Other") else loadCategoriesFromStorage()
         
         currentCategories.forEach { category ->
             val themedContext = ContextThemeWrapper(this, R.style.AppTheme)
             val chip = Chip(themedContext, null, com.google.android.material.R.attr.chipStyle)
-            chip.text = category
+            chip.text = formatCategoryLabel(category)
             chip.isCheckable = true
             chip.setTextColor(0xFFFFFFFF.toInt())
-            chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(0x1AFFFFFF)
-            chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(0x33FFFFFF)
+            chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(0x14FFFFFF)
+            chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(0x20FFFFFF)
             chip.chipStrokeWidth = 1f
 
             chip.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) {
                     selectedCategory = category
                     chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(accentColor)
-                    chip.chipStrokeWidth = 0f
+                    chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(accentColor)
+                    chip.chipStrokeWidth = 1.5f
                 } else {
                     if (selectedCategory == category) selectedCategory = null
-                    chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(0x1AFFFFFF)
+                    chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(0x14FFFFFF)
+                    chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(0x20FFFFFF)
                     chip.chipStrokeWidth = 1f
                 }
             }
@@ -295,7 +325,7 @@ class TransactionOverlayService : Service() {
             } else {
                 b.btnOverlaySave.isEnabled = true
                 b.btnOverlaySave.text = "Retry Save"
-                b.btnOverlaySave.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFF59E0B.toInt()) // Amber
+                b.btnOverlaySave.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFF59E0B.toInt())
             }
         }
 
@@ -307,7 +337,7 @@ class TransactionOverlayService : Service() {
 
     private fun setupDragBehavior() {
         val b = binding ?: return
-        b.cardContainer.setOnTouchListener(object : View.OnTouchListener {
+        val touchListener = object : View.OnTouchListener {
             private var initialTouchY = 0f
             private var initialY = 0
 
@@ -324,7 +354,11 @@ class TransactionOverlayService : Service() {
                         p.y = initialY + deltaY.toInt()
 
                         if (deltaY < 0) {
-                            b.cardContainer.alpha = (1f + deltaY / 800f).coerceIn(0.2f, 1f)
+                            val alphaFactor = (1f + deltaY / 600f).coerceIn(0.25f, 1f)
+                            val scaleFactor = (1f + deltaY / 2400f).coerceIn(0.92f, 1f)
+                            b.cardContainer.alpha = alphaFactor
+                            b.cardContainer.scaleX = scaleFactor
+                            b.cardContainer.scaleY = scaleFactor
                         }
 
                         try { windowManager.updateViewLayout(b.root, p) } catch (e: Exception) {}
@@ -335,34 +369,38 @@ class TransactionOverlayService : Service() {
                         if (deltaY < -200) {
                             dismissWithAnimation()
                         } else {
-                            // Snap back with animation
-                            val animator = android.animation.ValueAnimator.ofInt(p.y, 120)
-                            animator.duration = 300
-                            animator.interpolator = android.view.animation.OvershootInterpolator()
+                            // Smooth Snap Back
+                            val animator = ValueAnimator.ofInt(p.y, 120)
+                            animator.duration = 280
+                            animator.interpolator = android.view.animation.OvershootInterpolator(1.2f)
                             animator.addUpdateListener { 
                                 p.y = it.animatedValue as Int
                                 try { windowManager.updateViewLayout(b.root, p) } catch (e: Exception) {}
                             }
                             animator.start()
-                            b.cardContainer.animate().alpha(1f).setDuration(200).start()
+                            b.cardContainer.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).start()
                         }
                         return true
                     }
                 }
                 return false
             }
-        })
+        }
+
+        b.cardContainer.setOnTouchListener(touchListener)
+        b.viewDragHandle.setOnTouchListener(touchListener)
     }
 
     private fun dismissWithAnimation() {
         if (!isShowing) return
         isShowing = false
+        pulseAnimator?.cancel()
         binding?.cardContainer?.animate()
             ?.alpha(0f)
-            ?.translationY(-300f)
-            ?.scaleX(0.9f)
-            ?.scaleY(0.9f)
-            ?.setDuration(350)
+            ?.translationY(-250f)
+            ?.scaleX(0.92f)
+            ?.scaleY(0.92f)
+            ?.setDuration(320)
             ?.setInterpolator(android.view.animation.AccelerateInterpolator())
             ?.setListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
@@ -485,8 +523,11 @@ class TransactionOverlayService : Service() {
     private fun updateSplitSummary(totalAmount: Double) {
         val b = binding ?: return
         val selectedChips = getSelectedContacts()
+
+        TransitionManager.beginDelayedTransition(b.cardContainer, AutoTransition().apply { duration = 200 })
+
         if (selectedChips.isEmpty()) {
-            b.tvSplitSummary.text = "Select contacts to see split details"
+            b.tvSplitSummary.text = "Select contacts to calculate split"
             b.layoutOverlayUpiSetup.visibility = View.GONE
             b.layoutOverlayQrContainer.visibility = View.GONE
             return
@@ -509,11 +550,11 @@ class TransactionOverlayService : Service() {
             val upiUrl = "upi://pay?pa=${upiId.trim()}&pn=${java.net.URLEncoder.encode(name, "UTF-8")}&am=${"%.2f".format(splitAmount)}&cu=INR"
 
             val settings = loadSettingsFromStorage()
-            val accentColorHex = settings?.optString("accentColor", "#7C3AED") ?: "#7C3AED"
+            val accentColorHex = settings?.optString("accentColor", "#FB7185") ?: "#FB7185"
             val darkColor = try {
                 android.graphics.Color.parseColor(accentColorHex)
             } catch (e: Exception) {
-                0xFF7C3AED.toInt()
+                0xFFFB7185.toInt()
             }
 
             val qrBitmap = QRCodeGenerator.generate(upiUrl, 400, darkColor, android.graphics.Color.WHITE)
@@ -532,8 +573,8 @@ class TransactionOverlayService : Service() {
                 val chip = b.chipGroupSplitContacts.getChildAt(i) as? Chip
                 if (chip != null && chip.isChecked) {
                     val contactId = chip.tag as? String ?: ""
-                    val name = chip.text.toString()
-                    list.add(Pair(contactId, name))
+                    val rawName = chip.text.toString().replace("👤 ", "")
+                    list.add(Pair(contactId, rawName))
                 }
             }
         } catch (e: Exception) {
@@ -621,12 +662,12 @@ class TransactionOverlayService : Service() {
         b.etOverlayUpiId.clearFocus()
         b.layoutSuccessAnimation.visibility = View.VISIBLE
         b.layoutSuccessAnimation.alpha = 0f
-        b.layoutSuccessAnimation.animate().alpha(1f).setDuration(200).start()
+        b.layoutSuccessAnimation.animate().alpha(1f).setDuration(180).start()
 
         b.ivSuccessTick.scaleX = 0f
         b.ivSuccessTick.scaleY = 0f
         b.ivSuccessTick.animate()
-            .scaleX(1.1f).scaleY(1.1f).setDuration(400)
+            .scaleX(1.1f).scaleY(1.1f).setDuration(350)
             .setInterpolator(android.view.animation.OvershootInterpolator(2.0f))
             .withEndAction {
                 b.ivSuccessTick.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150).start()
@@ -636,16 +677,17 @@ class TransactionOverlayService : Service() {
         b.viewBurstRing.scaleY = 0.1f
         b.viewBurstRing.alpha = 1f
         b.viewBurstRing.animate()
-            .scaleX(4.0f).scaleY(4.0f).alpha(0f).setDuration(600)
+            .scaleX(3.8f).scaleY(3.8f).alpha(0f).setDuration(550)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
 
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             dismissWithAnimation()
-        }, 1200)
+        }, 1100)
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        pulseAnimator?.cancel()
         binding?.let {
             try { windowManager.removeView(it.root) } catch (e: Exception) {}
         }
@@ -653,3 +695,4 @@ class TransactionOverlayService : Service() {
         isShowing = false
     }
 }
+

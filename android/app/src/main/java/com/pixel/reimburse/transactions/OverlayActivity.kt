@@ -2,16 +2,19 @@ package com.pixel.reimburse.transactions
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.transition.AutoTransition
+import android.transition.TransitionManager
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
-import android.animation.ValueAnimator
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
 import com.google.android.material.chip.Chip
@@ -24,6 +27,7 @@ class OverlayActivity : AppCompatActivity() {
     private lateinit var binding: LayoutTransactionOverlayBinding
     private var selectedCategory: String? = null
     private var isSavingOrDismissing = false
+    private var pulseAnimator: ObjectAnimator? = null
 
     // Default categories if loading from storage fails
     private var categories: List<String> = listOf("Meals", "Travel", "Shopping", "Health", "Other")
@@ -77,10 +81,39 @@ class OverlayActivity : AppCompatActivity() {
         setupAnimations()
     }
 
+    private fun startPulseAnimation() {
+        pulseAnimator?.cancel()
+        pulseAnimator = ObjectAnimator.ofFloat(binding.ivHeaderDot, "alpha", 1.0f, 0.25f, 1.0f).apply {
+            duration = 1400
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    private fun formatCategoryLabel(category: String): String {
+        val lower = category.lowercase()
+        return when {
+            lower.contains("meal") || lower.contains("food") || lower.contains("dining") -> "🍔 $category"
+            lower.contains("travel") || lower.contains("ride") || lower.contains("cab") || lower.contains("fuel") -> "🚕 $category"
+            lower.contains("shop") || lower.contains("store") || lower.contains("retail") -> "🛍️ $category"
+            lower.contains("health") || lower.contains("med") || lower.contains("doctor") -> "🏥 $category"
+            lower.contains("salary") || lower.contains("income") || lower.contains("payroll") -> "💼 $category"
+            lower.contains("refund") -> "↩️ $category"
+            lower.contains("gift") -> "🎁 $category"
+            lower.contains("bill") || lower.contains("util") || lower.contains("recharge") -> "⚡ $category"
+            else -> "🏷️ $category"
+        }
+    }
+
     private fun setupUI(amount: Double, merchant: String, appName: String, type: String, account: String) {
         val isCredit = type == "credit"
         val isQuickAdd = appName == "Widget" && merchant.isBlank() && amount == 0.0
-        val accentColor = if (isCredit) 0xFF10B981.toInt() else 0xFFEF4444.toInt() // Emerald Green vs Rose Red
+        // Semantic Accents: Rose Coral (#FB7185) for Debit, Mint Emerald (#34D399) for Credit, Violet Indigo (#A78BFA) for Quick Add
+        val accentColor = when {
+            isQuickAdd -> 0xFFA78BFA.toInt()
+            isCredit -> 0xFF34D399.toInt()
+            else -> 0xFFFB7185.toInt()
+        }
         val displayMerchant = when {
             isQuickAdd -> "Enter merchant name below"
             merchant.isBlank() || merchant == "UNKNOWN MERCHANT" -> "Unknown Merchant"
@@ -90,41 +123,39 @@ class OverlayActivity : AppCompatActivity() {
 
         // Value Hierarchy
         if (isQuickAdd) {
-            // Quick-add mode: hide static amount/merchant, show editable fields
-            binding.tvOverlayAmount.visibility = android.view.View.GONE
-            binding.tvOverlayMerchant.visibility = android.view.View.GONE
-            binding.etQuickAmount.visibility = android.view.View.VISIBLE
-            binding.tvAmountPrefix.visibility = android.view.View.VISIBLE
-            binding.etQuickVendor.visibility = android.view.View.VISIBLE
+            binding.tvOverlayAmount.visibility = View.GONE
+            binding.tvOverlayMerchant.visibility = View.GONE
+            binding.etQuickAmount.visibility = View.VISIBLE
+            binding.tvAmountPrefix.visibility = View.VISIBLE
+            binding.etQuickVendor.visibility = View.VISIBLE
             binding.etQuickAmount.requestFocus()
         } else {
             binding.tvOverlayAmount.text = "₹${"%.2f".format(amount)}"
             binding.tvOverlayAmount.setTextColor(accentColor)
             binding.tvOverlayMerchant.text = "$displayMerchant • $displayAccount"
-            binding.tvOverlayAmount.visibility = android.view.View.VISIBLE
-            binding.tvOverlayMerchant.visibility = android.view.View.VISIBLE
-            binding.etQuickAmount.visibility = android.view.View.GONE
-            binding.tvAmountPrefix.visibility = android.view.View.GONE
-            binding.etQuickVendor.visibility = android.view.View.GONE
+            binding.tvOverlayAmount.visibility = View.VISIBLE
+            binding.tvOverlayMerchant.visibility = View.VISIBLE
+            binding.etQuickAmount.visibility = View.GONE
+            binding.tvAmountPrefix.visibility = View.GONE
+            binding.etQuickVendor.visibility = View.GONE
         }
 
-        // Dot Pulsar & Badge Name
+        // Live Status Pill & Pulse Dot
         binding.tvSourceApp.text = when {
             isQuickAdd -> "QUICK ADD"
-            isCredit -> "CREDIT DETECTED"
+            isCredit -> "MONEY RECEIVED"
             else -> "DEBIT DETECTED"
         }
-        binding.tvSourceApp.setTextColor(if (isQuickAdd) 0xFF8B5CF6.toInt() else accentColor)
-        binding.ivHeaderDot.setColorFilter(if (isQuickAdd) 0xFF8B5CF6.toInt() else accentColor)
+        binding.tvSourceApp.setTextColor(accentColor)
+        binding.ivHeaderDot.setColorFilter(accentColor)
+        startPulseAnimation()
 
-        // Adjust Action buttons & text tint
-        binding.btnOverlaySave.backgroundTintList = android.content.res.ColorStateList.valueOf(
-            if (isQuickAdd) 0xFF8B5CF6.toInt() else accentColor
-        )
+        // Action button tint & text
+        binding.btnOverlaySave.backgroundTintList = ColorStateList.valueOf(accentColor)
         binding.btnOverlaySave.text = when {
-            isQuickAdd -> "Save Expense"
-            isCredit -> "Record Income"
-            else -> "Record Expense"
+            isQuickAdd -> "Save Expense  →"
+            isCredit -> "Record Income  →"
+            else -> "Record Expense  →"
         }
 
         // Hide reimbursable switch for credit alerts
@@ -133,9 +164,11 @@ class OverlayActivity : AppCompatActivity() {
 
         binding.switchSplit.visibility = if (isCredit) View.GONE else View.VISIBLE
         binding.switchSplit.isChecked = false
+        binding.layoutSplitSection.visibility = View.GONE
 
-        // Load and setup contacts chip group
+        // Expandable split section toggle with smooth transition
         binding.switchSplit.setOnCheckedChangeListener { _, isChecked ->
+            TransitionManager.beginDelayedTransition(binding.cardContainer, AutoTransition().apply { duration = 250 })
             binding.layoutSplitSection.visibility = if (isChecked) View.VISIBLE else View.GONE
             updateSplitSummary(amount)
         }
@@ -159,13 +192,13 @@ class OverlayActivity : AppCompatActivity() {
             contacts.forEach { (contactId, name) ->
                 val themedCtx = ContextThemeWrapper(this, R.style.AppTheme)
                 val chip = Chip(themedCtx, null, com.google.android.material.R.attr.chipStyle)
-                chip.text = name
+                chip.text = "👤 $name"
                 chip.isCheckable = true
                 chip.setTextColor(0xFFFFFFFF.toInt())
                 chip.chipBackgroundColor = ColorStateList.valueOf(0x1AFFFFFF)
                 chip.chipStrokeColor = ColorStateList.valueOf(0x33FFFFFF)
                 chip.chipStrokeWidth = 1f
-                chip.tag = contactId // Store contactId in tag
+                chip.tag = contactId
 
                 chip.setOnCheckedChangeListener { _, _ ->
                     updateSplitSummary(amount)
@@ -174,7 +207,7 @@ class OverlayActivity : AppCompatActivity() {
             }
         }
 
-        // Load and setup dynamic category chips
+        // Category Pills setup
         binding.chipGroupOverlayCategories.removeAllViews()
         val currentCategories = if (isCredit) {
             listOf("Salary", "Refund", "Cash Deposit", "Gift", "Other")
@@ -183,24 +216,25 @@ class OverlayActivity : AppCompatActivity() {
         }
 
         currentCategories.forEach { category ->
-            // Wrap in themed wrapper for Chip widget styling consistency
             val themedCtx = ContextThemeWrapper(this, R.style.AppTheme)
             val chip = Chip(themedCtx, null, com.google.android.material.R.attr.chipStyle)
-            chip.text = category
+            chip.text = formatCategoryLabel(category)
             chip.isCheckable = true
             chip.setTextColor(0xFFFFFFFF.toInt())
-            chip.chipBackgroundColor = ColorStateList.valueOf(0x1AFFFFFF)
-            chip.chipStrokeColor = ColorStateList.valueOf(0x33FFFFFF)
+            chip.chipBackgroundColor = ColorStateList.valueOf(0x14FFFFFF)
+            chip.chipStrokeColor = ColorStateList.valueOf(0x20FFFFFF)
             chip.chipStrokeWidth = 1f
 
             chip.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) {
                     selectedCategory = category
                     chip.chipBackgroundColor = ColorStateList.valueOf(accentColor)
-                    chip.chipStrokeWidth = 0f
+                    chip.chipStrokeColor = ColorStateList.valueOf(accentColor)
+                    chip.chipStrokeWidth = 1.5f
                 } else {
                     if (selectedCategory == category) selectedCategory = null
-                    chip.chipBackgroundColor = ColorStateList.valueOf(0x1AFFFFFF)
+                    chip.chipBackgroundColor = ColorStateList.valueOf(0x14FFFFFF)
+                    chip.chipStrokeColor = ColorStateList.valueOf(0x20FFFFFF)
                     chip.chipStrokeWidth = 1f
                 }
             }
@@ -259,15 +293,14 @@ class OverlayActivity : AppCompatActivity() {
             // Consume event to block touches from dismissing activity
         }
 
-        // Drag to dismiss swipe gesture setup
         setupDragBehavior()
     }
 
     private fun setupAnimations() {
         binding.cardContainer.apply {
             alpha = 0f
-            scaleX = 0.85f
-            scaleY = 0.85f
+            scaleX = 0.95f
+            scaleY = 0.95f
             translationY = 150f
             animate()
                 .alpha(1f)
@@ -281,7 +314,7 @@ class OverlayActivity : AppCompatActivity() {
     }
 
     private fun setupDragBehavior() {
-        binding.cardContainer.setOnTouchListener(object : View.OnTouchListener {
+        val touchListener = object : View.OnTouchListener {
             private var initialTouchY = 0f
             private var initialY = 0f
 
@@ -296,12 +329,11 @@ class OverlayActivity : AppCompatActivity() {
                     }
                     MotionEvent.ACTION_MOVE -> {
                         val deltaY = event.rawY - initialTouchY
-                        // Only allow dragging upwards or slightly downwards
                         if (deltaY < 0) {
                             binding.cardContainer.translationY = initialY + deltaY
                             binding.cardContainer.alpha = (1f + deltaY / 600f).coerceIn(0.3f, 1f)
                         } else {
-                            binding.cardContainer.translationY = initialY + (deltaY * 0.5f) // drag resistance
+                            binding.cardContainer.translationY = initialY + (deltaY * 0.4f)
                         }
                         return true
                     }
@@ -323,17 +355,21 @@ class OverlayActivity : AppCompatActivity() {
                 }
                 return false
             }
-        })
+        }
+
+        binding.cardContainer.setOnTouchListener(touchListener)
+        binding.viewDragHandle.setOnTouchListener(touchListener)
     }
 
     private fun dismissWithAnimation() {
         if (isSavingOrDismissing) return
         isSavingOrDismissing = true
+        pulseAnimator?.cancel()
 
         binding.cardContainer.animate()
             .alpha(0f)
-            .scaleX(0.9f)
-            .scaleY(0.9f)
+            .scaleX(0.92f)
+            .scaleY(0.92f)
             .translationY(-150f)
             .setDuration(300)
             .setInterpolator(AccelerateInterpolator())
@@ -348,23 +384,22 @@ class OverlayActivity : AppCompatActivity() {
 
     private fun playSuccessAnimationAndDismiss() {
         isSavingOrDismissing = true
+        pulseAnimator?.cancel()
         binding.etOverlayNotes.clearFocus()
 
-        // Reveal the success animation layer overlay inside the card
         binding.layoutSuccessAnimation.apply {
             visibility = View.VISIBLE
             alpha = 0f
-            animate().alpha(1f).setDuration(200).start()
+            animate().alpha(1f).setDuration(180).start()
         }
 
-        // Scale animate the checkmark tick
         binding.ivSuccessTick.apply {
             scaleX = 0f
             scaleY = 0f
             animate()
                 .scaleX(1.1f)
                 .scaleY(1.1f)
-                .setDuration(400)
+                .setDuration(350)
                 .setInterpolator(OvershootInterpolator(2f))
                 .withEndAction {
                     animate().scaleX(1f).scaleY(1f).setDuration(150).start()
@@ -372,21 +407,19 @@ class OverlayActivity : AppCompatActivity() {
                 .start()
         }
 
-        // Expand burst outer ring aura
         binding.viewBurstRing.apply {
             scaleX = 0.1f
             scaleY = 0.1f
             alpha = 1f
             animate()
-                .scaleX(3.5f)
-                .scaleY(3.5f)
+                .scaleX(3.8f)
+                .scaleY(3.8f)
                 .alpha(0f)
-                .setDuration(600)
+                .setDuration(550)
                 .setInterpolator(DecelerateInterpolator())
                 .start()
         }
 
-        // Delayed finish execution after animations finish
         binding.root.postDelayed({
             finish()
             overridePendingTransition(0, 0)
@@ -505,8 +538,11 @@ class OverlayActivity : AppCompatActivity() {
 
     private fun updateSplitSummary(totalAmount: Double) {
         val selectedChips = getSelectedContacts()
+
+        TransitionManager.beginDelayedTransition(binding.cardContainer, AutoTransition().apply { duration = 200 })
+
         if (selectedChips.isEmpty()) {
-            binding.tvSplitSummary.text = "Select contacts to see split details"
+            binding.tvSplitSummary.text = "Select contacts to calculate split"
             binding.layoutOverlayUpiSetup.visibility = View.GONE
             binding.layoutOverlayQrContainer.visibility = View.GONE
             return
@@ -529,11 +565,11 @@ class OverlayActivity : AppCompatActivity() {
             val upiUrl = "upi://pay?pa=${upiId.trim()}&pn=${java.net.URLEncoder.encode(name, "UTF-8")}&am=${"%.2f".format(splitAmount)}&cu=INR"
 
             val settings = loadSettingsFromStorage()
-            val accentColorHex = settings?.optString("accentColor", "#7C3AED") ?: "#7C3AED"
+            val accentColorHex = settings?.optString("accentColor", "#FB7185") ?: "#FB7185"
             val darkColor = try {
                 android.graphics.Color.parseColor(accentColorHex)
             } catch (e: Exception) {
-                0xFF7C3AED.toInt()
+                0xFFFB7185.toInt()
             }
 
             val qrBitmap = QRCodeGenerator.generate(upiUrl, 400, darkColor, android.graphics.Color.WHITE)
@@ -551,8 +587,8 @@ class OverlayActivity : AppCompatActivity() {
                 val chip = binding.chipGroupSplitContacts.getChildAt(i) as? Chip
                 if (chip != null && chip.isChecked) {
                     val contactId = chip.tag as? String ?: ""
-                    val name = chip.text.toString()
-                    list.add(Pair(contactId, name))
+                    val rawName = chip.text.toString().replace("👤 ", "")
+                    list.add(Pair(contactId, rawName))
                 }
             }
         } catch (e: Exception) {
@@ -633,4 +669,10 @@ class OverlayActivity : AppCompatActivity() {
             return false
         }
     }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        pulseAnimator?.cancel()
+    }
 }
+

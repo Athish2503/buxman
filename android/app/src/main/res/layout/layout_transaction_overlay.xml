@@ -5,45 +5,60 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
-    android:padding="20dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="12dp">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
-        android:maxWidth="400dp"
-        app:cardBackgroundColor="#0D0E14"
-        app:cardCornerRadius="28dp"
+        android:maxWidth="410dp"
+        app:cardBackgroundColor="@color/glass_card_bg"
+        app:cardCornerRadius="32dp"
         app:cardElevation="24dp"
-        app:strokeColor="#25FFFFFF"
+        app:strokeColor="@color/glass_card_stroke"
         app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:padding="22dp">
 
-            <!-- Header Title Row -->
+            <!-- Drag Handle Bar -->
+            <View
+                android:id="@+id/view_drag_handle"
+                android:layout_width="36dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_drag_handle" />
+
+            <!-- Header Row: Live Status Capsule + Close Button -->
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp">
+                android:layout_marginBottom="16dp">
 
+                <!-- Glass Status Capsule -->
                 <LinearLayout
+                    android:id="@+id/layout_status_pill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:background="@drawable/bg_glass_pill"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp">
 
-                    <!-- Small Pulsing Indicator Dot -->
+                    <!-- Pulsing Dot -->
                     <ImageView
                         android:id="@+id/iv_header_dot"
-                        android:layout_width="10dp"
-                        android:layout_height="10dp"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
                         android:src="@android:drawable/presence_online"
-                        app:tint="#7C3AED" />
+                        app:tint="@color/debit_accent" />
 
                     <TextView
                         android:id="@+id/tv_source_app"
@@ -51,33 +66,34 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:fontFamily="sans-serif-black"
-                        android:letterSpacing="0.2"
-                        android:text="FINANCE AUTOPILOT"
-                        android:textColor="#7C3AED"
+                        android:letterSpacing="0.18"
+                        android:text="DEBIT DETECTED"
+                        android:textColor="@color/debit_accent"
                         android:textSize="10sp" />
                 </LinearLayout>
 
-                <!-- Close Button -->
+                <!-- Glass Close Button -->
                 <ImageButton
                     android:id="@+id/btn_close_overlay"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_alignParentEnd="true"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_glass_pill"
+                    android:padding="6dp"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
-                    app:tint="#50FFFFFF" />
+                    app:tint="#80FFFFFF" />
             </RelativeLayout>
 
-            <!-- Amount Block (Neo-banking focus) -->
+            <!-- Main Amount & Merchant Intelligence Section -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center"
-                android:background="@drawable/bg_overlay_input"
-                android:paddingVertical="20dp"
+                android:background="@drawable/bg_glass_container"
+                android:paddingVertical="18dp"
                 android:paddingHorizontal="16dp"
-                android:layout_marginBottom="20dp">
+                android:layout_marginBottom="16dp">
 
                 <TextView
                     android:id="@+id/tv_amount_label"
@@ -85,23 +101,23 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-black"
                     android:text="TRANSACTION VALUE"
-                    android:textColor="#66FFFFFF"
+                    android:textColor="@color/text_muted"
                     android:textSize="9sp"
-                    android:letterSpacing="0.15"
+                    android:letterSpacing="0.18"
                     android:layout_marginBottom="4dp"/>
 
-                <!-- Static amount (shown for auto-detected transactions) -->
+                <!-- Static Amount View -->
                 <TextView
                     android:id="@+id/tv_overlay_amount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-black"
                     android:text="₹0.00"
-                    android:textColor="#FFFFFF"
-                    android:textSize="38sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="36sp"
                     android:lineSpacingMultiplier="0.9" />
 
-                <!-- Editable amount field (shown only in Quick-Add / Widget mode) -->
+                <!-- Editable Amount (Quick-Add mode) -->
                 <EditText
                     android:id="@+id/et_quick_amount"
                     android:layout_width="wrap_content"
@@ -109,9 +125,9 @@
                     android:visibility="gone"
                     android:fontFamily="sans-serif-black"
                     android:hint="0.00"
-                    android:textColorHint="#44FFFFFF"
-                    android:textColor="#FFFFFF"
-                    android:textSize="38sp"
+                    android:textColorHint="#40FFFFFF"
+                    android:textColor="@color/text_primary"
+                    android:textSize="36sp"
                     android:inputType="numberDecimal"
                     android:background="@android:color/transparent"
                     android:gravity="center"
@@ -119,7 +135,6 @@
                     android:textAlignment="center"
                     android:lineSpacingMultiplier="0.9" />
 
-                <!-- Prefix label for editable amount -->
                 <TextView
                     android:id="@+id/tv_amount_prefix"
                     android:layout_width="wrap_content"
@@ -127,11 +142,11 @@
                     android:visibility="gone"
                     android:fontFamily="sans-serif-black"
                     android:text="₹  TAP TO ENTER AMOUNT"
-                    android:textColor="#44FFFFFF"
-                    android:textSize="12sp"
+                    android:textColor="#50FFFFFF"
+                    android:textSize="11sp"
                     android:gravity="center" />
 
-                <!-- Merchant static text -->
+                <!-- Merchant Name -->
                 <TextView
                     android:id="@+id/tv_overlay_merchant"
                     android:layout_width="wrap_content"
@@ -140,23 +155,23 @@
                     android:fontFamily="sans-serif-bold"
                     android:text="MERCHANT"
                     android:textColor="#E2E8F0"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:gravity="center" />
 
-                <!-- Editable vendor field (shown only in Quick-Add / Widget mode) -->
+                <!-- Editable Vendor Name (Quick-Add mode) -->
                 <EditText
                     android:id="@+id/et_quick_vendor"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:visibility="gone"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_overlay_input"
+                    android:background="@drawable/bg_glass_input"
                     android:fontFamily="sans-serif-medium"
                     android:hint="Merchant / Vendor name"
                     android:padding="12dp"
-                    android:textColor="#FFFFFF"
-                    android:textColorHint="#44FFFFFF"
-                    android:textSize="14sp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="#40FFFFFF"
+                    android:textSize="13sp"
                     android:inputType="textCapWords"
                     android:gravity="center" />
             </LinearLayout>
@@ -169,14 +184,14 @@
                 android:fontFamily="sans-serif-black"
                 android:letterSpacing="0.15"
                 android:text="ASSIGN CATEGORY"
-                android:textColor="#66FFFFFF"
+                android:textColor="@color/text_muted"
                 android:textSize="9sp"
                 android:layout_marginStart="2dp" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
+                android:layout_marginBottom="16dp"
                 android:scrollbars="none"
                 android:overScrollMode="never">
 
@@ -185,7 +200,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     app:singleSelection="true"
-                    app:chipSpacingHorizontal="6dp"/>
+                    app:chipSpacingHorizontal="8dp"/>
             </HorizontalScrollView>
 
             <!-- Notes Memo Box -->
@@ -196,7 +211,7 @@
                 android:fontFamily="sans-serif-black"
                 android:letterSpacing="0.15"
                 android:text="MEMO &amp; NOTES"
-                android:textColor="#66FFFFFF"
+                android:textColor="@color/text_muted"
                 android:textSize="9sp"
                 android:layout_marginStart="2dp" />
 
@@ -204,13 +219,13 @@
                 android:id="@+id/et_overlay_notes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:background="@drawable/bg_overlay_input"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_glass_input"
                 android:fontFamily="sans-serif-medium"
-                android:hint="What was this expense for?"
+                android:hint="Add a note for this transaction..."
                 android:padding="14dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#44FFFFFF"
+                android:textColor="@color/text_primary"
+                android:textColorHint="#40FFFFFF"
                 android:textSize="13sp"
                 android:inputType="textCapSentences" />
 
@@ -219,13 +234,13 @@
                 android:id="@+id/switch_reimbursable"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="10dp"
                 android:text="Mark as reimbursable expense"
                 android:textColor="#CCCCCC"
                 android:textSize="13sp"
                 android:fontFamily="sans-serif-medium"
-                app:thumbTint="#7C3AED"
-                app:trackTint="#407C3AED"
+                app:thumbTint="@color/debit_accent"
+                app:trackTint="#40FB7185"
                 android:layout_marginStart="2dp" />
 
             <!-- Split Toggle Switch -->
@@ -233,23 +248,25 @@
                 android:id="@+id/switch_split"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="10dp"
                 android:text="Split this expense"
                 android:textColor="#CCCCCC"
                 android:textSize="13sp"
                 android:fontFamily="sans-serif-medium"
-                app:thumbTint="#7C3AED"
-                app:trackTint="#407C3AED"
+                app:thumbTint="@color/debit_accent"
+                app:trackTint="#40FB7185"
                 android:layout_marginStart="2dp" />
 
-            <!-- Split Section Container -->
+            <!-- Expandable Split Section Container -->
             <LinearLayout
                 android:id="@+id/layout_split_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone"
-                android:layout_marginBottom="24dp">
+                android:background="@drawable/bg_glass_container"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -258,14 +275,13 @@
                     android:fontFamily="sans-serif-black"
                     android:letterSpacing="0.15"
                     android:text="SELECT MEMBERS TO SPLIT WITH"
-                    android:textColor="#66FFFFFF"
-                    android:textSize="9sp"
-                    android:layout_marginStart="2dp" />
+                    android:textColor="@color/text_muted"
+                    android:textSize="9sp" />
 
                 <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginBottom="10dp"
                     android:scrollbars="none"
                     android:overScrollMode="never">
 
@@ -282,12 +298,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Select contacts to see split details"
-                    android:textColor="#94A3B8"
-                    android:textSize="12sp"
-                    android:layout_marginStart="2dp" />
+                    android:text="Select contacts to calculate split"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
-                <!-- UPI Input field (if not set or edit) -->
+                <!-- UPI Setup Box -->
                 <LinearLayout
                     android:id="@+id/layout_overlay_upi_setup"
                     android:layout_width="match_parent"
@@ -302,11 +317,11 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_overlay_input"
-                        android:hint="Enter your UPI ID (e.g. name@okaxis)"
+                        android:background="@drawable/bg_glass_input"
+                        android:hint="Enter UPI ID (e.g. user@okaxis)"
                         android:padding="10dp"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#44FFFFFF"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="#40FFFFFF"
                         android:textSize="12sp"
                         android:inputType="textEmailAddress" />
 
@@ -317,8 +332,8 @@
                         android:text="Save"
                         android:textSize="11sp"
                         android:layout_marginStart="8dp"
-                        android:backgroundTint="#7C3AED"
-                        app:cornerRadius="8dp" />
+                        android:backgroundTint="@color/debit_accent"
+                        app:cornerRadius="10dp" />
                 </LinearLayout>
 
                 <!-- QR Code Display Layout -->
@@ -328,32 +343,29 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:gravity="center"
-                    android:layout_marginTop="16dp"
-                    android:background="#1AFFFFFF"
-                    android:padding="16dp"
+                    android:layout_marginTop="14dp"
+                    android:background="#12FFFFFF"
+                    android:padding="14dp"
                     android:visibility="gone">
 
-                    <!-- Scan header title -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="SCAN TO PAY BACK"
+                        android:text="SCAN TO REPAY SHARE"
                         android:fontFamily="sans-serif-black"
-                        android:letterSpacing="0.2"
-                        android:textColor="#7C3AED"
+                        android:letterSpacing="0.18"
+                        android:textColor="@color/debit_accent"
                         android:textSize="10sp"
                         android:layout_marginBottom="8dp" />
 
-                    <!-- QR code image view -->
                     <ImageView
                         android:id="@+id/iv_overlay_qr"
-                        android:layout_width="160dp"
-                        android:layout_height="160dp"
+                        android:layout_width="150dp"
+                        android:layout_height="150dp"
                         android:layout_gravity="center"
                         android:background="#FFFFFF"
                         android:padding="8dp" />
 
-                    <!-- UPI details -->
                     <TextView
                         android:id="@+id/tv_overlay_qr_details"
                         android:layout_width="wrap_content"
@@ -370,43 +382,43 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_overlay_save"
                 android:layout_width="match_parent"
-                android:layout_height="54dp"
-                android:backgroundTint="#7C3AED"
+                android:layout_height="52dp"
+                android:backgroundTint="@color/debit_accent"
                 android:fontFamily="sans-serif-black"
-                android:text="APPROVE LOG"
-                android:textColor="#FFFFFF"
+                android:text="APPROVE LOG  →"
+                android:textColor="@color/text_primary"
                 android:textAllCaps="true"
                 android:textSize="13sp"
                 android:letterSpacing="0.15"
                 app:cornerRadius="16dp"
-                app:rippleColor="#33FFFFFF" />
+                app:rippleColor="#40FFFFFF" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_overlay_dismiss"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 android:fontFamily="sans-serif-bold"
                 android:text="Ignore Transaction"
-                android:textColor="#55FFFFFF"
+                android:textColor="#60FFFFFF"
                 android:textSize="12sp"
                 android:textAllCaps="false" />
 
         </LinearLayout>
 
-        <!-- Success Animation Layer (Centred, expanding) -->
+        <!-- Glass Success Animation Overlay Layer -->
         <FrameLayout
             android:id="@+id/layout_success_animation"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#F90D0E14"
+            android:background="#FA0A0D14"
             android:clickable="true"
             android:focusable="true"
             android:alpha="0"
             android:visibility="gone">
 
-            <!-- Expand aura ring -->
+            <!-- Expanding Ring Aura -->
             <View
                 android:id="@+id/view_burst_ring"
                 android:layout_width="160dp"
@@ -417,7 +429,7 @@
                 android:scaleY="0.2"
                 android:alpha="0" />
 
-            <!-- Center Green Success Circle & Tick -->
+            <!-- Center Success Circle & Tick -->
             <ImageView
                 android:id="@+id/iv_success_tick"
                 android:layout_width="88dp"
