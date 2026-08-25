@@ -21,7 +21,7 @@ object TransactionParser {
     private const val PENALTY_OFFER = -50
     private const val PENALTY_SALE = -50
     private const val PENALTY_CASHBACK = -40
-    private const val PENALTY_PROMO = -40
+    private const val PENALTY_PROMO = -50
     private const val PENALTY_EMOJI = -30
     private const val PENALTY_CONV = -30
 
@@ -35,9 +35,22 @@ object TransactionParser {
     private val REF_KEYWORDS = listOf("ref", "refno", "reference", "txn", "id:", "tran id")
     private val BANK_KEYWORDS = listOf("bank", "imps", "neft", "rtgs", "card", "hdfc", "icici", "sbi", "axis", "kotak")
     
-    private val NEGATIVE_OFFER = listOf("offer", "discount", "coupon", "deal", "limited time", "save big")
-    private val NEGATIVE_SALE = listOf("sale", "clearance", "off on", "% off", "priced at")
-    private val NEGATIVE_PROMO = listOf("promo", "advertisement", "free", "win", "gift voucher", "congratulations")
+    private val NEGATIVE_OFFER = listOf("offer", "discount", "coupon", "deal", "limited time", "save big", "cashback offer", "special price", "exclusive offer")
+    private val NEGATIVE_SALE = listOf("sale", "clearance", "off on", "% off", "priced at", "just rs", "all for just", "for just")
+    private val NEGATIVE_PROMO = listOf(
+        "promo", "advertisement", "free trial", "gift voucher", "congratulations",
+        "introducing", "pack!", "pack", "recharge", "ott", "otts", "30gb", "gb/day",
+        "per day", "unlimited", "validity", "talktime", "data pack", "booster", "plan",
+        "subscription", "recharge now", "buy now", "upgrade to", "bundle",
+        "claim", "expires", "get amazon", "jiohotstar", "zee5", "prime"
+    )
+    private val NEGATIVE_URL = listOf(
+        "http://", "https://", "www.", "bit.ly/", "tinyurl.com/", "i.airtel", "jio.com/", "vi.in/", "t.co/", "click http"
+    )
+
+    private val INVALID_MERCHANTS = setOf(
+        "JUST", "NOW", "FREE", "PACK", "RECHARGE", "OFFER", "PLAN", "UNKNOWN", "FOR", "GET", "UNKNOWN MERCHANT"
+    )
 
     // Extraction Patterns
     private val AMOUNT_PATTERN = Pattern.compile("(?:₹|Rs\\.?|INR|Re\\.?|Rupees?)\\s*([\\d,]+\\.?\\d*)", Pattern.CASE_INSENSITIVE)
@@ -123,6 +136,7 @@ object TransactionParser {
         }
 
         // Negative Scoring
+        var hasUrlPattern = false
         if (NEGATIVE_OFFER.any { lowerText.contains(it) }) {
             scoreBreakdown["NEG_OFFER"] = PENALTY_OFFER
             negativeKeywords.add("offer")
@@ -135,19 +149,27 @@ object TransactionParser {
             scoreBreakdown["NEG_PROMO"] = PENALTY_PROMO
             negativeKeywords.add("promo")
         }
-        if (Regex("[\\uD83C-\\uDBFF\\uDC00-\\uDFFF]").containsMatchIn(text)) {
+        if (NEGATIVE_URL.any { lowerText.contains(it) }) {
+            scoreBreakdown["NEG_URL"] = PENALTY_PROMO
+            negativeKeywords.add("url")
+            hasUrlPattern = true
+        }
+        if (Regex("[\\uD83C-\\uDBFF][\\uDC00-\\uDFFF]").containsMatchIn(text)) {
             scoreBreakdown["NEG_EMOJI"] = PENALTY_EMOJI
             negativeKeywords.add("emoji")
         }
 
-        Log.d(TAG, "[STAGE 4/5: SCORING & CLASS] Score: ${scoreBreakdown.values.sum()}, Type: $type")
+        Log.d(TAG, "[STAGE 4/5: SCORING & CLASS] RawScore: ${scoreBreakdown.values.sum()}, Type: $type")
 
         // STAGE 6: Entity Extraction
         val amount = extractAmount(normalized)
         val account = extractAccount(normalized)
         val refNo = extractRefNo(normalized)
         val date = extractDate(normalized)
-        val merchant = extractMerchant(normalized, type)
+        var merchant = extractMerchant(normalized, type)
+        if (INVALID_MERCHANTS.contains(merchant)) {
+            merchant = "UNKNOWN MERCHANT"
+        }
 
         if (account != null) {
             scoreBreakdown["MASKED_ACC"] = SCORE_MASKED_ACC
@@ -165,8 +187,11 @@ object TransactionParser {
         Log.d(TAG, "[STAGE 6: ENTITIES] Amt: $amount, Acc: $account, Ref: $refNo, Merchant: $merchant")
 
         // STAGE 7: Confidence Calculation
-        val totalScore = scoreBreakdown.values.sum()
-        val isPromotional = negativeKeywords.isNotEmpty() && totalScore < THRESHOLD_MIN_CONFIDENCE
+        // Promotional if URL present, or no debit/credit verb, or promo negative keywords drop score below threshold
+        val rawSum = scoreBreakdown.values.sum()
+        val promoNegativeKeywords = negativeKeywords.filter { it == "offer" || it == "sale" || it == "promo" || it == "url" }
+        val isPromotional = hasUrlPattern || type == "unknown" || (promoNegativeKeywords.isNotEmpty() && rawSum < THRESHOLD_MIN_CONFIDENCE)
+        val totalScore = if (isPromotional) 0 else Math.max(0, rawSum)
         
         Log.d(TAG, "[STAGE 7: CONFIDENCE] Total Score: $totalScore, IsPromo: $isPromotional")
 
@@ -298,3 +323,4 @@ object TransactionParser {
         }
     }
 }
+

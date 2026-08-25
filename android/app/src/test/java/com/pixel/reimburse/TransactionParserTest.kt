@@ -103,4 +103,24 @@ class TransactionParserTest {
         assertEquals("debit", result.type)
         assertTrue(result.confidenceScore >= 40)
     }
+
+    @Test
+    fun testAirtelPromotionalNotificationRejection() {
+        val text = "Introducing Airtel?s Box Office Pack! Get Amazon Prime, Zee5, JioHotstar, 19 OTTs and 30GB - all for just Rs. 200. Recharge now https://i.airtel.in/rc200sil"
+        val result = TransactionParser.parseTransaction(text, "com.android.messaging", "SMS")
+        assertNotNull(result)
+        assertTrue(result.isPromotional)
+        assertEquals("unknown", result.type)
+        assertEquals(0, result.confidenceScore)
+    }
+
+    @Test
+    fun testGeneralTelecomPromoRejection() {
+        val text = "Recharge now with Rs. 299 pack and get 2GB/day unlimited data + free subscriptions. Click https://bit.ly/recharge"
+        val result = TransactionParser.parseTransaction(text, "com.android.messaging", "SMS")
+        assertNotNull(result)
+        assertTrue(result.isPromotional)
+        assertEquals(0, result.confidenceScore)
+    }
 }
+

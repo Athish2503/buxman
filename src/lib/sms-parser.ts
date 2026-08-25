@@ -18,13 +18,29 @@ export const smsParser = {
   parse(text: string): ParsedSMS | null {
     if (!text) return null;
     const lowerText = text.toLowerCase();
-    
-    const transactionKeywords = [
-      'rs.', 'rs', 'inr', 'amt', 'debited', 'debit', 'spent', 'paid', 'sent', 
-      'withdrawal', 'transaction', 'vpa', 'upi', 'merchant', 'credited', 'deducted', '₹', 're.'
+
+    // 1. Promotional / Marketing / Telecom / URL Exclusion Filter
+    const promoKeywords = [
+      'introducing', 'pack!', 'pack', 'recharge', 'ott', 'otts', '30gb', 'gb/day',
+      'per day', 'unlimited', 'validity', 'talktime', 'data pack', 'booster', 'plan',
+      'subscription', 'recharge now', 'buy now', 'upgrade to', 'free trial', 'bundle',
+      'offer', 'discount', 'coupon', 'deal', 'limited time', 'save big', 'all for just',
+      'just rs', 'for just', 'cashback offer', 'special price', 'exclusive offer',
+      'http://', 'https://', 'www.', 'i.airtel', 'bit.ly', 'tinyurl', 't.co', 'claim',
+      'gift voucher', 'congratulations', 'win'
     ];
-    const hasKeyword = transactionKeywords.some(kw => lowerText.includes(kw));
-    if (!hasKeyword) return null;
+    if (promoKeywords.some(kw => lowerText.includes(kw))) {
+      return null;
+    }
+    
+    // 2. Mandatory Financial Action Verbs Check
+    const actionVerbs = [
+      'debited', 'debit', 'deducted', 'deduction', 'charged', 'spent', 'paid', 'sent', 
+      'withdrawn', 'withdrawal', 'transferred', 'credited', 'credit', 'refunded', 'received',
+      'auto-debited', 'auto debited', 'purchase', 'payment made'
+    ];
+    const hasActionVerb = actionVerbs.some(kw => lowerText.includes(kw));
+    if (!hasActionVerb) return null;
 
     // Strip available balance clauses so balance numbers aren't confused for transaction amount
     const cleanText = text.replace(/\(?\s*(?:avl|avail|available|net|total|clear|updated)?\s*bal(?:ance)?:?\s*(?:₹|rs\.?|inr|re\.?|rupees?)?\s*[\d,]+\.?\d*\)?/gi, '');
@@ -78,7 +94,8 @@ export const smsParser = {
     vendor = vendor.replace(/^(?:vpa|upi\s+id)\s+/i, '').trim();
     vendor = vendor.replace(/\b(the|a|an|is|your|for)\b/gi, '').replace(/\*+$/, '').trim();
     
-    if (!vendor || vendor.toLowerCase().includes('unknown')) {
+    const invalidMerchants = ['JUST', 'NOW', 'FREE', 'PACK', 'RECHARGE', 'OFFER', 'PLAN', 'UNKNOWN', 'AIRTEL', 'JIO', 'VI', 'BSNL', 'FOR', 'GET', 'AMAZON'];
+    if (!vendor || vendor.toLowerCase().includes('unknown') || invalidMerchants.includes(vendor.toUpperCase())) {
       vendor = 'Unknown Merchant';
     } else if (vendor.length > 40) {
       vendor = vendor.substring(0, 37) + '...';
@@ -105,3 +122,4 @@ export const smsParser = {
     };
   }
 };
+
