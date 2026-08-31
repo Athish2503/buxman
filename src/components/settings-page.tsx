@@ -28,9 +28,10 @@ import { BudgetControlsModule } from './settings/BudgetControlsModule';
 import { SecurityModule } from './settings/SecurityModule';
 import { DataManagementModule } from './settings/DataManagementModule';
 import { NavigationSettingsModule } from './settings/NavigationSettingsModule';
+import { SpotifySettingsModule } from './settings/SpotifySettingsModule';
 import { Field } from './settings/Common';
 
-type SettingsTab = 'overview' | 'profile' | 'organization' | 'smart' | 'security' | 'categories' | 'budgets' | 'data' | 'navigation';
+type SettingsTab = 'overview' | 'profile' | 'spotify' | 'organization' | 'smart' | 'security' | 'categories' | 'budgets' | 'data' | 'navigation';
 
 interface SettingsPageProps {
   theme: 'dark' | 'light';
@@ -161,6 +162,8 @@ export function SettingsPage({ theme, onThemeToggle }: SettingsPageProps) {
         return <OverviewModule onNavigate={setActiveTab} />;
       case 'profile':
         return <ProfileModule settings={settings} updateSettings={updateSettings} onBack={() => setActiveTab('overview')} />;
+      case 'spotify':
+        return <SpotifySettingsModule onBack={() => setActiveTab('overview')} />;
       case 'organization':
         return <OrganizationModule settings={settings} updateSettings={updateSettings} onBack={() => setActiveTab('overview')} />;
       case 'smart':

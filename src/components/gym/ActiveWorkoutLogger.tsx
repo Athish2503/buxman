@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Clock, Plus, Trash2, Check, Dumbbell, Play, Pause,
-  RotateCcw, Sparkles, ChevronDown, ChevronUp, Trophy, ArrowLeft
+  RotateCcw, Sparkles, ChevronDown, ChevronUp, Trophy, ArrowLeft, Music
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -15,6 +15,7 @@ import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
 import { toast } from 'sonner';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
+import { SpotifyGymWidget } from './SpotifyGymWidget';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,6 +58,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState<boolean>(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
+  const [showSpotifyWidget, setShowSpotifyWidget] = useState<boolean>(true);
   const [workoutNotes, setWorkoutNotes] = useState<string>(workout.notes || '');
 
   // Rest Timer State
@@ -312,6 +314,24 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
           <Button
             variant="outline"
             size="sm"
+            onClick={() => {
+              haptics.selection();
+              setShowSpotifyWidget(!showSpotifyWidget);
+            }}
+            className={`text-xs border-emerald-500/30 rounded-xl h-8 px-2 sm:px-2.5 font-bold flex items-center gap-1 transition-all ${
+              showSpotifyWidget
+                ? 'bg-emerald-500 text-white border-emerald-400 shadow-md shadow-emerald-500/20'
+                : 'text-emerald-400 hover:bg-emerald-500/10'
+            }`}
+            title="Toggle Spotify Workout Music"
+          >
+            <Music className="w-3.5 h-3.5" />
+            <span className="hidden xs:inline">Music</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => setIsExerciseModalOpen(true)}
             className="text-xs text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 rounded-xl h-8 px-2.5 font-bold hidden xs:flex items-center gap-1"
           >
@@ -379,7 +399,20 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       )}
 
       {/* Main Exercises Scroll Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-5">
+      <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4">
+        {/* Spotify Gym Music Widget */}
+        <AnimatePresence>
+          {showSpotifyWidget && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <SpotifyGymWidget />
+            </motion.div>
+          )}
+        </AnimatePresence>
         {workout.exercises.length === 0 ? (
           <div className="text-center py-16 px-4">
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 text-emerald-400">

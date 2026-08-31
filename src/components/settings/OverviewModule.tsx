@@ -1,4 +1,4 @@
-import { User, Building, Zap, LayoutGrid, Target, Lock, Database, AppWindow } from 'lucide-react';
+import { User, Building, Zap, LayoutGrid, Target, Lock, Database, AppWindow, Music } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ChevronRight } from 'lucide-react';
 import { settingsService } from '@/lib/settings';
@@ -42,6 +42,10 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
       <ModuleCard 
         iconId={avatarIcon} title="Personal Profile" description={`${displayName} • ${iconOption.label} Avatar, name & persona`} 
         onClick={() => onNavigate('profile')}
+      />
+      <ModuleCard 
+        icon={Music} title="Spotify Music Integration" description="Global Spotify account connect & workout playlists" 
+        onClick={() => onNavigate('spotify')} color="bg-emerald-600"
       />
       <ModuleCard 
         icon={Building} title="Organization" description="Company & personal billing details" 

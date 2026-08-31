@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Clock, Dumbbell, Plus, Trash2, Check, Zap, ChevronUp, Sparkles, X
+  Clock, Dumbbell, Plus, Trash2, Check, Zap, ChevronUp, Sparkles, X, Music
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -206,6 +206,10 @@ export const GlobalLiveWorkoutBar: React.FC = () => {
                   <span className="text-xs font-black tracking-wider text-emerald-400 uppercase">Live Session</span>
                   <span className="text-xs font-mono font-bold text-white bg-emerald-500/20 px-1.5 py-0.5 rounded text-[11px]">
                     {formatTime(elapsedSeconds)}
+                  </span>
+                  <span className="text-[10px] text-emerald-300 bg-emerald-950 border border-emerald-500/30 px-1.5 py-0.5 rounded-md font-mono flex items-center gap-1">
+                    <Music className="w-3 h-3 text-emerald-400 animate-pulse" />
+                    Spotify
                   </span>
                 </div>
                 <div className="text-xs font-bold truncate text-slate-200 mt-0.5">
