@@ -67,7 +67,7 @@ export const SpotifySettingsModule: React.FC<SpotifySettingsModuleProps> = ({ on
         <div>
           <h3 className="text-base font-extrabold text-foreground flex items-center gap-2">
             <Music className="w-5 h-5 text-emerald-400" />
-            Spotify Integration (2026 Web API)
+            Spotify Integration
           </h3>
           <p className="text-xs text-muted-foreground">
             Connect your Spotify account for live gym session music controls, playlists, & Spotify Connect.

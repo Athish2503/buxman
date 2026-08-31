@@ -497,6 +497,18 @@ class SpotifyService {
     return profile;
   }
 
+  // Helper to extract track count defensively across 2026 and legacy Spotify schemas
+  private extractTrackCount(p: any): number {
+    if (typeof p.tracks === 'number') return p.tracks;
+    if (p.tracks?.total !== undefined) return p.tracks.total;
+    if (p.items?.total !== undefined) return p.items.total;
+    if (typeof p.total_tracks === 'number') return p.total_tracks;
+    if (typeof p.track_count === 'number') return p.track_count;
+    if (Array.isArray(p.items)) return p.items.length;
+    if (Array.isArray(p.tracks)) return p.tracks.length;
+    return 0;
+  }
+
   // --- Real-time Spotify Search (2026 API: limit <= 10) ---
   async searchSpotify(
     query: string,
@@ -507,7 +519,6 @@ class SpotifyService {
       return { success: true, data: { tracks: [], playlists: [] } };
     }
 
-    // Spotify 2026: Search limit must never exceed 10
     const limit = Math.min(options?.limit ?? 10, 10);
 
     const params = new URLSearchParams({
@@ -542,7 +553,7 @@ class SpotifyService {
       name: p.name,
       description: p.description || '',
       coverUrl: p.images?.[0]?.url || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=100',
-      trackCount: p.tracks?.total || 0,
+      trackCount: this.extractTrackCount(p),
       embedUrl: `https://open.spotify.com/embed/playlist/${p.id}?utm_source=generator&theme=0`,
       ownerName: p.owner?.display_name,
       isPublic: p.public,
@@ -563,7 +574,7 @@ class SpotifyService {
       name: p.name,
       description: p.description || '',
       coverUrl: p.images?.[0]?.url || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=100',
-      trackCount: p.tracks?.total || 0,
+      trackCount: this.extractTrackCount(p),
       embedUrl: `https://open.spotify.com/embed/playlist/${p.id}?utm_source=generator&theme=0`,
       ownerName: p.owner?.display_name,
       isPublic: p.public,
@@ -588,24 +599,32 @@ class SpotifyService {
 
     if (!res.success) return res;
 
-    const items = res.data.items || [];
-    const tracks: SpotifyTrack[] = items
-      .filter((item: any) => item && item.track && item.track.type === 'track' && item.track.id)
-      .map((item: any) => {
-        const t = item.track;
+    // Handles root .items array, .tracks.items, or direct array responses
+    const rawItems = res.data.items || res.data.tracks?.items || [];
+    const tracks: SpotifyTrack[] = rawItems
+      .map((entry: any) => {
+        if (!entry) return null;
+        // 2026 API /items endpoint returns track details in entry.item (or entry.track in older structures, or entry directly)
+        const t = entry.item || entry.track || (entry.id && entry.name ? entry : null);
+        if (!t || !t.id) return null;
+
+        // Filter out non-track items (e.g. podcast episodes) if type is specified
+        if (t.type && t.type !== 'track') return null;
+
         return {
           id: t.id,
-          uri: t.uri,
-          name: t.name,
-          artist: t.artists?.map((a: any) => a.name).join(', ') || 'Unknown Artist',
+          uri: t.uri || `spotify:track:${t.id}`,
+          name: t.name || 'Unknown Track',
+          artist: t.artists?.map((a: any) => a.name).join(', ') || t.artist || 'Unknown Artist',
           album: t.album?.name || '',
-          coverUrl: t.album?.images?.[0]?.url || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=100',
-          durationMs: t.duration_ms || 0,
-          previewUrl: t.preview_url || undefined,
+          coverUrl: t.album?.images?.[0]?.url || t.coverUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=100',
+          durationMs: t.duration_ms || t.durationMs || 0,
+          previewUrl: t.preview_url || t.previewUrl || undefined,
           embedUrl: `https://open.spotify.com/embed/track/${t.id}?utm_source=generator&theme=0`,
           externalUrl: t.external_urls?.spotify,
         };
-      });
+      })
+      .filter((t): t is SpotifyTrack => Boolean(t));
 
     return { success: true, data: tracks };
   }
