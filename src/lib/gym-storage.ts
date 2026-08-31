@@ -247,6 +247,20 @@ class GymService {
     return newMetric;
   }
 
+  updateBodyMetric(metric: BodyMetricLog): BodyMetricLog {
+    const metrics = this.getBodyMetrics();
+    const existingIndex = metrics.findIndex(m => m.id === metric.id);
+    if (existingIndex !== -1) {
+      metrics[existingIndex] = metric;
+    } else {
+      metrics.push(metric);
+    }
+    metrics.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    localStorage.setItem(KEYS.BODY_METRICS, JSON.stringify(metrics));
+    this.notifyListeners();
+    return metric;
+  }
+
   deleteBodyMetric(id: string) {
     const metrics = this.getBodyMetrics().filter(m => m.id !== id);
     localStorage.setItem(KEYS.BODY_METRICS, JSON.stringify(metrics));

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Dumbbell, Flame, Scale, Camera, Plus, Trophy,
   Calendar, Clock, Trash2, Activity, ArrowUpRight, ArrowDownRight,
-  Play, ChevronDown, ChevronUp, Share2, RotateCcw, Sparkles, Target, Zap
+  Play, ChevronDown, ChevronUp, Share2, RotateCcw, Sparkles, Target, Zap, Edit3
 } from 'lucide-react';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine
@@ -46,6 +46,7 @@ export const GymDashboard: React.FC = () => {
   const [sharingLog, setSharingLog] = useState<WorkoutLog | null>(null);
   const [isCancelBannerOpen, setIsCancelBannerOpen] = useState<boolean>(false);
   const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
+  const [editingWeightMetric, setEditingWeightMetric] = useState<BodyMetricLog | null>(null);
 
   const refreshData = () => {
     setWorkoutLogs(gymService.getWorkoutLogs());
@@ -514,7 +515,10 @@ export const GymDashboard: React.FC = () => {
               </div>
               <Button
                 size="sm"
-                onClick={() => setIsWeightModalOpen(true)}
+                onClick={() => {
+                  setEditingWeightMetric(null);
+                  setIsWeightModalOpen(true);
+                }}
                 className="bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/30 rounded-xl text-xs font-bold"
               >
                 + Log Weight / Goal
@@ -577,15 +581,28 @@ export const GymDashboard: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <button
-                    onClick={() => {
-                      gymService.deleteBodyMetric(m.id);
-                      refreshData();
-                    }}
-                    className="p-1 text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setEditingWeightMetric(m);
+                        setIsWeightModalOpen(true);
+                      }}
+                      className="p-1 text-muted-foreground hover:text-emerald-400 transition-colors"
+                      title="Edit weight log"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        gymService.deleteBodyMetric(m.id);
+                        refreshData();
+                      }}
+                      className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                      title="Delete weight log"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -604,8 +621,12 @@ export const GymDashboard: React.FC = () => {
       />
       <WeightTrackerModal
         isOpen={isWeightModalOpen}
-        onClose={() => setIsWeightModalOpen(false)}
+        onClose={() => {
+          setIsWeightModalOpen(false);
+          setEditingWeightMetric(null);
+        }}
         onSuccess={refreshData}
+        editingMetric={editingWeightMetric}
       />
       <WorkoutShareCard
         log={sharingLog}

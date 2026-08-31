@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Scale, Check, Calendar, Activity } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Scale, Check, Calendar, Activity, Edit3 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BodyMetricLog } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
 import { toast } from 'sonner';
 import { haptics } from '@/lib/haptics';
@@ -11,12 +12,14 @@ interface WeightTrackerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  editingMetric?: BodyMetricLog | null;
 }
 
 export const WeightTrackerModal: React.FC<WeightTrackerModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  editingMetric,
 }) => {
   const today = new Date().toISOString().split('T')[0];
   const [date, setDate] = useState(today);
@@ -31,6 +34,26 @@ export const WeightTrackerModal: React.FC<WeightTrackerModalProps> = ({
     return existing ? existing.toString() : '';
   });
 
+  useEffect(() => {
+    if (editingMetric) {
+      setDate(editingMetric.date);
+      setWeightKg(editingMetric.weightKg.toString());
+      setBodyFat(editingMetric.bodyFatPercentage ? editingMetric.bodyFatPercentage.toString() : '');
+      setChestCm(editingMetric.chestCm ? editingMetric.chestCm.toString() : '');
+      setWaistCm(editingMetric.waistCm ? editingMetric.waistCm.toString() : '');
+      setArmsCm(editingMetric.armsCm ? editingMetric.armsCm.toString() : '');
+      setNotes(editingMetric.notes || '');
+    } else {
+      setDate(today);
+      setWeightKg('');
+      setBodyFat('');
+      setChestCm('');
+      setWaistCm('');
+      setArmsCm('');
+      setNotes('');
+    }
+  }, [editingMetric, isOpen]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const weightNum = parseFloat(weightKg);
@@ -43,7 +66,7 @@ export const WeightTrackerModal: React.FC<WeightTrackerModalProps> = ({
       gymService.setTargetWeight(parseFloat(targetWeightKg));
     }
 
-    gymService.addBodyMetric({
+    const payload = {
       date,
       weightKg: weightNum,
       bodyFatPercentage: bodyFat ? parseFloat(bodyFat) : undefined,
@@ -51,24 +74,38 @@ export const WeightTrackerModal: React.FC<WeightTrackerModalProps> = ({
       waistCm: waistCm ? parseFloat(waistCm) : undefined,
       armsCm: armsCm ? parseFloat(armsCm) : undefined,
       notes: notes.trim() || undefined,
-    });
+    };
+
+    if (editingMetric) {
+      gymService.updateBodyMetric({
+        ...payload,
+        id: editingMetric.id,
+      });
+      toast.success('Body weight log updated!');
+    } else {
+      gymService.addBodyMetric(payload);
+      toast.success('Body weight logged!');
+    }
 
     haptics.success();
-    toast.success('Body weight logged!');
     onSuccess();
     onClose();
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md bg-background/95 backdrop-blur-xl border-border/60 p-5 rounded-2xl shadow-2xl">
+      <DialogContent className="max-w-md bg-background/95 backdrop-blur-xl border-border/60 p-5 rounded-2xl shadow-2xl z-[10000]">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
-            <Scale className="w-5 h-5 text-emerald-500" />
-            Log Body Weight & Metrics
+            {editingMetric ? (
+              <Edit3 className="w-5 h-5 text-emerald-400" />
+            ) : (
+              <Scale className="w-5 h-5 text-emerald-500" />
+            )}
+            {editingMetric ? 'Edit Body Weight Log' : 'Log Body Weight & Metrics'}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Track daily weigh-ins and body measurements over time.
+            {editingMetric ? 'Update previous weigh-in entry details.' : 'Track daily weigh-ins and body measurements over time.'}
           </DialogDescription>
         </DialogHeader>
 
