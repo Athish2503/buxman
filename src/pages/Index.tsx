@@ -48,6 +48,7 @@ import {
   SplitsModule,
 } from '@/components/dashboard';
 import { GymDashboard } from '@/components/gym/GymDashboard';
+import { GlobalLiveWorkoutBar } from '@/components/gym/GlobalLiveWorkoutBar';
 import { MediaDashboard } from '@/components/media/MediaDashboard';
 import { Tab, NAV_ITEMS_CONFIG } from '@/lib/nav-config';
 
@@ -69,10 +70,14 @@ const Index = () => {
   const { theme, toggle: toggleTheme } = useTheme();
   const [navOrder, setNavOrder] = useState<Tab[]>(() => {
     const settings = settingsService.get();
-    const currentOrder = (settings.navOrder as Tab[]) || (Object.keys(NAV_ITEMS_CONFIG) as Tab[]);
+    const defaultOrder: Tab[] = ['dashboard', 'expenses', 'gym', 'splits', 'media', 'food', 'reimbursements', 'trips', 'vehicle', 'analytics', 'settings'];
+    const currentOrder = (settings.navOrder as Tab[]) || defaultOrder;
+    // Ensure 'gym' is positioned in main nav items
+    const filtered = currentOrder.filter(t => t !== 'gym');
+    filtered.splice(2, 0, 'gym');
     const allKeys = Object.keys(NAV_ITEMS_CONFIG) as Tab[];
-    const missing = allKeys.filter(t => !currentOrder.includes(t));
-    return [...currentOrder, ...missing];
+    const missing = allKeys.filter(t => !filtered.includes(t));
+    return [...filtered, ...missing];
   });
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
 
@@ -83,9 +88,11 @@ const Index = () => {
       const settings = settingsService.get();
       if (settings.navOrder) {
         const currentOrder = settings.navOrder as Tab[];
+        const filtered = currentOrder.filter(t => t !== 'gym');
+        filtered.splice(2, 0, 'gym');
         const allKeys = Object.keys(NAV_ITEMS_CONFIG) as Tab[];
-        const missing = allKeys.filter(t => !currentOrder.includes(t));
-        setNavOrder([...currentOrder, ...missing]);
+        const missing = allKeys.filter(t => !filtered.includes(t));
+        setNavOrder([...filtered, ...missing]);
       }
     };
     const handleExpensesUpdate = () => {
@@ -268,6 +275,7 @@ const Index = () => {
     <BiometricLock enabled={!!settings.biometricLock}>
       <PermissionGuard>
         <SMSExpenseNudge onAdd={handleAddExpense} />
+        <GlobalLiveWorkoutBar />
 
         <div className="min-h-dvh bg-background bg-aurora">
 

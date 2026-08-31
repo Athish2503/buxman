@@ -26,6 +26,10 @@ export const WeightTrackerModal: React.FC<WeightTrackerModalProps> = ({
   const [waistCm, setWaistCm] = useState('');
   const [armsCm, setArmsCm] = useState('');
   const [notes, setNotes] = useState('');
+  const [targetWeightKg, setTargetWeightKg] = useState<string>(() => {
+    const existing = gymService.getTargetWeight();
+    return existing ? existing.toString() : '';
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +37,10 @@ export const WeightTrackerModal: React.FC<WeightTrackerModalProps> = ({
     if (!weightNum || weightNum <= 0) {
       toast.error('Please enter a valid weight');
       return;
+    }
+
+    if (targetWeightKg) {
+      gymService.setTargetWeight(parseFloat(targetWeightKg));
     }
 
     gymService.addBodyMetric({
@@ -65,18 +73,31 @@ export const WeightTrackerModal: React.FC<WeightTrackerModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-          {/* Date Picker */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5" /> Date
-            </label>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="mt-1 bg-muted/40 rounded-xl"
-              required
-            />
+          {/* Date Picker & Target Weight Grid */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" /> Date
+              </label>
+              <Input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="mt-1 bg-muted/40 rounded-xl"
+                required
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Target Goal Weight (KG)</label>
+              <Input
+                type="number"
+                step="0.1"
+                placeholder="72.0"
+                value={targetWeightKg}
+                onChange={(e) => setTargetWeightKg(e.target.value)}
+                className="mt-1 bg-muted/40 rounded-xl border-emerald-500/30 text-emerald-400"
+              />
+            </div>
           </div>
 
           {/* Weight & Body Fat Grid */}

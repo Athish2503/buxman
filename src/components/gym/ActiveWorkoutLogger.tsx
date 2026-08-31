@@ -15,17 +15,29 @@ import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
 import { toast } from 'sonner';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface ActiveWorkoutLoggerProps {
   initialWorkout?: WorkoutLog | null;
   onFinish: () => void;
   onCancel: () => void;
+  onMinimize?: () => void;
 }
 
 export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   initialWorkout,
   onFinish,
   onCancel,
+  onMinimize,
 }) => {
   const [workout, setWorkout] = useState<WorkoutLog>(() => {
     if (initialWorkout) return initialWorkout;
@@ -44,15 +56,20 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState<boolean>(false);
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
   const [workoutNotes, setWorkoutNotes] = useState<string>(workout.notes || '');
 
   // Rest Timer State
   const [restTimerSeconds, setRestTimerSeconds] = useState<number | null>(null);
   const [isRestActive, setIsRestActive] = useState<boolean>(false);
 
+  const isTerminatingRef = useRef<boolean>(false);
+
   // Auto save active workout state on changes
   useEffect(() => {
-    gymService.saveActiveWorkout(workout);
+    if (!isTerminatingRef.current) {
+      gymService.saveActiveWorkout(workout);
+    }
   }, [workout]);
 
   // Main Workout Duration Clock
@@ -119,6 +136,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       ...prev,
       exercises: [...prev.exercises, newLoggedEx],
     }));
+    setIsExerciseModalOpen(false);
+    toast.success(`Added ${exercise.name}`);
     haptics.medium();
   };
 
@@ -228,6 +247,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       totalVolumeKg: totalVol,
     };
 
+    isTerminatingRef.current = true;
     gymService.saveWorkoutLog(completedWorkout);
     
     // Celebration!
@@ -241,35 +261,81 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     onFinish();
   };
 
+  const handleConfirmDiscard = () => {
+    isTerminatingRef.current = true;
+    gymService.saveActiveWorkout(null);
+    haptics.medium();
+    toast.info('Live workout session cancelled');
+    setIsCancelModalOpen(false);
+    onCancel();
+  };
+
+  // Lock body scroll when active logger is open
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
   const content = (
-    <div className="fixed inset-0 z-[9999] bg-background flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-[9500] bg-background w-full h-full flex flex-col overflow-hidden pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
       {/* Header Bar */}
-      <div className="p-4 border-b border-border/50 bg-card/80 backdrop-blur-md flex items-center justify-between">
+      <div className="p-3.5 sm:p-4 border-b border-border/50 bg-card/90 backdrop-blur-md flex items-center justify-between shrink-0 gap-2">
         <button
-          onClick={onCancel}
-          className="p-2 text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted/50 transition-colors"
+          onClick={() => {
+            haptics.selection();
+            if (onMinimize) onMinimize();
+            else onCancel();
+          }}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted/50 transition-colors border border-border/40 shrink-0"
+          title="Minimize session to background floating bar"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ChevronDown className="w-4 h-4 text-emerald-400" />
+          <span className="hidden sm:inline">Minimize</span>
         </button>
 
-        <div className="flex flex-col items-center">
+        <div className="flex flex-col items-center min-w-0 flex-1">
           <Input
             value={workout.name}
             onChange={(e) => setWorkout({ ...workout, name: e.target.value })}
-            className="text-center font-bold text-base h-7 border-none bg-transparent focus-visible:ring-1 focus-visible:ring-emerald-500 w-44"
+            className="text-center font-bold text-sm sm:text-base h-7 border-none bg-transparent focus-visible:ring-1 focus-visible:ring-emerald-500 w-36 sm:w-48 truncate"
           />
-          <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-mono font-medium mt-0.5">
-            <Clock className="w-3.5 h-3.5 animate-pulse" />
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-emerald-400 font-mono font-medium mt-0.5">
+            <Clock className="w-3.5 h-3.5 animate-pulse shrink-0" />
             {formatTime(elapsedSeconds)}
           </div>
         </div>
 
-        <Button
-          onClick={handleFinishWorkout}
-          className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold rounded-xl shadow-lg shadow-emerald-500/20 text-xs px-3 py-1.5 h-8"
-        >
-          Finish
-        </Button>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsExerciseModalOpen(true)}
+            className="text-xs text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 rounded-xl h-8 px-2.5 font-bold hidden xs:flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add</span>
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsCancelModalOpen(true)}
+            className="text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl h-8 px-2 sm:px-2.5 font-semibold"
+          >
+            <Trash2 className="w-3.5 h-3.5 sm:mr-1" />
+            <span className="hidden sm:inline">Cancel</span>
+          </Button>
+
+          <Button
+            onClick={handleFinishWorkout}
+            className="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold rounded-xl shadow-lg shadow-emerald-500/20 text-xs px-3 h-8"
+          >
+            Finish
+          </Button>
+        </div>
       </div>
 
       {/* Floating Rest Timer Bar */}
@@ -471,6 +537,32 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         onClose={() => setIsExerciseModalOpen(false)}
         onSelectExercise={handleAddExercise}
       />
+
+      {/* Cancel Confirmation Alert Dialog */}
+      <AlertDialog open={isCancelModalOpen} onOpenChange={setIsCancelModalOpen}>
+        <AlertDialogContent className="max-w-xs sm:max-w-md bg-background/95 backdrop-blur-xl border-border/60 rounded-3xl p-5 shadow-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base sm:text-lg font-extrabold text-foreground flex items-center gap-2">
+              <Trash2 className="w-5 h-5 text-destructive" />
+              Cancel Live Workout?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground">
+              Are you sure you want to discard this live session? All logged sets and progress in this session will be removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2 mt-2">
+            <AlertDialogCancel className="rounded-xl text-xs h-10 border-border/60">
+              Keep Workout
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDiscard}
+              className="bg-destructive hover:bg-destructive/90 text-white rounded-xl text-xs h-10 font-bold shadow-md shadow-destructive/20"
+            >
+              Yes, Discard Session
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 

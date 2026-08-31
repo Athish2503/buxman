@@ -138,7 +138,9 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
     } else if (id === 'watchlist') {
       setShowMediaForm(true);
     } else if (id === 'gym') {
-      setShowGymForm(true);
+      sessionStorage.setItem('pixel_gym_auto_open_live', 'true');
+      window.dispatchEvent(new CustomEvent('start-live-workout'));
+      if (onNavigate) onNavigate('gym');
     }
   };
 

@@ -169,8 +169,13 @@ class GymService {
   }
 
   saveActiveWorkout(workout: WorkoutLog | null) {
-    if (workout) {
-      localStorage.setItem(KEYS.ACTIVE_WORKOUT, JSON.stringify(workout));
+    const currentRaw = localStorage.getItem(KEYS.ACTIVE_WORKOUT);
+    const newRaw = workout ? JSON.stringify(workout) : null;
+    if (currentRaw === newRaw) {
+      return; // No change, prevent infinite listener loops
+    }
+    if (newRaw) {
+      localStorage.setItem(KEYS.ACTIVE_WORKOUT, newRaw);
     } else {
       localStorage.removeItem(KEYS.ACTIVE_WORKOUT);
     }
@@ -285,6 +290,20 @@ class GymService {
 
   setUnitPreference(unit: 'kg' | 'lbs') {
     localStorage.setItem(KEYS.UNIT_PREF, unit);
+    this.notifyListeners();
+  }
+
+  getTargetWeight(): number | null {
+    const raw = localStorage.getItem('pixel_gym_target_weight');
+    return raw ? parseFloat(raw) : null;
+  }
+
+  setTargetWeight(weight: number | null) {
+    if (weight !== null) {
+      localStorage.setItem('pixel_gym_target_weight', weight.toString());
+    } else {
+      localStorage.removeItem('pixel_gym_target_weight');
+    }
     this.notifyListeners();
   }
 }

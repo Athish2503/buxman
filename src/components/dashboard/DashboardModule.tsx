@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   TrendingUp, IndianRupee, Fuel, Car, Bike, ArrowRight, ChevronRight,
   Wallet, Receipt, PiggyBank, Zap, GaugeCircle, BarChart3, CheckCircle2,
-  Clock, AlertCircle, Sparkles, Briefcase, PieChart,
+  Clock, AlertCircle, Sparkles, Briefcase, PieChart, Dumbbell,
   AlertTriangle, Lightbulb, ChevronLeft, Clapperboard, Star, Film, Tv, Play
 } from 'lucide-react';
 import { Expense, BudgetGoal } from '@/types/expense';
@@ -17,6 +17,8 @@ import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
 import { mediaService } from '@/lib/media-service';
 import { UserAvatarIcon } from '@/lib/avatar-icons.tsx';
+import { GymDashboard } from '@/components/gym/GymDashboard';
+import { gymService } from '@/lib/gym-storage';
 
 interface DashboardModuleProps {
   expenses: Expense[];
@@ -336,8 +338,8 @@ function QuickActions({ onNavigate }: { onNavigate: (t: any) => void }) {
   const actions = [
     { label: 'Expenses', icon: Receipt, tab: 'expenses', color: 'text-violet-400', bg: 'bg-violet-500/12 border-violet-500/20' },
     { label: 'Claims',   icon: Briefcase, tab: 'reimbursements', color: 'text-amber-400', bg: 'bg-amber-500/12 border-amber-500/20' },
-    { label: 'Trips',    icon: Zap, tab: 'trips', color: 'text-cyan-400', bg: 'bg-cyan-500/12 border-cyan-500/20' },
-    { label: 'Charts',   icon: BarChart3, tab: 'analytics', color: 'text-emerald-400', bg: 'bg-emerald-500/12 border-emerald-500/20' },
+    { label: 'Live Gym', icon: Dumbbell, tab: 'gym', color: 'text-emerald-400', bg: 'bg-emerald-500/12 border-emerald-500/20' },
+    { label: 'Charts',   icon: BarChart3, tab: 'analytics', color: 'text-cyan-400', bg: 'bg-cyan-500/12 border-cyan-500/20' },
   ];
 
   return (
@@ -349,7 +351,14 @@ function QuickActions({ onNavigate }: { onNavigate: (t: any) => void }) {
             initial={{ opacity: 0, scale: 0.88 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.15 + i * 0.05, type: 'spring', stiffness: 360, damping: 24 }}
-            onClick={() => { haptics.selection(); onNavigate(a.tab); }}
+            onClick={() => {
+              haptics.selection();
+              if (a.tab === 'gym') {
+                sessionStorage.setItem('pixel_gym_auto_open_live', 'true');
+                window.dispatchEvent(new CustomEvent('start-live-workout'));
+              }
+              onNavigate(a.tab);
+            }}
             className={cn(
               'flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all duration-200 press-scale',
               a.bg
@@ -418,11 +427,97 @@ function SectionHeader({ title, action, onAction }: { title: string; action?: st
   );
 }
 
+/* ── Gym Summary Widget for Home Overview ── */
+function GymSummaryWidget({ onNavigate }: { onNavigate: (t: any) => void }) {
+  const [activeWorkout, setActiveWorkout] = useState(() => gymService.getActiveWorkout());
+  const [logs, setLogs] = useState(() => gymService.getWorkoutLogs());
+  const [metrics, setMetrics] = useState(() => gymService.getBodyMetrics());
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setActiveWorkout(gymService.getActiveWorkout());
+      setLogs(gymService.getWorkoutLogs());
+      setMetrics(gymService.getBodyMetrics());
+    };
+    window.addEventListener('gym-updated', handleUpdate);
+    return () => window.removeEventListener('gym-updated', handleUpdate);
+  }, []);
+
+  const latestMetric = metrics[0];
+
+  return (
+    <div className="card-premium p-4 space-y-3">
+      <div className="flex items-center justify-between border-b border-border/40 pb-2.5">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-400">
+            <Dumbbell className="w-4 h-4" />
+          </div>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Gym & Fitness</h3>
+        </div>
+        <button
+          onClick={() => { haptics.selection(); onNavigate('gym'); }}
+          className="flex items-center gap-1 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 transition-colors"
+        >
+          Open Gym Hub <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {activeWorkout ? (
+        <div className="bg-gradient-to-r from-emerald-950/80 via-slate-900 to-slate-900 border border-emerald-500/50 rounded-2xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg shadow-emerald-500/10">
+          <div className="flex items-center gap-2.5">
+            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
+            <div>
+              <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide flex items-center gap-1.5">
+                <span>Workout In Progress</span>
+                <span className="bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono text-[9px]">
+                  {activeWorkout.exercises.length} Exercises
+                </span>
+              </div>
+              <div className="text-xs font-extrabold text-white mt-0.5">{activeWorkout.name}</div>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              haptics.medium();
+              sessionStorage.setItem('pixel_gym_auto_open_live', 'true');
+              onNavigate('gym');
+            }}
+            className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-md shadow-emerald-500/20 text-center"
+          >
+            Resume Live Workout
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="bg-surface-2 p-2.5 rounded-xl border border-border/40">
+            <div className="text-[10px] text-muted-foreground font-bold uppercase">Sessions</div>
+            <div className="text-sm font-black text-foreground">{logs.length}</div>
+          </div>
+          <div className="bg-surface-2 p-2.5 rounded-xl border border-border/40">
+            <div className="text-[10px] text-muted-foreground font-bold uppercase">Weight</div>
+            <div className="text-sm font-black text-foreground">{latestMetric ? `${latestMetric.weightKg} kg` : '--'}</div>
+          </div>
+          <button
+            onClick={() => {
+              haptics.medium();
+              sessionStorage.setItem('pixel_gym_auto_open_live', 'true');
+              onNavigate('gym');
+            }}
+            className="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 font-bold text-xs rounded-xl flex items-center justify-center p-2 transition-all press-scale"
+          >
+            <Zap className="w-3.5 h-3.5 mr-1 fill-current" /> Live Session
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── Main Dashboard ── */
 export function DashboardModule({
   expenses, onNavigate, onUpdateExpense, onDeleteExpense, onDeleteAll, onBatchDelete, onBatchStatus, settings
 }: DashboardModuleProps) {
-  const [tab, setTab] = useState<'overview' | 'vehicle' | 'watchlist'>('overview');
+  const [tab, setTab] = useState<'overview' | 'gym' | 'vehicle' | 'watchlist'>('overview');
   const [timeframe, setTimeframe] = useState<'month' | 'all'>('month');
 
   // Compute filtered expenses reliably based on selected timeframe
@@ -635,13 +730,13 @@ export function DashboardModule({
       <QuickActions onNavigate={onNavigate} />
 
       {/* Tab Switcher */}
-      <div className="flex bg-surface-2 p-1 rounded-2xl gap-1">
-        {(['overview', 'vehicle', 'watchlist'] as const).map(t => (
+      <div className="flex bg-surface-2 p-1 rounded-2xl gap-1 overflow-x-auto scrollbar-none">
+        {(['overview', 'gym', 'vehicle', 'watchlist'] as const).map(t => (
           <button
             key={t}
             onClick={() => { haptics.selection(); setTab(t); }}
             className={cn(
-              'flex-1 py-2 rounded-xl text-xs font-bold transition-all duration-250 capitalize flex items-center justify-center gap-2',
+              'flex-1 py-2 rounded-xl text-xs font-bold transition-all duration-250 capitalize flex items-center justify-center gap-1.5 whitespace-nowrap px-2',
               tab === t
                 ? 'bg-card text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
@@ -649,6 +744,8 @@ export function DashboardModule({
           >
             {t === 'overview'
               ? <><PieChart className="w-3.5 h-3.5" />Overview</>
+              : t === 'gym'
+              ? <><Dumbbell className="w-3.5 h-3.5 text-emerald-400" />Gym</>
               : t === 'vehicle'
               ? <><Car className="w-3.5 h-3.5" />Vehicle</>
               : <><Clapperboard className="w-3.5 h-3.5" />Watchlist</>
@@ -774,6 +871,23 @@ export function DashboardModule({
                 </div>
               </motion.div>
             )}
+
+            {/* Gym & Fitness Summary on Home Overview */}
+            <GymSummaryWidget onNavigate={onNavigate} />
+          </motion.div>
+        )}
+
+        {/* ── Gym Tab ── */}
+        {tab === 'gym' && (
+          <motion.div
+            key="gym"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="space-y-4"
+          >
+            <GymDashboard />
           </motion.div>
         )}
 

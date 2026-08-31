@@ -269,7 +269,20 @@ export const ProgressPhotoGallery: React.FC = () => {
           <div className="grid grid-cols-2 gap-3 py-2">
             {/* Photo A */}
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-center text-muted-foreground">Before</div>
+              <div className="text-xs font-semibold text-center text-muted-foreground flex items-center justify-between">
+                <span>Before</span>
+                <select
+                  value={photoA?.id || ''}
+                  onChange={(e) => setPhotoA(photos.find((p) => p.id === e.target.value) || null)}
+                  className="bg-muted/60 text-[10px] rounded px-1 py-0.5 border border-border/40 text-foreground"
+                >
+                  {photos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.date} ({p.pose})
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="w-full h-56 rounded-xl overflow-hidden border border-border/50 bg-card">
                 {photoA ? (
                   <img src={photoA.photoUri} alt="Before" className="w-full h-full object-cover" />
@@ -284,7 +297,20 @@ export const ProgressPhotoGallery: React.FC = () => {
 
             {/* Photo B */}
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-center text-emerald-400">After</div>
+              <div className="text-xs font-semibold text-center text-emerald-400 flex items-center justify-between">
+                <span>After</span>
+                <select
+                  value={photoB?.id || ''}
+                  onChange={(e) => setPhotoB(photos.find((p) => p.id === e.target.value) || null)}
+                  className="bg-muted/60 text-[10px] rounded px-1 py-0.5 border border-border/40 text-foreground"
+                >
+                  {photos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.date} ({p.pose})
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="w-full h-56 rounded-xl overflow-hidden border border-border/50 bg-card">
                 {photoB ? (
                   <img src={photoB.photoUri} alt="After" className="w-full h-full object-cover" />
