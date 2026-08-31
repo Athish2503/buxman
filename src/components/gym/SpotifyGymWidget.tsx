@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  Music, Search, Play, Pause, SkipBack, SkipForward, Volume2, VolumeX,
+  Music, Search, Play, Pause, SkipBack, SkipForward,
   ChevronDown, ChevronUp, Disc, Library, RefreshCw, ChevronRight, ArrowLeft,
-  ExternalLink, Smartphone, Monitor, Speaker, AlertTriangle, Radio, ShieldAlert
+  ExternalLink, Smartphone, Monitor, Speaker, AlertTriangle, Radio, ShieldAlert, KeyRound
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -15,8 +15,7 @@ import {
   SpotifyPlaylist,
   SpotifyUserProfile,
   SpotifyDevice,
-  SpotifyServiceError,
-  SpotifyPlaybackState
+  SpotifyServiceError
 } from '@/lib/spotify-service';
 
 interface SpotifyGymWidgetProps {
@@ -66,9 +65,8 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
   const [progressMs, setProgressMs] = useState<number>(0);
   const [durationMs, setDurationMs] = useState<number>(0);
   const [activeDevice, setActiveDevice] = useState<SpotifyDevice | null>(null);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
 
-  // Search Abort Controller ref to handle fast typing race conditions
+  // Abort Controller refs for search & playlist requests
   const searchAbortRef = useRef<AbortController | null>(null);
   const playlistAbortRef = useRef<AbortController | null>(null);
 
@@ -100,32 +98,50 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
   const fetchPlaybackState = useCallback(async () => {
     if (!spotifyService.getAccessToken()) return;
     const res = await spotifyService.getPlaybackState();
-    if (res.success && res.data) {
-      const pb = res.data;
-      setIsPlaying(pb.isPlaying);
-      setProgressMs(pb.progressMs);
-      if (pb.item) {
-        setActiveTrack(pb.item);
-        setDurationMs(pb.item.durationMs);
+    if (res.success) {
+      if (res.data) {
+        const pb = res.data;
+        setIsPlaying(pb.isPlaying);
+        setProgressMs(pb.progressMs);
+        if (pb.item) {
+          setActiveTrack(pb.item);
+          setDurationMs(pb.item.durationMs);
+        }
+        if (pb.device) {
+          setActiveDevice(pb.device);
+        }
+      } else {
+        // Playback idle / stopped on all devices
+        setIsPlaying(false);
       }
-      if (pb.device) {
-        setActiveDevice(pb.device);
-      }
+    } else if (res.error?.requiresReconnect) {
+      setConnectionStatus('reconnect');
     }
   }, []);
 
-  // Poll Playback state when playing
+  // Poll Spotify Playback state unconditionally every 3 seconds when connected
   useEffect(() => {
+    if (connectionStatus !== 'connected') return;
     fetchPlaybackState();
     const interval = setInterval(() => {
-      if (isPlaying && isExpanded) {
-        fetchPlaybackState();
-      }
-    }, 4000);
+      fetchPlaybackState();
+    }, 3000);
     return () => clearInterval(interval);
-  }, [isPlaying, isExpanded, fetchPlaybackState]);
+  }, [connectionStatus, fetchPlaybackState]);
 
-  // Load Devices
+  // Smooth local timer tick every 1000ms while isPlaying is true
+  useEffect(() => {
+    if (!isPlaying) return;
+    const tick = setInterval(() => {
+      setProgressMs((prev) => {
+        if (durationMs > 0 && prev >= durationMs) return durationMs;
+        return prev + 1000;
+      });
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [isPlaying, durationMs]);
+
+  // Load Available Devices
   const loadAvailableDevices = async () => {
     setIsLoadingDevices(true);
     const res = await spotifyService.getAvailableDevices();
@@ -139,7 +155,7 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
     setIsLoadingDevices(false);
   };
 
-  // Load User Library
+  // Load User Library Playlists
   const loadUserLibrary = async () => {
     if (!spotifyService.getAccessToken()) return;
     setIsLoadingLibrary(true);
@@ -165,7 +181,7 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
     }
   }, [activeTab, connectionStatus]);
 
-  // Debounced Search with AbortController
+  // Debounced Search with AbortController (max 10 limit)
   useEffect(() => {
     const cleanQ = searchQuery.trim();
     if (!cleanQ) {
@@ -187,7 +203,7 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
       setSearchError(null);
       try {
         const res = await spotifyService.searchSpotify(cleanQ, {
-          limit: 10, // Strictly <= 10 as per Spotify 2026 API spec
+          limit: 10,
           signal: abortController.signal,
         });
 
@@ -214,7 +230,7 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
     };
   }, [searchQuery]);
 
-  // Handle Playlist Selection -> Fetch Playlist Items
+  // Handle Playlist Selection -> Fetch Items
   const handleSelectPlaylist = async (playlist: SpotifyPlaylist) => {
     haptics.selection();
     setSelectedPlaylist(playlist);
@@ -250,7 +266,7 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
     }
   };
 
-  // Select & Play Track on Spotify Connect
+  // Select & Play Track
   const handleSelectTrack = async (track: SpotifyTrack) => {
     haptics.medium();
     setActiveTrack(track);
@@ -261,6 +277,7 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
     const res = await spotifyService.playTrack(track.uri, activeDevice?.id);
     if (res.success) {
       toast.success(`Playing on Spotify: ${track.name} 🎵`);
+      setTimeout(fetchPlaybackState, 400);
     } else {
       const err = res.error;
       if (err.code === 'NO_ACTIVE_DEVICE') {
@@ -272,23 +289,31 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
       } else {
         toast.error(err.userMessage || 'Could not start playback.');
       }
+      setTimeout(fetchPlaybackState, 400);
     }
   };
 
   // Toggle Play / Pause
   const togglePlayPause = async () => {
     haptics.light();
+    const devId = activeDevice?.id;
     if (isPlaying) {
       setIsPlaying(false);
-      const res = await spotifyService.pauseTrack(activeDevice?.id);
-      if (!res.success) {
+      const res = await spotifyService.pauseTrack(devId);
+      if (res.success) {
+        setTimeout(fetchPlaybackState, 400);
+      } else {
         toast.error(res.error.userMessage);
+        setIsPlaying(true);
       }
     } else {
       setIsPlaying(true);
-      const res = await spotifyService.playTrack(activeTrack?.uri, activeDevice?.id);
-      if (!res.success) {
+      const res = await spotifyService.playTrack(activeTrack?.uri, devId);
+      if (res.success) {
+        setTimeout(fetchPlaybackState, 400);
+      } else {
         toast.error(res.error.userMessage);
+        setIsPlaying(false);
       }
     }
   };
@@ -296,9 +321,10 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
   // Skip Next / Prev
   const handleNextTrack = async () => {
     haptics.light();
-    const res = await spotifyService.nextTrack(activeDevice?.id);
+    const devId = activeDevice?.id;
+    const res = await spotifyService.nextTrack(devId);
     if (res.success) {
-      setTimeout(fetchPlaybackState, 600);
+      setTimeout(fetchPlaybackState, 400);
     } else {
       toast.error(res.error.userMessage);
     }
@@ -306,9 +332,10 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
 
   const handlePrevTrack = async () => {
     haptics.light();
-    const res = await spotifyService.previousTrack(activeDevice?.id);
+    const devId = activeDevice?.id;
+    const res = await spotifyService.previousTrack(devId);
     if (res.success) {
-      setTimeout(fetchPlaybackState, 600);
+      setTimeout(fetchPlaybackState, 400);
     } else {
       toast.error(res.error.userMessage);
     }
@@ -322,6 +349,7 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
       setActiveDevice(device);
       toast.success(`Playback transferred to ${device.name}`);
       loadAvailableDevices();
+      setTimeout(fetchPlaybackState, 400);
     } else {
       toast.error(res.error.userMessage);
     }
@@ -346,7 +374,7 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
   };
 
   const getDeviceIcon = (type: string) => {
-    const t = type.toLowerCase();
+    const t = (type || '').toLowerCase();
     if (t.includes('phone') || t.includes('smartphone')) return <Smartphone className="w-4 h-4" />;
     if (t.includes('speaker')) return <Speaker className="w-4 h-4" />;
     return <Monitor className="w-4 h-4" />;
@@ -487,6 +515,23 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
         </div>
       </div>
 
+      {/* ── RECONNECT BANNER (WHEN EXPIRED) ── */}
+      {connectionStatus === 'reconnect' && (
+        <div className="p-3 bg-amber-950/60 border-b border-amber-500/30 flex items-center justify-between text-xs text-amber-200">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>Spotify connection needs to be refreshed.</span>
+          </div>
+          <Button
+            size="sm"
+            onClick={handleOAuthConnect}
+            className="h-7 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-[11px] shrink-0"
+          >
+            Reconnect
+          </Button>
+        </div>
+      )}
+
       {/* ── SPOTIFY TABS NAVIGATION ── */}
       <div className="flex items-center border-b border-emerald-500/20 bg-slate-900/90 p-1 text-xs">
         <button
@@ -602,9 +647,9 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
                       <span>Tracks</span>
                       <span className="text-[10px] text-slate-500 font-mono">Max 10 items</span>
                     </div>
-                    {searchResults.tracks.map((track) => (
+                    {searchResults.tracks.map((track, idx) => (
                       <div
-                        key={track.id}
+                        key={track.id || idx}
                         onClick={() => handleSelectTrack(track)}
                         className={`flex items-center justify-between p-2 rounded-xl border cursor-pointer transition-colors text-xs group ${
                           activeTrack?.id === track.id
@@ -632,9 +677,9 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
                   <div className="space-y-1.5 pt-1">
                     <div className="text-[11px] font-extrabold text-emerald-400 uppercase tracking-wider">Playlists</div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {searchResults.playlists.map((playlist) => (
+                      {searchResults.playlists.map((playlist, idx) => (
                         <div
-                          key={playlist.id}
+                          key={playlist.id || idx}
                           onClick={() => handleSelectPlaylist(playlist)}
                           className="flex items-center gap-2 p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 cursor-pointer transition-colors text-xs"
                         >
@@ -734,9 +779,9 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
                     {/* Playable Playlist Track List */}
                     {!isLoadingPlaylistTracks && !playlistError && playlistTracks.length > 0 && (
                       <div className="space-y-1.5">
-                        {playlistTracks.map((track) => (
+                        {playlistTracks.map((track, idx) => (
                           <div
-                            key={track.id}
+                            key={track.id || idx}
                             onClick={() => handleSelectTrack(track)}
                             className={`flex items-center justify-between p-2 rounded-xl border cursor-pointer transition-colors text-xs ${
                               activeTrack?.id === track.id
@@ -802,9 +847,9 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {userPlaylists.map((playlist) => (
+                        {userPlaylists.map((playlist, idx) => (
                           <div
-                            key={playlist.id}
+                            key={playlist.id || idx}
                             onClick={() => handleSelectPlaylist(playlist)}
                             className="flex items-center justify-between p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 cursor-pointer transition-all text-xs group"
                           >
@@ -850,9 +895,9 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
                   </div>
                 ) : devices.length > 0 ? (
                   <div className="space-y-2">
-                    {devices.map((d) => (
+                    {devices.map((d, idx) => (
                       <div
-                        key={d.id}
+                        key={d.id || idx}
                         onClick={() => handleSelectDevice(d)}
                         className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-colors text-xs ${
                           d.is_active

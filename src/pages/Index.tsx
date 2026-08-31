@@ -73,7 +73,7 @@ const Index = () => {
     const defaultOrder: Tab[] = ['dashboard', 'expenses', 'gym', 'splits', 'media', 'food', 'reimbursements', 'trips', 'vehicle', 'analytics', 'settings'];
     const currentOrder = (settings.navOrder as Tab[]) || defaultOrder;
     // Ensure 'gym' is positioned in main nav items
-    const filtered = currentOrder.filter(t => t !== 'gym');
+    const filtered: Tab[] = currentOrder.filter(t => t !== 'gym');
     filtered.splice(2, 0, 'gym');
     const allKeys = Object.keys(NAV_ITEMS_CONFIG) as Tab[];
     const missing = allKeys.filter(t => !filtered.includes(t));
@@ -88,7 +88,7 @@ const Index = () => {
       const settings = settingsService.get();
       if (settings.navOrder) {
         const currentOrder = settings.navOrder as Tab[];
-        const filtered = currentOrder.filter(t => t !== 'gym');
+        const filtered: Tab[] = currentOrder.filter(t => t !== 'gym');
         filtered.splice(2, 0, 'gym');
         const allKeys = Object.keys(NAV_ITEMS_CONFIG) as Tab[];
         const missing = allKeys.filter(t => !filtered.includes(t));

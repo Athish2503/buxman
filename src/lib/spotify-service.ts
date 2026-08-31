@@ -76,8 +76,8 @@ export interface SpotifyServiceError {
 }
 
 export type SpotifyResult<T> =
-  | { success: true; data: T }
-  | { success: false; error: SpotifyServiceError };
+  | { success: true; data: T; error?: never }
+  | { success: false; error: SpotifyServiceError; data?: never };
 
 const KEYS = {
   TOKEN: 'pixel_gym_spotify_token',
@@ -96,7 +96,7 @@ const SPOTIFY_SCOPES = [
   'user-modify-playback-state',
   'user-read-private',
   'user-read-email',
-  'offline_access',
+  'user-library-read',
 ].join(' ');
 
 class SpotifyService {
@@ -245,11 +245,19 @@ class SpotifyService {
       const res = await fetch(url, { ...options, headers });
 
       if (res.ok) {
-        if (res.status === 204) {
+        if (res.status === 204 || res.status === 202) {
           return { success: true, data: {} as T };
         }
-        const data = await res.json();
-        return { success: true, data };
+        const text = await res.text();
+        if (!text || !text.trim()) {
+          return { success: true, data: {} as T };
+        }
+        try {
+          const data = JSON.parse(text);
+          return { success: true, data };
+        } catch {
+          return { success: true, data: {} as T };
+        }
       }
 
       const status = res.status;
@@ -285,10 +293,27 @@ class SpotifyService {
 
       if (status === 403) {
         const isPlaybackPath = path.includes('/player');
-        const code: SpotifyApiErrorCode = isPlaybackPath ? 'PREMIUM_REQUIRED' : 'FORBIDDEN';
-        const userMessage = isPlaybackPath
-          ? 'Spotify playback control requires a supported Spotify Premium account/device.'
-          : 'Spotify couldn\'t open this playlist. You may not own or collaborate on this playlist.';
+        const reason = errorData?.error?.reason || '';
+        const isPremiumIssue =
+          reason === 'PREMIUM_REQUIRED' ||
+          spotifyMsg.toLowerCase().includes('premium');
+
+        let code: SpotifyApiErrorCode = 'FORBIDDEN';
+        let userMessage = spotifyMsg || 'Spotify action not permitted.';
+
+        if (isPlaybackPath) {
+          if (isPremiumIssue) {
+            code = 'PREMIUM_REQUIRED';
+            userMessage = 'Spotify playback control requires a supported Spotify Premium account/device.';
+          } else {
+            code = 'FORBIDDEN';
+            userMessage = spotifyMsg
+              ? `Spotify player restriction: ${spotifyMsg}`
+              : 'Spotify playback restricted. Make sure the Spotify app is active on your device.';
+          }
+        } else {
+          userMessage = 'Spotify couldn\'t open this playlist. You may not own or collaborate on this playlist.';
+        }
 
         return {
           success: false,
@@ -344,7 +369,7 @@ class SpotifyService {
             code: 'BAD_REQUEST',
             status,
             message: spotifyMsg,
-            userMessage: 'Spotify could not process the request.',
+            userMessage: spotifyMsg ? `Spotify API error: ${spotifyMsg}` : 'Spotify could not process the request.',
             retryable: false,
           },
         };
@@ -413,6 +438,15 @@ class SpotifyService {
   async handleAuthCallback(): Promise<boolean> {
     if (typeof window === 'undefined') return false;
 
+    // Check for error in query string (e.g. error=access_denied or error=invalid_scope)
+    const urlParams = new URLSearchParams(window.location.search);
+    const authError = urlParams.get('error');
+    if (authError) {
+      console.warn('Spotify OAuth redirect error:', authError);
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return false;
+    }
+
     // Implicit Grant Fallback
     const hash = window.location.hash;
     if (hash.includes('access_token=')) {
@@ -428,7 +462,6 @@ class SpotifyService {
     }
 
     // PKCE Grant Code Exchange
-    const urlParams = new URLSearchParams(window.location.search);
     const code = urlParams.get('code');
     if (!code) return false;
 
