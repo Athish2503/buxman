@@ -26,6 +26,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="pixelreimburse" />
+                <data android:scheme="com.pixel.reimburse" />
             </intent-filter>
         </activity>
 

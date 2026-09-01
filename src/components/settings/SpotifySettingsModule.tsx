@@ -13,6 +13,14 @@ export const SpotifySettingsModule: React.FC<SpotifySettingsModuleProps> = ({ on
   const [userProfile, setUserProfile] = useState<SpotifyUserProfile | null>(() => spotifyService.getUserProfile());
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState<boolean>(() => !!spotifyService.getAccessToken());
+  const [customClientId, setCustomClientId] = useState(() => spotifyService.getClientId());
+  const [showClientIdEdit, setShowClientIdEdit] = useState(false);
+
+  const handleSaveClientId = () => {
+    spotifyService.setClientId(customClientId);
+    toast.success('Spotify Client ID updated');
+    setShowClientIdEdit(false);
+  };
 
   useEffect(() => {
     // Handle return from OAuth callback
@@ -34,14 +42,14 @@ export const SpotifySettingsModule: React.FC<SpotifySettingsModuleProps> = ({ on
   }, []);
 
   const handleConnect = async () => {
-    const authUrl = await spotifyService.getAuthUrl();
-    if (!authUrl) {
+    if (!spotifyService.getClientId()) {
       toast.error('VITE_SPOTIFY_CLIENT_ID is missing in .env configuration');
       return;
     }
     haptics.medium();
     setIsConnecting(true);
-    window.location.href = authUrl;
+    await spotifyService.connectSpotify();
+    setIsConnecting(false);
   };
 
   const handleDisconnect = () => {
@@ -170,7 +178,64 @@ export const SpotifySettingsModule: React.FC<SpotifySettingsModuleProps> = ({ on
               )}
             </Button>
           </div>
-        )}
+        {/* Developer Mode & Multi-Account Guidance Card */}
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-2 text-xs">
+          <div className="font-bold text-amber-400 flex items-center gap-1.5">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            Spotify Developer Mode Notice for Multiple Accounts
+          </div>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            If your Spotify App is in <strong>Development Mode</strong> on the Spotify Developer Dashboard, Spotify restricts API access to registered test users.
+          </p>
+          <div className="p-2.5 rounded-xl bg-background/60 border border-border/40 text-[11px] text-foreground space-y-1">
+            <div className="font-semibold text-amber-300">To allow a friend or another Spotify account:</div>
+            <ol className="list-decimal list-inside space-y-0.5 text-muted-foreground">
+              <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer" className="text-emerald-400 underline font-semibold">Spotify Developer Dashboard</a></li>
+              <li>Select your App &rarr; Go to <strong>Users and Access</strong></li>
+              <li>Click <strong>Add User</strong> & enter your friend's Spotify account email</li>
+            </ol>
+          </div>
+        </div>
+
+        {/* Client ID Customization */}
+        <div className="p-4 rounded-2xl bg-muted/40 border border-border/50 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <Key className="w-3.5 h-3.5 text-emerald-400" /> Spotify Client ID
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowClientIdEdit(!showClientIdEdit)}
+              className="text-[11px] h-7 text-emerald-400 hover:text-emerald-300"
+            >
+              {showClientIdEdit ? 'Cancel' : 'Change'}
+            </Button>
+          </div>
+
+          {showClientIdEdit ? (
+            <div className="space-y-2 pt-1">
+              <input
+                type="text"
+                value={customClientId}
+                onChange={(e) => setCustomClientId(e.target.value)}
+                placeholder="Enter Spotify Client ID..."
+                className="w-full h-9 px-3 text-xs font-mono rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+              <Button
+                size="sm"
+                onClick={handleSaveClientId}
+                className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-xl h-8 text-xs"
+              >
+                Save Client ID
+              </Button>
+            </div>
+          ) : (
+            <div className="text-[11px] font-mono text-muted-foreground truncate bg-background/50 px-3 py-1.5 rounded-xl border border-border/40">
+              {spotifyService.getClientId() || 'Not set (using default .env)'}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

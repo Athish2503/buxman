@@ -357,12 +357,11 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
 
   // OAuth Connect Trigger
   const handleOAuthConnect = async () => {
-    const authUrl = await spotifyService.getAuthUrl();
-    if (!authUrl) {
+    if (!spotifyService.getClientId()) {
       toast.error('VITE_SPOTIFY_CLIENT_ID missing in .env configuration');
       return;
     }
-    window.location.href = authUrl;
+    await spotifyService.connectSpotify();
   };
 
   const formatMsTime = (ms: number) => {

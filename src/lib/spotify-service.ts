@@ -1,4 +1,7 @@
 // Spotify API Service & Authentication Client for Live Gym Session (2026 Web API Compliant)
+import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
+import { App } from '@capacitor/app';
 
 export type SpotifyTrack = {
   id: string;
@@ -100,6 +103,33 @@ const SPOTIFY_SCOPES = [
 ].join(' ');
 
 class SpotifyService {
+  private isDeepLinkListenerInitialized = false;
+
+  constructor() {
+    this.initCapacitorDeepLinkListener();
+  }
+
+  initCapacitorDeepLinkListener() {
+    if (this.isDeepLinkListenerInitialized) return;
+    if (typeof window === 'undefined') return;
+
+    if (Capacitor.isNativePlatform()) {
+      this.isDeepLinkListenerInitialized = true;
+      App.addListener('appUrlOpen', async (data) => {
+        if (data.url && (data.url.includes('spotify-callback') || data.url.includes('code='))) {
+          const success = await this.handleAuthCallback(data.url);
+          if (success) {
+            try {
+              await Browser.close();
+            } catch {
+              // In-app browser close error handled silently
+            }
+          }
+        }
+      });
+    }
+  }
+
   private notify() {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('spotify-auth-changed'));
@@ -160,6 +190,9 @@ class SpotifyService {
 
   // Deterministic Redirect URI helper converting 'localhost' to '127.0.0.1' for Spotify developer compliance
   getRedirectUri(): string {
+    if (Capacitor.isNativePlatform()) {
+      return 'pixelreimburse://spotify-callback';
+    }
     if (typeof window === 'undefined') return 'http://127.0.0.1:8081/';
     let origin = window.location.origin;
     if (origin.includes('localhost')) {
@@ -294,9 +327,15 @@ class SpotifyService {
       if (status === 403) {
         const isPlaybackPath = path.includes('/player');
         const reason = errorData?.error?.reason || '';
+        const lowerMsg = (spotifyMsg || '').toLowerCase();
         const isPremiumIssue =
           reason === 'PREMIUM_REQUIRED' ||
-          spotifyMsg.toLowerCase().includes('premium');
+          lowerMsg.includes('premium');
+        const isUserNotRegistered =
+          lowerMsg.includes('not registered') ||
+          lowerMsg.includes('developer') ||
+          lowerMsg.includes('quota') ||
+          lowerMsg.includes('forbidden');
 
         let code: SpotifyApiErrorCode = 'FORBIDDEN';
         let userMessage = spotifyMsg || 'Spotify action not permitted.';
@@ -304,15 +343,19 @@ class SpotifyService {
         if (isPlaybackPath) {
           if (isPremiumIssue) {
             code = 'PREMIUM_REQUIRED';
-            userMessage = 'Spotify playback control requires a supported Spotify Premium account/device.';
+            userMessage = 'Spotify playback control requires an active Spotify Premium account and device.';
           } else {
             code = 'FORBIDDEN';
             userMessage = spotifyMsg
               ? `Spotify player restriction: ${spotifyMsg}`
-              : 'Spotify playback restricted. Make sure the Spotify app is active on your device.';
+              : 'Spotify playback restricted. Make sure the official Spotify app is active on your device.';
           }
         } else {
-          userMessage = 'Spotify couldn\'t open this playlist. You may not own or collaborate on this playlist.';
+          if (isUserNotRegistered) {
+            userMessage = 'Spotify Developer Mode restriction: This account email must be added under "Users and Access" in your app\'s Spotify Developer Dashboard.';
+          } else {
+            userMessage = spotifyMsg || 'Spotify Access Restricted (403). Ensure this account email is registered in Spotify Developer Dashboard -> Users and Access.';
+          }
         }
 
         return {
@@ -411,6 +454,7 @@ class SpotifyService {
     const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
     const values = window.crypto.getRandomValues(new Uint8Array(64));
     const verifier = Array.from(values).reduce((acc, x) => acc + possible[x % possible.length], '');
+    localStorage.setItem(KEYS.VERIFIER, verifier);
     sessionStorage.setItem(KEYS.VERIFIER, verifier);
 
     const encoder = new TextEncoder();
@@ -434,28 +478,65 @@ class SpotifyService {
     return `https://accounts.spotify.com/authorize?${params.toString()}`;
   }
 
-  // Handle OAuth Redirect Callback
-  async handleAuthCallback(): Promise<boolean> {
+  // Mobile & Web Unified OAuth Launcher
+  async connectSpotify(): Promise<boolean> {
+    const authUrl = await this.getAuthUrl();
+    if (!authUrl) return false;
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await Browser.open({ url: authUrl });
+        return true;
+      } catch (err) {
+        console.error('Failed to open Capacitor Browser:', err);
+        window.location.href = authUrl;
+        return true;
+      }
+    } else {
+      window.location.href = authUrl;
+      return true;
+    }
+  }
+
+  // Handle OAuth Redirect Callback (supports browser window query and native appUrlOpen deep link URLs)
+  async handleAuthCallback(customUrl?: string): Promise<boolean> {
     if (typeof window === 'undefined') return false;
 
+    let search = window.location.search;
+    let hash = window.location.hash;
+
+    if (customUrl) {
+      try {
+        const parsed = new URL(customUrl);
+        search = parsed.search;
+        hash = parsed.hash;
+      } catch {
+        const qIndex = customUrl.indexOf('?');
+        if (qIndex !== -1) {
+          search = customUrl.substring(qIndex);
+        }
+      }
+    }
+
     // Check for error in query string (e.g. error=access_denied or error=invalid_scope)
-    const urlParams = new URLSearchParams(window.location.search);
+    const urlParams = new URLSearchParams(search);
     const authError = urlParams.get('error');
     if (authError) {
       console.warn('Spotify OAuth redirect error:', authError);
-      window.history.replaceState({}, document.title, window.location.pathname);
+      if (!customUrl) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
       return false;
     }
 
     // Implicit Grant Fallback
-    const hash = window.location.hash;
     if (hash.includes('access_token=')) {
       const params = new URLSearchParams(hash.replace('#', '?'));
       const token = params.get('access_token');
       const expiresIn = params.get('expires_in');
       if (token) {
         this.setToken(token, expiresIn ? parseInt(expiresIn, 10) : 3600);
-        window.location.hash = '';
+        if (!customUrl) window.location.hash = '';
         await this.fetchCurrentProfile();
         return true;
       }
@@ -465,7 +546,7 @@ class SpotifyService {
     const code = urlParams.get('code');
     if (!code) return false;
 
-    const verifier = sessionStorage.getItem(KEYS.VERIFIER);
+    const verifier = localStorage.getItem(KEYS.VERIFIER) || sessionStorage.getItem(KEYS.VERIFIER);
     const clientId = this.getClientId();
     const redirectUri = this.getRedirectUri();
 
@@ -499,8 +580,11 @@ class SpotifyService {
             data.expires_in || 3600,
             data.refresh_token
           );
+          localStorage.removeItem(KEYS.VERIFIER);
           sessionStorage.removeItem(KEYS.VERIFIER);
-          window.history.replaceState({}, document.title, window.location.pathname);
+          if (!customUrl) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
           await this.fetchCurrentProfile();
           return true;
         }
