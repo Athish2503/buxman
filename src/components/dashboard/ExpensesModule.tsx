@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Expense } from '@/types/expense';
 import { ExpenseList } from '@/components/expense-list';
@@ -28,9 +29,19 @@ export function ExpensesModule({
 
   return (
     <div className="animate-in fade-in duration-500 space-y-5">
-      <div className="mb-6 px-1">
-        <h1 className="text-3xl font-black tracking-tight">Expenses</h1>
-        <p className="text-xs text-muted-foreground mt-1">Manage your personal daily spending</p>
+      <div className="flex items-center justify-between gap-2 mb-6 px-1">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight">Expenses</h1>
+          <p className="text-xs text-muted-foreground mt-1">Manage your personal daily spending</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event('trigger-sms-scan'))}
+          className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-primary/10 hover:bg-primary/20 border border-primary/25 text-primary text-xs font-black tracking-wide transition-all shadow-glow active:scale-95 shrink-0"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Sync Missed SMS</span>
+        </button>
       </div>
 
       <div className="flex bg-muted/40 p-1 rounded-xl w-full sm:w-fit">

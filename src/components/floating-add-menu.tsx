@@ -266,7 +266,6 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
         onAddExpense={onAddExpense}
         onSuccess={() => {
           onFuelSuccess?.();
-          setShowFuelForm(false);
         }}
         trigger={<div className="hidden" />}
       />
@@ -274,7 +273,6 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
         open={showDiningForm}
         onOpenChange={setShowDiningForm}
         onSubmit={() => {
-          setShowDiningForm(false);
           window.dispatchEvent(new CustomEvent('dining-updated'));
         }}
         trigger={<div className="hidden" />}

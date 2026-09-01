@@ -269,11 +269,14 @@ const FormBody = forwardRef<HTMLDivElement, Omit<MediaEntryFormProps, 'open' | '
         setImdbId(''); setImdbRating(''); setPlot('');
         setDirector(''); setActors(''); setRuntime(''); setRated(''); setAwards('');
         setSelectedListIds([]); setIsCreatingListInline(false); setNewListNameInline('');
+        onSubmit(payload);
+        setSuccess(false);
+        toast.success('Recommendation added to Watchlist! Form cleared for next entry.');
+      } else {
+        onSubmit(payload);
+        setSuccess(false);
+        onDone?.();
       }
-
-      onSubmit(payload);
-      setSuccess(false);
-      onDone?.();
     } catch (error) {
       console.error(error);
       toast.error('Failed to save recommendation');

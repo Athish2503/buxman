@@ -178,6 +178,8 @@ export const SpotifySettingsModule: React.FC<SpotifySettingsModuleProps> = ({ on
               )}
             </Button>
           </div>
+        )}
+
         {/* Developer Mode & Multi-Account Guidance Card */}
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-2 text-xs">
           <div className="font-bold text-amber-400 flex items-center gap-1.5">

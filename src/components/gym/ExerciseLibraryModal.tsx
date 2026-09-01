@@ -42,6 +42,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [selectedMuscle, setSelectedMuscle] = useState<string>('ALL');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [isCreatingCustom, setIsCreatingCustom] = useState(false);
 
   // Custom Exercise Form
@@ -57,9 +58,18 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                             ex.primaryMuscle.toLowerCase().includes(search.toLowerCase()) ||
                             ex.equipment.toLowerCase().includes(search.toLowerCase());
       const matchesMuscle = selectedMuscle === 'ALL' || ex.primaryMuscle === selectedMuscle;
-      return matchesSearch && matchesMuscle;
+      const matchesCategory = selectedCategory === 'ALL' || (ex.category || 'Gym Strength') === selectedCategory;
+      return matchesSearch && matchesMuscle && matchesCategory;
     });
-  }, [exercises, search, selectedMuscle]);
+  }, [exercises, search, selectedMuscle, selectedCategory]);
+
+  const CATEGORY_CHIPS = [
+    { label: 'All Activities', value: 'ALL', icon: '⚡' },
+    { label: 'Gym Strength', value: 'Gym Strength', icon: '🏋️' },
+    { label: 'Racket & Sports', value: 'Racket & Ball Sports', icon: '🎾' },
+    { label: 'Outdoor & Cardio', value: 'Outdoor & Cardio', icon: '🏃' },
+    { label: 'Mind & Mobility', value: 'Mind & Mobility', icon: '🧘' },
+  ];
 
   const handleCreateCustom = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,12 +118,31 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               />
             </div>
 
+            {/* Activity Category Filter Scroll Bar */}
+            <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1 shrink-0 no-scrollbar">
+              {CATEGORY_CHIPS.map((cat) => (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => { haptics.selection(); setSelectedCategory(cat.value); }}
+                  className={`px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all border flex items-center gap-1 ${
+                    selectedCategory === cat.value
+                      ? 'bg-sky-500 text-white border-sky-400 shadow-sm shadow-sky-500/20'
+                      : 'bg-muted/30 text-muted-foreground border-border/40 hover:bg-muted/60'
+                  }`}
+                >
+                  <span>{cat.icon}</span>
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
             {/* Muscle Filter Scroll Bar - FIXED HEIGHT & SPACING */}
-            <div className="flex items-center gap-2 overflow-x-auto py-2 px-1 min-h-[46px] shrink-0 no-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto py-1 px-1 shrink-0 no-scrollbar">
               <button
                 type="button"
                 onClick={() => { haptics.selection(); setSelectedMuscle('ALL'); }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all border ${
                   selectedMuscle === 'ALL'
                     ? 'bg-emerald-500 text-white border-emerald-400 shadow-md shadow-emerald-500/20'
                     : 'bg-muted/40 text-muted-foreground border-border/40 hover:bg-muted/70'
@@ -126,7 +155,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                   key={m}
                   type="button"
                   onClick={() => { haptics.selection(); setSelectedMuscle(m); }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all border ${
                     selectedMuscle === m
                       ? 'bg-emerald-500 text-white border-emerald-400 shadow-md shadow-emerald-500/20'
                       : 'bg-muted/40 text-muted-foreground border-border/40 hover:bg-muted/70'

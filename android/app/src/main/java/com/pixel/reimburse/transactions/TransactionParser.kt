@@ -49,7 +49,8 @@ object TransactionParser {
     )
 
     private val INVALID_MERCHANTS = setOf(
-        "JUST", "NOW", "FREE", "PACK", "RECHARGE", "OFFER", "PLAN", "UNKNOWN", "FOR", "GET", "UNKNOWN MERCHANT"
+        "JUST", "NOW", "FREE", "PACK", "RECHARGE", "OFFER", "PLAN", "UNKNOWN", "FOR", "GET", "UNKNOWN MERCHANT",
+        "PURCHASE", "DEBITED", "CREDITED", "PAYMENT", "INFO", "TRANSFER", "YOUR A/C", "ACCOUNT", "BANK", "PAYEE"
     )
 
     // Extraction Patterns
@@ -267,10 +268,36 @@ object TransactionParser {
 
     private fun extractMerchant(text: String, type: String): String {
         val lowerText = text.lowercase()
+
+        // 1. Check for specific POS / store spent patterns e.g. "spent at STARBUCKS from", "paid at ZOMATO on"
+        val spentAtMatch = Pattern.compile("(?:spent|purchased|paid|debited)\\s+(?:at|on|to)\\s+([A-Z0-9\\s\\.\\&\\-\\_\\@]+)", Pattern.CASE_INSENSITIVE).matcher(text)
+        if (spentAtMatch.find()) {
+            val candidate = spentAtMatch.group(1)?.trim() ?: ""
+            val cleaned = cleanMerchantCandidate(candidate)
+            if (cleaned.isNotBlank()) return cleaned
+        }
+
+        // 2. Payee pattern e.g. "debited for payee SOMASUNDARAM B for"
+        val payeeMatch = Pattern.compile("payee\\s+([A-Z0-9\\s\\.\\&\\-\\_\\@]+)", Pattern.CASE_INSENSITIVE).matcher(text)
+        if (payeeMatch.find()) {
+            val candidate = payeeMatch.group(1)?.trim() ?: ""
+            val cleaned = cleanMerchantCandidate(candidate)
+            if (cleaned.isNotBlank()) return cleaned
+        }
+
+        // 3. Info POS / Info UPI pattern e.g. "Info: POS 54321 STARBUCKS BANGALORE IN" or "Info: UPI/DR/12345/ZOMATO/Bank"
+        val infoMatch = Pattern.compile("info:\\s*(?:pos|upi/dr|upi)?\\s*(?:\\d+)?\\s*([A-Z0-9\\s\\.\\&\\-\\_\\@]+)", Pattern.CASE_INSENSITIVE).matcher(text)
+        if (infoMatch.find()) {
+            val candidate = infoMatch.group(1)?.trim() ?: ""
+            val cleaned = cleanMerchantCandidate(candidate)
+            if (cleaned.isNotBlank()) return cleaned
+        }
+
+        // 4. Markers loop
         val markers = if (type == "debit") {
-            listOf("to vpa ", "to upi id ", "to upi ", "trf to ", "transfer to ", "sent to ", "paid to ", "towards ", "at ", "to ", "for ")
+            listOf("to vpa ", "to upi id ", "to upi ", "trf to ", "transfer to ", "sent to ", "paid to ", "towards ", "at ", "to ")
         } else {
-            listOf("received from", "credited by", "refunded by", "cashback from", "from ")
+            listOf("received from ", "credited by ", "refunded by ", "cashback from ", "from ")
         }
 
         for (marker in markers) {
@@ -281,35 +308,71 @@ object TransactionParser {
                 
                 val endMarkers = listOf(
                     " (avl", " avl", " (bal", " bal:", " call ", " -", ". call", 
-                    " ref", " txn", " on ", " via", " using", " upi:", " a/c", 
-                    " from", " to ", " for ", " if not"
+                    " ref", " txn", " on ", " via", " using", " upi:", " a/c", " acct", 
+                    " from", " to ", " for ", " if not", " towards", " with"
                 )
                 for (endM in endMarkers) {
                     val endIdx = lowerText.indexOf(endM, start)
                     if (endIdx != -1 && endIdx < end) end = endIdx
                 }
                 
-                var result = text.substring(start, end).trim()
-                var lowerResult = result.lowercase()
+                val result = text.substring(start, end).trim()
+                val cleaned = cleanMerchantCandidate(result)
+                if (cleaned.isNotBlank()) return cleaned
+            }
+        }
 
-                // Clean leading VPA / UPI ID prefixes
-                if (lowerResult.startsWith("vpa ")) {
-                    result = result.substring(4).trim()
-                    lowerResult = result.lowercase()
-                } else if (lowerResult.startsWith("upi id ")) {
-                    result = result.substring(7).trim()
-                    lowerResult = result.lowercase()
-                }
+        return "UNKNOWN MERCHANT"
+    }
 
-                if (result.length in 2..50 && 
-                    !lowerResult.contains("account") && 
-                    !lowerResult.contains("a/c") && 
-                    !lowerResult.contains("acct")) {
+    private fun cleanMerchantCandidate(rawCandidate: String): String {
+        var result = rawCandidate.trim()
+        var lower = result.lowercase()
+
+        // Strip VPA/UPI prefixes
+        if (lower.startsWith("vpa ")) result = result.substring(4).trim()
+        else if (lower.startsWith("upi id ")) result = result.substring(7).trim()
+        lower = result.lowercase()
+
+        // If it's a VPA handle like merchant@paytm or zomato@icici
+        if (result.contains("@")) {
+            val parts = result.split("@")
+            val handle = parts[0].trim()
+            if (handle.length >= 2 && !handle.lowercase().contains("debited") && !handle.lowercase().contains("account")) {
+                val cleanHandle = handle.replace(Regex("[._]"), " ").trim()
+                if (cleanHandle.isNotBlank() && !INVALID_MERCHANTS.contains(cleanHandle.uppercase())) {
                     return result.uppercase()
                 }
             }
         }
-        return "UNKNOWN MERCHANT"
+
+        // Clean out trailing noise / reference numbers / preambles / punctuation
+        result = result.replace(Regex("(?i)\\s*(?:\\b(?:from|on|via|using|ref|txn|id|bal|avl|avail|bal:|not\\s+you|call|info)\\b|\\bno\\b\\s*\\d+).*$"), "").trim()
+        result = result.replace(Regex("[\\.\\*\\#\\_\\-]+$"), "").trim()
+        lower = result.lowercase()
+
+        // Check if candidate contains invalid debit sentence keywords (full SMS leak protection)
+        val debitSentenceKeywords = listOf(
+            "debited", "credited", "deducted", "deduction", "account", "a/c", "acct", "balance", 
+            "available", "avl bal", "ref no", "txn id", "purchase of", "payment made", "your a/c",
+            "bank a/c", "transferred", "withdrawn", "credited to", "debited for"
+        )
+        if (debitSentenceKeywords.any { lower.contains(it) }) {
+            return ""
+        }
+
+        // Check against invalid merchants
+        val upper = result.uppercase()
+        if (INVALID_MERCHANTS.contains(upper)) {
+            return ""
+        }
+
+        // Length validation: 2 to 35 characters max
+        if (result.length in 2..35) {
+            return upper
+        }
+
+        return ""
     }
 
     private fun resolveSourceApp(packageName: String, title: String): String {

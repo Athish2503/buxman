@@ -284,23 +284,62 @@ export function DataManagementModule({
                     <li>Configure the <b>OAuth Consent Screen</b> (set <i>User Type</i> to <i>External</i>, add the scope <code>.../auth/drive.file</code>, and add your test user email under Test Users).</li>
                     <li>Navigate to <b>Credentials</b> &rarr; <b>Create Credentials</b> &rarr; <b>OAuth Client ID</b>.</li>
                     <li>Select <b>Web Application</b> as the type.</li>
-                    <li>Under <b>Authorized Redirect URIs</b>, you MUST add exactly:
-                      <div className="font-mono bg-card/60 p-2 rounded mt-1.5 text-[9px] flex items-center justify-between border border-border/40">
-                        <span className="text-foreground">{window.location.origin}/</span>
-                        <button 
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(window.location.origin + '/');
-                            toast.success('Redirect URI copied to clipboard!');
-                          }}
-                          className="text-primary font-bold uppercase tracking-wider text-[8px] hover:underline shrink-0"
-                        >
-                          Copy URI
-                        </button>
+                    <li>Under <b>Authorized Redirect URIs</b>, add ALL of the following (especially for Android APK builds):
+                      <div className="space-y-1.5 mt-1.5">
+                        <div className="font-mono bg-card/60 p-2 rounded text-[9px] flex items-center justify-between border border-border/40">
+                          <span className="text-foreground">{window.location.origin.endsWith('/') ? window.location.origin : `${window.location.origin}/`}</span>
+                          <button 
+                            type="button"
+                            onClick={() => {
+                              const uri = window.location.origin.endsWith('/') ? window.location.origin : `${window.location.origin}/`;
+                              navigator.clipboard.writeText(uri);
+                              toast.success('Current origin URI copied!');
+                            }}
+                            className="text-primary font-bold uppercase tracking-wider text-[8px] hover:underline shrink-0"
+                          >
+                            Copy Current
+                          </button>
+                        </div>
+                        <div className="font-mono bg-card/60 p-2 rounded text-[9px] flex items-center justify-between border border-border/40">
+                          <span className="text-foreground">https://localhost/</span>
+                          <button 
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText('https://localhost/');
+                              toast.success('https://localhost/ copied!');
+                            }}
+                            className="text-primary font-bold uppercase tracking-wider text-[8px] hover:underline shrink-0"
+                          >
+                            Copy HTTPS APK
+                          </button>
+                        </div>
+                        <div className="font-mono bg-card/60 p-2 rounded text-[9px] flex items-center justify-between border border-border/40">
+                          <span className="text-foreground">http://localhost/</span>
+                          <button 
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText('http://localhost/');
+                              toast.success('http://localhost/ copied!');
+                            }}
+                            className="text-primary font-bold uppercase tracking-wider text-[8px] hover:underline shrink-0"
+                          >
+                            Copy HTTP APK
+                          </button>
+                        </div>
                       </div>
                     </li>
-                    <li>Save, copy the generated <b>Client ID</b> (ends in <i>.apps.googleusercontent.com</i>), paste it in the field above, and click <b>Save</b>.</li>
+                    <li>Save, copy your generated <b>Client ID</b> (ends in <i>.apps.googleusercontent.com</i>), paste it in the box above, and click <b>Save</b>.</li>
                   </ol>
+
+                  {/* Redirect URI Mismatch warning note */}
+                  <div className="mt-3 p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl space-y-1">
+                    <p className="font-bold flex items-center gap-1.5 text-[9.5px] uppercase tracking-wide">
+                      <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> Fixing "Error 400: redirect_uri_mismatch"
+                    </p>
+                    <p className="text-[9px] leading-relaxed font-normal">
+                      This happens when the APK's redirect URI is not listed under your Client ID in Google Cloud Console. Make sure you create your own <b>Web Application</b> OAuth Client ID in Google Cloud Console, add <code>http://localhost/</code> and <code>https://localhost/</code> under <b>Authorized Redirect URIs</b>, and paste that Client ID in the setting above!
+                    </p>
+                  </div>
 
                   {/* Access Blocked warning note */}
                   <div className="mt-3 p-3 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-xl space-y-1">

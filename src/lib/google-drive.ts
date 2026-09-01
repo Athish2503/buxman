@@ -27,12 +27,9 @@ class GoogleDriveService {
       return;
     }
 
-    // On Android Capacitor, window.location.origin returns 'capacitor://localhost'
-    // which is NOT a valid OAuth redirect URI. We normalize it to 'http://localhost/'
-    // which must be registered in Google Cloud Console as an Authorized Redirect URI.
-    // On desktop/web, we use the real origin (e.g. http://localhost:5173/).
-    const isNative = Capacitor.isNativePlatform();
-    const redirectUri = isNative ? 'http://localhost/' : (window.location.origin + '/');
+    const origin = window.location.origin;
+    const redirectUri = origin.endsWith('/') ? origin : `${origin}/`;
+    console.log('[Google Drive] Connecting with redirect_uri:', redirectUri);
     const responseType = 'token';
     const scope = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email';
     const state = Math.random().toString(36).substring(2);

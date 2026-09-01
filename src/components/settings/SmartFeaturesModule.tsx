@@ -158,15 +158,28 @@ export function SmartFeaturesModule({ permissionsStatus, onBack }: SmartFeatures
             {isSmsActive && <span className="text-[9px] font-black uppercase tracking-widest text-emerald-500">Active</span>}
           </div>
 
-          <Button 
-            className={cn("w-full rounded-2xl h-11 text-white shadow-lg font-bold", isSmsActive ? "bg-emerald-500 shadow-emerald-500/20" : "bg-indigo-500 shadow-indigo-500/20")}
-            onClick={() => {
-              import('@/lib/permissions').then(m => m.permissions.requestSMSPermission());
-              toast.info('Requesting SMS broadcast access...');
-            }}
-          >
-            {isSmsActive ? 'SMS Parsing Active' : 'Enable SMS Parsing'}
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              className={cn("flex-1 rounded-2xl h-11 text-white shadow-lg font-bold text-xs", isSmsActive ? "bg-emerald-500 shadow-emerald-500/20" : "bg-indigo-500 shadow-indigo-500/20")}
+              onClick={() => {
+                import('@/lib/permissions').then(m => m.permissions.requestSMSPermission());
+                toast.info('Requesting SMS broadcast access...');
+              }}
+            >
+              {isSmsActive ? 'SMS Parsing Active' : 'Enable SMS Parsing'}
+            </Button>
+
+            <Button
+              variant="outline"
+              className="flex-1 rounded-2xl h-11 border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/10 text-xs font-bold gap-1.5"
+              onClick={() => {
+                window.dispatchEvent(new Event('trigger-sms-scan'));
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Scan Missed SMS
+            </Button>
+          </div>
         </div>
 
         <div className={cn("p-5 rounded-3xl border transition-all space-y-4", isOverlayActive ? "bg-emerald-500/5 border-emerald-500/20" : "bg-warning/5 border-warning/20")}>

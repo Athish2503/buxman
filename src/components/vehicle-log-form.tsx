@@ -252,17 +252,23 @@ export function VehicleLogForm({ onSuccess, trigger, editLog, defaultVehicleId, 
     );
 
     setTimeout(() => {
-      setOpen(false);
       setSuccess(false);
       setIsSubmitting(false);
       if (!editLog) {
         setOdometer('');
         setLiters('');
         setTotalCost('');
+        setDate(format(new Date(), 'yyyy-MM-dd'));
+        setIsFullTank(true);
+        setStation('IndianOil');
         setMissedPreviousRefill(false);
+        const v = mileageService.getVehicles().find(veh => veh.id === activeVehId);
+        setPrice(v?.defaultFuelPrice?.toString() || '');
+      } else {
+        setOpen(false);
       }
       onSuccess();
-    }, 1200);
+    }, 800);
   };
 
   const overlay = (

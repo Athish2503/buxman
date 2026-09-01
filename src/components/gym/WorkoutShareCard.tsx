@@ -17,20 +17,28 @@ export const WorkoutShareCard: React.FC<WorkoutShareCardProps> = ({ log, isOpen,
 
   if (!log) return null;
 
-  const exerciseNames = log.exercises.map((e) => e.exerciseName).join(', ');
-  const totalSets = log.exercises.reduce((acc, e) => acc + e.sets.length, 0);
+  const isSport = log.activityCategory === 'Racket & Ball Sports' || log.activityCategory === 'Other Sports' || log.name.toLowerCase().includes('badminton') || log.name.toLowerCase().includes('tennis');
+  const isCardio = log.activityCategory === 'Outdoor & Cardio' || (log.distanceKm && log.distanceKm > 0);
+  const iconEmoji = isSport ? '🎾' : isCardio ? '🏃' : log.activityCategory === 'Mind & Mobility' ? '🧘' : '🏋️';
+
+  const exerciseNames = log.exercises ? log.exercises.map((e) => e.exerciseName).join(', ') : log.name;
+  const totalSets = log.exercises ? log.exercises.reduce((acc, e) => acc + (e.sets ? e.sets.length : 0), 0) : 0;
 
   // Find heaviest set in workout
   let maxWeight = 0;
   let maxWeightExercise = '';
-  log.exercises.forEach((ex) => {
-    ex.sets.forEach((s) => {
-      if (s.weightKg > maxWeight) {
-        maxWeight = s.weightKg;
-        maxWeightExercise = ex.exerciseName;
+  if (log.exercises) {
+    log.exercises.forEach((ex) => {
+      if (ex.sets) {
+        ex.sets.forEach((s) => {
+          if (s.weightKg > maxWeight) {
+            maxWeight = s.weightKg;
+            maxWeightExercise = ex.exerciseName;
+          }
+        });
       }
     });
-  });
+  }
 
   const formattedDate = new Date(log.date).toLocaleDateString(undefined, {
     weekday: 'short',
@@ -39,13 +47,18 @@ export const WorkoutShareCard: React.FC<WorkoutShareCardProps> = ({ log, isOpen,
     year: 'numeric',
   });
 
-  const shareText = `🏋️ ${log.name} Completed!\n📅 ${formattedDate}\n⏱️ Duration: ${log.durationMinutes} mins\n💪 Total Volume: ${log.totalVolumeKg.toLocaleString()} kg (${totalSets} sets)\n🔥 Top Lift: ${maxWeightExercise} @ ${maxWeight} kg\n\nLogged with Pixel Gym 🚀`;
+  const shareText = `${iconEmoji} ${log.name} Completed!\n📅 ${formattedDate}\n⏱️ Duration: ${log.durationMinutes} mins` +
+    (log.distanceKm ? `\n📍 Distance: ${log.distanceKm} km` : '') +
+    (log.caloriesBurned ? `\n🔥 Calories: ${log.caloriesBurned} kcal` : '') +
+    (log.totalVolumeKg > 0 ? `\n💪 Volume: ${log.totalVolumeKg.toLocaleString()} kg` : '') +
+    (log.sportDetails?.score ? `\n🏆 Match Score: ${log.sportDetails.score}` : '') +
+    `\n\nLogged with Pixel Gym & Fitness 🚀`;
 
   const handleCopyText = () => {
     haptics.medium();
     navigator.clipboard.writeText(shareText);
     setCopied(true);
-    toast.success('Workout summary copied to clipboard!');
+    toast.success('Activity summary copied to clipboard!');
     setTimeout(() => setCopied(false), 2500);
   };
 
@@ -56,7 +69,7 @@ export const WorkoutShareCard: React.FC<WorkoutShareCardProps> = ({ log, isOpen,
           <DialogTitle className="text-lg font-black text-foreground flex items-center justify-between">
             <span className="flex items-center gap-2">
               <Share2 className="w-5 h-5 text-emerald-400" />
-              Workout Summary Card
+              Activity Summary Card
             </span>
           </DialogTitle>
         </DialogHeader>
@@ -68,8 +81,8 @@ export const WorkoutShareCard: React.FC<WorkoutShareCardProps> = ({ log, isOpen,
 
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-                <Dumbbell className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-lg">
+                {iconEmoji}
               </div>
               <div>
                 <h3 className="font-black text-base text-white tracking-tight">{log.name}</h3>
@@ -94,20 +107,32 @@ export const WorkoutShareCard: React.FC<WorkoutShareCardProps> = ({ log, isOpen,
 
             <div className="bg-slate-800/60 rounded-xl p-2.5 border border-white/5 text-center">
               <div className="text-[10px] text-slate-400 font-semibold flex items-center justify-center gap-1">
-                <Trophy className="w-3 h-3 text-amber-400" /> Volume
+                <Flame className="w-3 h-3 text-orange-400" /> {log.caloriesBurned ? 'Calories' : 'Volume'}
               </div>
-              <div className="text-lg font-black text-emerald-400 mt-0.5">
-                {(log.totalVolumeKg / 1000).toFixed(1)}k <span className="text-[10px]">kg</span>
+              <div className="text-lg font-black text-amber-400 mt-0.5">
+                {log.caloriesBurned ? `${log.caloriesBurned} kcal` : `${(log.totalVolumeKg / 1000).toFixed(1)}k kg`}
               </div>
             </div>
 
             <div className="bg-slate-800/60 rounded-xl p-2.5 border border-white/5 text-center">
               <div className="text-[10px] text-slate-400 font-semibold flex items-center justify-center gap-1">
-                <Flame className="w-3 h-3 text-orange-400" /> Sets
+                <Trophy className="w-3 h-3 text-emerald-400" /> {log.distanceKm ? 'Distance' : 'Sets'}
               </div>
-              <div className="text-lg font-black text-white mt-0.5">{totalSets}</div>
+              <div className="text-lg font-black text-emerald-400 mt-0.5">
+                {log.distanceKm ? `${log.distanceKm} km` : totalSets}
+              </div>
             </div>
           </div>
+
+          {/* Sport / Match Details */}
+          {log.sportDetails && (log.sportDetails.score || log.sportDetails.opponent) && (
+            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 flex items-center justify-between text-xs">
+              <span className="text-slate-300 font-medium">Match Details:</span>
+              <span className="font-bold text-emerald-400 font-mono">
+                {log.sportDetails.score ? `Score: ${log.sportDetails.score}` : ''} {log.sportDetails.opponent ? `(Vs ${log.sportDetails.opponent})` : ''}
+              </span>
+            </div>
+          )}
 
           {/* Exercise list summary */}
           <div className="space-y-1.5 pt-1">

@@ -19,6 +19,8 @@ import { mediaService } from '@/lib/media-service';
 import { UserAvatarIcon } from '@/lib/avatar-icons.tsx';
 import { GymDashboard } from '@/components/gym/GymDashboard';
 import { gymService } from '@/lib/gym-storage';
+import { MonthlyWrappedBanner } from '@/components/wrapped/MonthlyWrappedBanner';
+import { MonthlyWrappedModal } from '@/components/wrapped/MonthlyWrappedModal';
 
 interface DashboardModuleProps {
   expenses: Expense[];
@@ -519,6 +521,7 @@ export function DashboardModule({
 }: DashboardModuleProps) {
   const [tab, setTab] = useState<'overview' | 'gym' | 'vehicle' | 'watchlist'>('overview');
   const [timeframe, setTimeframe] = useState<'month' | 'all'>('month');
+  const [isWrappedOpen, setIsWrappedOpen] = useState(false);
 
   // Compute filtered expenses reliably based on selected timeframe
   const filteredExpenses = useMemo(() => {
@@ -714,6 +717,9 @@ export function DashboardModule({
 
   return (
     <div className="space-y-4 stagger">
+
+      {/* Monthly Wrapped Reel Banner */}
+      <MonthlyWrappedBanner onOpenWrapped={() => setIsWrappedOpen(true)} />
 
       {/* Bento Layout Top Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1156,6 +1162,12 @@ export function DashboardModule({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Full-screen Story Wrapped Modal */}
+      <MonthlyWrappedModal
+        isOpen={isWrappedOpen}
+        onClose={() => setIsWrappedOpen(false)}
+      />
     </div>
   );
 }

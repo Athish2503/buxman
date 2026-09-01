@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { format, startOfMonth, endOfMonth, isSameMonth, subMonths } from 'date-fns';
-import { TrendingUp, TrendingDown, ArrowRight, IndianRupee } from 'lucide-react';
+import { TrendingUp, TrendingDown, ArrowRight, IndianRupee, Sparkles } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import { formatCompactCurrency, cn, calculateUserShare } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
@@ -9,9 +9,10 @@ import { haptics } from '@/lib/haptics';
 interface MonthlySummaryProps {
   expenses: Expense[];
   onViewAll: () => void;
+  onOpenWrapped?: () => void;
 }
 
-export function MonthlySummary({ expenses, onViewAll }: MonthlySummaryProps) {
+export function MonthlySummary({ expenses, onViewAll, onOpenWrapped }: MonthlySummaryProps) {
   const now = new Date();
 
   const { thisMonth, lastMonth, personal, reimbursable, pending } = useMemo(() => {
@@ -43,7 +44,7 @@ export function MonthlySummary({ expenses, onViewAll }: MonthlySummaryProps) {
     }}>
       {/* Top section */}
       <div className="p-6 pb-4">
-        <div className="flex items-start justify-between mb-5">
+        <div className="flex items-start justify-between mb-5 gap-2">
           <div>
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 mb-2">
               {format(now, 'MMMM yyyy')}
@@ -68,12 +69,24 @@ export function MonthlySummary({ expenses, onViewAll }: MonthlySummaryProps) {
               </p>
             )}
           </div>
-          <button
-            onClick={() => { haptics.selection(); onViewAll(); }}
-            className="h-10 px-4 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-primary hover:bg-primary/10 transition-all active:scale-95"
-          >
-            Details <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+
+          <div className="flex items-center gap-2">
+            {onOpenWrapped && (
+              <button
+                onClick={() => { haptics.medium(); onOpenWrapped(); }}
+                className="h-10 px-3.5 rounded-xl bg-gradient-to-r from-purple-600/30 to-pink-600/30 border border-pink-500/30 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-pink-300 hover:bg-pink-500/20 transition-all active:scale-95 shadow-glow"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-amber-300 animate-pulse-glow" /> Wrapped
+              </button>
+            )}
+
+            <button
+              onClick={() => { haptics.selection(); onViewAll(); }}
+              className="h-10 px-4 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-primary hover:bg-primary/10 transition-all active:scale-95"
+            >
+              Details <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Stacked bar */}

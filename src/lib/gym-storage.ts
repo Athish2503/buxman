@@ -9,24 +9,43 @@ import {
 } from '@/types/gym';
 
 const DEFAULT_EXERCISES: Exercise[] = [
-  { id: 'ex_1', name: 'Barbell Bench Press', primaryMuscle: 'Chest', equipment: 'Barbell' },
-  { id: 'ex_2', name: 'Incline Dumbbell Press', primaryMuscle: 'Chest', equipment: 'Dumbbell' },
-  { id: 'ex_3', name: 'Cable Chest Fly', primaryMuscle: 'Chest', equipment: 'Cable' },
-  { id: 'ex_4', name: 'Barbell Back Squat', primaryMuscle: 'Legs', equipment: 'Barbell' },
-  { id: 'ex_5', name: 'Romanian Deadlift', primaryMuscle: 'Legs', equipment: 'Barbell' },
-  { id: 'ex_6', name: 'Leg Press', primaryMuscle: 'Legs', equipment: 'Machine' },
-  { id: 'ex_7', name: 'Barbell Deadlift', primaryMuscle: 'Back', equipment: 'Barbell' },
-  { id: 'ex_8', name: 'Lat Pulldown', primaryMuscle: 'Back', equipment: 'Cable' },
-  { id: 'ex_9', name: 'Seated Cable Row', primaryMuscle: 'Back', equipment: 'Cable' },
-  { id: 'ex_10', name: 'Overhead Shoulder Press', primaryMuscle: 'Shoulders', equipment: 'Barbell' },
-  { id: 'ex_11', name: 'Dumbbell Lateral Raise', primaryMuscle: 'Shoulders', equipment: 'Dumbbell' },
-  { id: 'ex_12', name: 'Dumbbell Bicep Curl', primaryMuscle: 'Biceps', equipment: 'Dumbbell' },
-  { id: 'ex_13', name: 'Hammer Curl', primaryMuscle: 'Biceps', equipment: 'Dumbbell' },
-  { id: 'ex_14', name: 'Tricep Rope Pushdown', primaryMuscle: 'Triceps', equipment: 'Cable' },
-  { id: 'ex_15', name: 'Skull Crushers', primaryMuscle: 'Triceps', equipment: 'Barbell' },
-  { id: 'ex_16', name: 'Ab Wheel Rollout', primaryMuscle: 'Abs', equipment: 'Other' },
-  { id: 'ex_17', name: 'Hanging Leg Raise', primaryMuscle: 'Abs', equipment: 'Bodyweight' },
-  { id: 'ex_18', name: 'Treadmill Running', primaryMuscle: 'Cardio', equipment: 'Machine' },
+  // Gym Strength Exercises
+  { id: 'ex_1', name: 'Barbell Bench Press', primaryMuscle: 'Chest', category: 'Gym Strength', equipment: 'Barbell' },
+  { id: 'ex_2', name: 'Incline Dumbbell Press', primaryMuscle: 'Chest', category: 'Gym Strength', equipment: 'Dumbbell' },
+  { id: 'ex_3', name: 'Cable Chest Fly', primaryMuscle: 'Chest', category: 'Gym Strength', equipment: 'Cable' },
+  { id: 'ex_4', name: 'Barbell Back Squat', primaryMuscle: 'Legs', category: 'Gym Strength', equipment: 'Barbell' },
+  { id: 'ex_5', name: 'Romanian Deadlift', primaryMuscle: 'Legs', category: 'Gym Strength', equipment: 'Barbell' },
+  { id: 'ex_6', name: 'Leg Press', primaryMuscle: 'Legs', category: 'Gym Strength', equipment: 'Machine' },
+  { id: 'ex_7', name: 'Barbell Deadlift', primaryMuscle: 'Back', category: 'Gym Strength', equipment: 'Barbell' },
+  { id: 'ex_8', name: 'Lat Pulldown', primaryMuscle: 'Back', category: 'Gym Strength', equipment: 'Cable' },
+  { id: 'ex_9', name: 'Seated Cable Row', primaryMuscle: 'Back', category: 'Gym Strength', equipment: 'Cable' },
+  { id: 'ex_10', name: 'Overhead Shoulder Press', primaryMuscle: 'Shoulders', category: 'Gym Strength', equipment: 'Barbell' },
+  { id: 'ex_11', name: 'Dumbbell Lateral Raise', primaryMuscle: 'Shoulders', category: 'Gym Strength', equipment: 'Dumbbell' },
+  { id: 'ex_12', name: 'Dumbbell Bicep Curl', primaryMuscle: 'Biceps', category: 'Gym Strength', equipment: 'Dumbbell' },
+  { id: 'ex_13', name: 'Hammer Curl', primaryMuscle: 'Biceps', category: 'Gym Strength', equipment: 'Dumbbell' },
+  { id: 'ex_14', name: 'Tricep Rope Pushdown', primaryMuscle: 'Triceps', category: 'Gym Strength', equipment: 'Cable' },
+  { id: 'ex_15', name: 'Skull Crushers', primaryMuscle: 'Triceps', category: 'Gym Strength', equipment: 'Barbell' },
+  { id: 'ex_16', name: 'Ab Wheel Rollout', primaryMuscle: 'Abs', category: 'Gym Strength', equipment: 'Other' },
+  { id: 'ex_17', name: 'Hanging Leg Raise', primaryMuscle: 'Abs', category: 'Gym Strength', equipment: 'Bodyweight' },
+  
+  // Racket & Ball Sports
+  { id: 'ex_19', name: 'Badminton Match', primaryMuscle: 'Full Body', category: 'Racket & Ball Sports', equipment: 'Court / Racket' },
+  { id: 'ex_20', name: 'Lawn Tennis Session', primaryMuscle: 'Full Body', category: 'Racket & Ball Sports', equipment: 'Court / Racket' },
+  { id: 'ex_21', name: 'Table Tennis / Ping Pong', primaryMuscle: 'Full Body', category: 'Racket & Ball Sports', equipment: 'Court / Racket' },
+  { id: 'ex_22', name: 'Squash Game', primaryMuscle: 'Full Body', category: 'Racket & Ball Sports', equipment: 'Court / Racket' },
+  { id: 'ex_23', name: 'Basketball Game', primaryMuscle: 'Full Body', category: 'Racket & Ball Sports', equipment: 'Field / Ball' },
+  { id: 'ex_24', name: 'Football / Soccer Match', primaryMuscle: 'Legs', category: 'Racket & Ball Sports', equipment: 'Field / Ball' },
+
+  // Outdoor & Cardio Activities
+  { id: 'ex_18', name: 'Outdoor Running', primaryMuscle: 'Cardio', category: 'Outdoor & Cardio', equipment: 'Running Shoes' },
+  { id: 'ex_25', name: 'Brisk Walking / Hiking', primaryMuscle: 'Cardio', category: 'Outdoor & Cardio', equipment: 'Running Shoes' },
+  { id: 'ex_26', name: 'Outdoor Biking / Cycling', primaryMuscle: 'Legs', category: 'Outdoor & Cardio', equipment: 'Bicycle' },
+  { id: 'ex_27', name: 'Swimming Laps', primaryMuscle: 'Full Body', category: 'Outdoor & Cardio', equipment: 'Swimming Pool' },
+  { id: 'ex_28', name: 'Jump Rope / Skipping', primaryMuscle: 'Cardio', category: 'Outdoor & Cardio', equipment: 'Other' },
+
+  // Mind & Mobility
+  { id: 'ex_29', name: 'Vinyasa Yoga Flow', primaryMuscle: 'Abs', category: 'Mind & Mobility', equipment: 'Yoga Mat' },
+  { id: 'ex_30', name: 'Pilates Core Session', primaryMuscle: 'Abs', category: 'Mind & Mobility', equipment: 'Yoga Mat' },
 ];
 
 const DEFAULT_ROUTINES: WorkoutRoutine[] = [
@@ -289,6 +308,17 @@ class GymService {
     localStorage.setItem(KEYS.PROGRESS_PHOTOS, JSON.stringify(photos));
     this.notifyListeners();
     return newPhoto;
+  }
+
+  updateProgressPhoto(photo: ProgressPhoto): ProgressPhoto {
+    const photos = this.getProgressPhotos();
+    const index = photos.findIndex(p => p.id === photo.id);
+    if (index !== -1) {
+      photos[index] = photo;
+      localStorage.setItem(KEYS.PROGRESS_PHOTOS, JSON.stringify(photos));
+      this.notifyListeners();
+    }
+    return photo;
   }
 
   deleteProgressPhoto(id: string) {

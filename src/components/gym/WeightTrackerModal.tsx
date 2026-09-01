@@ -82,14 +82,22 @@ export const WeightTrackerModal: React.FC<WeightTrackerModalProps> = ({
         id: editingMetric.id,
       });
       toast.success('Body weight log updated!');
+      haptics.success();
+      onSuccess();
+      onClose();
     } else {
       gymService.addBodyMetric(payload);
-      toast.success('Body weight logged!');
+      toast.success('Body weight logged! Form cleared for new entry.');
+      haptics.success();
+      onSuccess();
+      setDate(today);
+      setWeightKg('');
+      setBodyFat('');
+      setChestCm('');
+      setWaistCm('');
+      setArmsCm('');
+      setNotes('');
     }
-
-    haptics.success();
-    onSuccess();
-    onClose();
   };
 
   return (

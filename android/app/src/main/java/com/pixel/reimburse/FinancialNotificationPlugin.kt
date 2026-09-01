@@ -210,12 +210,93 @@ class FinancialNotificationPlugin : Plugin() {
             com.pixel.reimburse.transactions.TransactionNotificationListener.rebindService(context)
         }
 
+        val smsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            (context.checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+
         val result = JSObject().apply {
             put("notifications", notificationsEnabled)
             put("overlay", Settings.canDrawOverlays(context))
+            put("sms", smsGranted)
             put("isMiui", isMiuiDevice())
         }
         call.resolve(result)
+    }
+
+    @PluginMethod
+    fun checkSmsPermission(call: PluginCall) {
+        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            (context.checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        val result = JSObject().apply {
+            put("granted", granted)
+        }
+        call.resolve(result)
+    }
+
+    @PluginMethod
+    fun scanSmsInbox(call: PluginCall) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            context.checkSelfPermission(android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            call.reject("READ_SMS permission not granted")
+            return
+        }
+
+        val startDateMs = call.getDouble("startDate")?.toLong() 
+            ?: (System.currentTimeMillis() - 7 * 24 * 60 * 60 * 1000L)
+
+        val transactions = JSArray()
+        val uri = Uri.parse("content://sms/inbox")
+        val projection = arrayOf("_id", "address", "body", "date")
+        val selection = "date >= ?"
+        val selectionArgs = arrayOf(startDateMs.toString())
+        val sortOrder = "date DESC"
+
+        try {
+            val cursor = context.contentResolver.query(uri, projection, selection, selectionArgs, sortOrder)
+            cursor?.use { c ->
+                val bodyIdx = c.getColumnIndex("body")
+                val addressIdx = c.getColumnIndex("address")
+                val dateIdx = c.getColumnIndex("date")
+
+                while (c.moveToNext()) {
+                    val body = if (bodyIdx != -1) c.getString(bodyIdx) ?: "" else ""
+                    val address = if (addressIdx != -1) c.getString(addressIdx) ?: "SMS" else "SMS"
+                    val date = if (dateIdx != -1) c.getLong(dateIdx) else System.currentTimeMillis()
+
+                    if (body.isBlank()) continue
+
+                    val info = com.pixel.reimburse.transactions.TransactionParser.parseTransaction(
+                        text = body,
+                        packageName = address,
+                        title = "SMS Inbox",
+                        extractionSource = "SmsInboxScanner"
+                    )
+
+                    if (!info.isPromotional && info.confidenceScore >= 40 && info.amount > 0 && (info.type == "debit" || info.type == "credit")) {
+                        val obj = JSObject().apply {
+                            put("amount", info.amount)
+                            put("merchant", info.merchant)
+                            put("source", info.sourceApp)
+                            put("type", info.type)
+                            put("confidence", info.confidenceScore)
+                            put("rawText", info.rawText)
+                            put("timestamp", date)
+                            put("transactionId", info.transactionId)
+                            put("account", info.account ?: "")
+                        }
+                        transactions.put(obj)
+                    }
+                }
+            }
+
+            val res = JSObject().apply {
+                put("transactions", transactions)
+                put("count", transactions.length())
+            }
+            call.resolve(res)
+        } catch (e: Exception) {
+            Log.e("FinancialNotification", "Error scanning SMS inbox", e)
+            call.reject("Failed to query SMS inbox: ${e.message}", e)
+        }
     }
 
     @PluginMethod

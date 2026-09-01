@@ -221,17 +221,29 @@ function FormBody({ onSubmit, initialData, isEdit = false, onClose, onDone }: Di
       if (isEdit) {
         foodService.updateExperience(experience);
         toast.success('Experience updated');
+        setSuccess(true);
+        await new Promise(r => setTimeout(r, 800));
+        if (onSubmit) onSubmit(experience);
+        if (onDone) onDone();
+        onClose?.();
       } else {
         foodService.addExperience(experience);
-        toast.success('Experience logged! Check your dashboard.');
+        setSuccess(true);
+        await new Promise(r => setTimeout(r, 800));
+        reset({
+          restaurantName: '',
+          visitDate: format(new Date(), 'yyyy-MM-dd'),
+          cuisine: '',
+          priceRange: 'mid',
+          address: '',
+        });
+        setDishes([]);
+        setExpandedDishId(null);
+        setResolvedCoords({});
+        setSuccess(false);
+        toast.success('Experience logged! Form cleared for new entry.');
+        if (onSubmit) onSubmit(experience);
       }
-
-      setSuccess(true);
-      await new Promise(r => setTimeout(r, 800));
-
-      if (onSubmit) onSubmit(experience);
-      if (onDone) onDone();
-      onClose?.();
     } finally {
       setIsProcessing(false);
     }

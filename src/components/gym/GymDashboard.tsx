@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Dumbbell, Flame, Scale, Camera, Plus, Trophy,
   Calendar, Clock, Trash2, Activity, ArrowUpRight, ArrowDownRight,
-  Play, ChevronDown, ChevronUp, Share2, RotateCcw, Sparkles, Target, Zap, Edit3
+  Play, ChevronDown, ChevronUp, Share2, RotateCcw, Sparkles, Target, Zap, Edit3, Pencil, Footprints, Medal
 } from 'lucide-react';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine
@@ -19,6 +19,7 @@ import { MuscleHeatmap } from './MuscleHeatmap';
 import { WorkoutShareCard } from './WorkoutShareCard';
 import { toast } from 'sonner';
 import { haptics } from '@/lib/haptics';
+import { cn } from '@/lib/utils';
 
 import {
   AlertDialog,
@@ -47,6 +48,7 @@ export const GymDashboard: React.FC = () => {
   const [isCancelBannerOpen, setIsCancelBannerOpen] = useState<boolean>(false);
   const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
   const [editingWeightMetric, setEditingWeightMetric] = useState<BodyMetricLog | null>(null);
+  const [editingLog, setEditingLog] = useState<WorkoutLog | null>(null);
 
   const refreshData = () => {
     setWorkoutLogs(gymService.getWorkoutLogs());
@@ -76,18 +78,23 @@ export const GymDashboard: React.FC = () => {
     };
   }, []);
 
+  // Activity Feed Filter state
+  const [feedCategory, setFeedCategory] = useState<'ALL' | 'Gym' | 'Sports' | 'Cardio'>('ALL');
+
   // Compute Weekly Stats
   const now = new Date();
   const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
   const thisWeekLogs = workoutLogs.filter(w => new Date(w.date) >= startOfWeek);
   const totalVolumeThisWeek = thisWeekLogs.reduce((sum, w) => sum + (w.totalVolumeKg || 0), 0);
+  const totalDistanceThisWeek = thisWeekLogs.reduce((sum, w) => sum + (w.distanceKm || 0), 0);
+  const totalCaloriesThisWeek = thisWeekLogs.reduce((sum, w) => sum + (w.caloriesBurned || 0), 0);
 
   // Compute Personal Records (PRs)
   let topLiftWeight = 0;
   let topLiftName = '';
   workoutLogs.forEach((log) => {
-    log.exercises.forEach((ex) => {
-      ex.sets.forEach((s) => {
+    log.exercises?.forEach((ex) => {
+      ex.sets?.forEach((s) => {
         if (s.weightKg > topLiftWeight) {
           topLiftWeight = s.weightKg;
           topLiftName = ex.exerciseName;
@@ -301,26 +308,16 @@ export const GymDashboard: React.FC = () => {
       </div>
 
       {/* Primary Action Hero Bar */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <Button
           onClick={() => {
             haptics.medium();
-            setIsLiveWorkoutOpen(true);
+            setEditingLog(null);
+            setIsGymFormOpen(true);
           }}
           className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl h-12 flex items-center justify-center gap-1.5 font-bold shadow-lg shadow-emerald-500/20 text-xs"
         >
-          <Zap className="w-4 h-4 fill-current" /> Live Workout
-        </Button>
-
-        <Button
-          onClick={() => {
-            haptics.medium();
-            setIsGymFormOpen(true);
-          }}
-          variant="outline"
-          className="border-emerald-500/40 hover:bg-emerald-500/10 text-emerald-400 rounded-2xl h-12 flex items-center justify-center gap-1.5 font-bold text-xs"
-        >
-          <Plus className="w-4 h-4" /> Quick Log
+          <Plus className="w-4.5 h-4.5" /> Quick Log Session
         </Button>
 
         <Button
@@ -331,7 +328,7 @@ export const GymDashboard: React.FC = () => {
           variant="outline"
           className="border-border/60 hover:bg-muted/50 text-foreground rounded-2xl h-12 flex items-center justify-center gap-1.5 font-bold text-xs"
         >
-          <Scale className="w-4 h-4" /> Weight Goal
+          <Scale className="w-4.5 h-4.5 text-emerald-400" /> Weight Goal
         </Button>
       </div>
 
@@ -363,81 +360,207 @@ export const GymDashboard: React.FC = () => {
           {/* Muscle Heatmap Split */}
           <MuscleHeatmap logs={workoutLogs} />
 
+          {/* Activity Category Feed Filter Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            {[
+              { id: 'ALL', label: 'All Activities', icon: Zap },
+              { id: 'Gym', label: 'Gym Strength', icon: Dumbbell },
+              { id: 'Sports', label: 'Sports & Badminton', icon: Trophy },
+              { id: 'Cardio', label: 'Run, Walk & Biking', icon: Activity },
+            ].map((f) => {
+              const Icon = f.icon;
+              const isSel = feedCategory === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => { haptics.selection(); setFeedCategory(f.id as any); }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border flex items-center gap-1.5 ${
+                    isSel
+                      ? 'bg-sky-500 text-white border-sky-400 shadow-sm shadow-sky-500/20'
+                      : 'bg-muted/40 text-muted-foreground border-border/40 hover:bg-muted/70'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {f.label}
+                </button>
+              );
+            })}
+          </div>
+
           {workoutLogs.length === 0 ? (
             <div className="text-center py-12 bg-card/40 border border-border/40 rounded-2xl p-6">
               <Dumbbell className="w-10 h-10 text-muted-foreground mx-auto mb-2 opacity-50" />
-              <h4 className="text-sm font-semibold text-foreground">No workouts completed yet</h4>
+              <h4 className="text-sm font-semibold text-foreground">No activities logged yet</h4>
               <p className="text-xs text-muted-foreground max-w-xs mx-auto mt-1 mb-4">
-                Hit "Live Workout" to start tracking sets, reps, and rest timers in real-time.
+                Log a workout or sport session (Badminton, Run, Walk, Biking) using Quick Log.
               </p>
               <Button
-                onClick={() => setIsLiveWorkoutOpen(true)}
+                onClick={() => {
+                  setEditingLog(null);
+                  setIsGymFormOpen(true);
+                }}
                 className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold"
               >
-                Start Live Workout
+                Log Activity
               </Button>
             </div>
           ) : (
-            <div className="space-y-3">
-              {workoutLogs.map((log) => {
-                const isExpanded = expandedLogId === log.id;
-                return (
-                  <div
-                    key={log.id}
-                    className="bg-card/70 border border-border/50 rounded-2xl p-4 space-y-3 hover:border-emerald-500/40 transition-all cursor-pointer shadow-sm"
-                    onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-extrabold text-base text-foreground">{log.name}</h4>
-                          <span className="text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-md">
-                            {log.exercises.length} Exercises
-                          </span>
+            <div className="space-y-2">
+              {workoutLogs
+                .filter((log) => {
+                  if (feedCategory === 'ALL') return true;
+                  const cat = log.activityCategory;
+                  const name = (log.name || '').toLowerCase();
+                  if (feedCategory === 'Gym') return cat === 'Gym Strength' || (!cat && log.totalVolumeKg > 0);
+                  if (feedCategory === 'Sports') return cat === 'Racket & Ball Sports' || cat === 'Other Sports' || name.includes('badminton') || name.includes('tennis') || name.includes('match');
+                  if (feedCategory === 'Cardio') return cat === 'Outdoor & Cardio' || (log.distanceKm || 0) > 0 || name.includes('run') || name.includes('walk') || name.includes('bike');
+                  return true;
+                })
+                .map((log) => {
+                  const isExpanded = expandedLogId === log.id;
+                  const isSport = log.activityCategory === 'Racket & Ball Sports' || log.activityCategory === 'Other Sports' || log.name.toLowerCase().includes('badminton') || log.name.toLowerCase().includes('tennis');
+                  const isCardio = log.activityCategory === 'Outdoor & Cardio' || (log.distanceKm && log.distanceKm > 0);
+                  const isMobility = log.activityCategory === 'Mind & Mobility';
+
+                  // Dynamic Styled Icon Container
+                  const CategoryIcon = isSport ? Trophy : isCardio ? Activity : isMobility ? Sparkles : Dumbbell;
+                  const iconBg = isSport ? 'bg-sky-500/15 text-sky-400 border-sky-500/30' : isCardio ? 'bg-rose-500/15 text-rose-400 border-rose-500/30' : isMobility ? 'bg-purple-500/15 text-purple-400 border-purple-500/30' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+
+                  return (
+                    <div
+                      key={log.id}
+                      className="bg-card/70 border border-border/50 rounded-2xl p-3 space-y-2 hover:border-emerald-500/40 transition-all cursor-pointer shadow-sm"
+                      onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className={cn("w-8 h-8 rounded-xl border flex items-center justify-center shrink-0", iconBg)}>
+                            <CategoryIcon className="w-4 h-4" />
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className="font-extrabold text-sm text-foreground truncate">{log.name}</h4>
+                              {log.activityCategory && (
+                                <span className="text-[9px] font-bold bg-muted/60 text-muted-foreground border border-border/40 px-1.5 py-0.5 rounded">
+                                  {log.activityCategory}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2.5 text-[11px] text-muted-foreground font-mono mt-0.5 flex-wrap">
+                              <span className="flex items-center gap-1">
+                                <Calendar className="w-3 h-3 text-emerald-400" />
+                                {new Date(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-3 h-3 text-muted-foreground" />
+                                {log.durationMinutes}m
+                              </span>
+
+                              {log.distanceKm && log.distanceKm > 0 ? (
+                                <span className="text-sky-400 font-bold">
+                                  📍 {log.distanceKm} km
+                                </span>
+                              ) : null}
+
+                              {log.caloriesBurned ? (
+                                <span className="text-amber-400 font-bold">
+                                  🔥 {log.caloriesBurned} kcal
+                                </span>
+                              ) : null}
+
+                              {log.totalVolumeKg > 0 ? (
+                                <span className="text-emerald-400 font-bold">
+                                  {(log.totalVolumeKg / 1000).toFixed(1)}k kg
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1 font-mono">
-                          <span className="flex items-center gap-1">
-                            <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                            {new Date(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                            {log.durationMinutes} min
-                          </span>
-                          <span className="text-emerald-400 font-bold">
-                            {log.totalVolumeKg.toLocaleString()} kg
-                          </span>
+
+                        {/* Action Buttons: Edit, Share, Delete, Chevron */}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              haptics.medium();
+                              setEditingLog(log);
+                              setIsGymFormOpen(true);
+                            }}
+                            className="p-1.5 text-muted-foreground hover:text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
+                            title="Edit activity"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              haptics.medium();
+                              setSharingLog(log);
+                            }}
+                            className="p-1.5 text-muted-foreground hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-colors"
+                            title="Share card"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeletingLogId(log.id);
+                            }}
+                            className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+                            title="Delete activity"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+
+                          <div className="p-1 text-muted-foreground">
+                            {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeletingLogId(log.id);
-                          }}
-                          className="p-1.5 text-muted-foreground hover:text-destructive transition-colors rounded-lg"
-                          title="Delete workout"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                        <div className="p-1.5 text-muted-foreground">
-                          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      {/* Sport Match Details Badge if present */}
+                      {log.sportDetails && (log.sportDetails.opponent || log.sportDetails.score || log.sportDetails.intensity) && (
+                        <div className="flex items-center gap-2 pt-1 text-xs text-muted-foreground flex-wrap">
+                          {log.sportDetails.opponent && (
+                            <span className="bg-muted/60 text-foreground px-2.5 py-0.5 rounded-lg border border-border/40 text-[11px] font-bold">
+                              👤 Vs {log.sportDetails.opponent}
+                            </span>
+                          )}
+                          {log.sportDetails.score && (
+                            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold">
+                              🏆 Score: {log.sportDetails.score}
+                            </span>
+                          )}
+                          {log.sportDetails.intensity && (
+                            <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-lg text-[11px] font-bold">
+                              ⚡ {log.sportDetails.intensity} Effort
+                            </span>
+                          )}
                         </div>
-                      </div>
-                    </div>
+                      )}
 
-                    {/* Summary Chips */}
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {log.exercises.map((ex, i) => (
-                        <span
-                          key={i}
-                          className="text-[11px] bg-muted/60 text-foreground px-2.5 py-1 rounded-lg border border-border/40 font-medium"
-                        >
-                          {ex.exerciseName} ({ex.sets.length} sets)
-                        </span>
-                      ))}
-                    </div>
+                      {/* Summary Chips for Exercises */}
+                      {log.exercises && log.exercises.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {log.exercises.map((ex, i) => (
+                            <span
+                              key={i}
+                              className="text-[11px] bg-muted/60 text-foreground px-2.5 py-1 rounded-lg border border-border/40 font-medium"
+                            >
+                              {ex.exerciseName} {ex.sets && ex.sets.length > 0 ? `(${ex.sets.length} sets)` : ''}
+                            </span>
+                          ))}
+                        </div>
+                      )}
 
                     {/* EXPANDED SET DETAILS */}
                     {isExpanded && (
@@ -616,8 +739,15 @@ export const GymDashboard: React.FC = () => {
       {/* Modals */}
       <GymEntryForm
         open={isGymFormOpen}
-        onOpenChange={setIsGymFormOpen}
-        onSuccess={refreshData}
+        onOpenChange={(open) => {
+          setIsGymFormOpen(open);
+          if (!open) setEditingLog(null);
+        }}
+        initialLog={editingLog}
+        onSuccess={() => {
+          setEditingLog(null);
+          refreshData();
+        }}
       />
       <WeightTrackerModal
         isOpen={isWeightModalOpen}

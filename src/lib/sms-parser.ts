@@ -79,26 +79,39 @@ export const smsParser = {
 
     // Vendor / Payee / Merchant extraction if not yet found
     if (amount && !vendor) {
-      const vendorMatch = cleanText.match(/(?:to\s+vpa|to\s+upi\s+id|to\s+upi|paid\s+to|sent\s+to|transfer\s+to|trf\s+to|towards|at|to|for)\s+([A-Z0-9\s\.\*\-\_\@]+?)(?=\s+(?:\(avl|\(bal|avl|bal:|call|ref|txn|on|via|using|upi:|a\/c|from|to|for|if\s+not|\-|\.|$))/i);
-      if (vendorMatch) {
-        vendor = vendorMatch[1].trim();
-      } else {
-        const upperMatch = cleanText.match(/(?:spent|paid|sent|to)\s+([A-Z][A-Z0-9\s\.\_\@]+)(?=\s|$)/);
-        if (upperMatch) vendor = upperMatch[1].trim();
+      // 1. POS / Spent at pattern
+      const spentAtMatch = cleanText.match(/(?:spent|purchased|paid)\s+(?:at|on|to)\s+([A-Z0-9\s\.\&\-\_\@]+?)(?=\s+(?:on|from|via|using|ref|txn|a\/c|with|bal|\.|\,|$))/i);
+      if (spentAtMatch && spentAtMatch[1]) {
+        vendor = cleanMerchantCandidate(spentAtMatch[1]);
+      }
+
+      // 2. Info POS / Info UPI pattern
+      if (!vendor) {
+        const infoMatch = cleanText.match(/info:\s*(?:pos|upi\/dr|upi)?\s*(?:\d+)?\s*([A-Z0-9\s\.\&\-\_\@]+?)(?=\s+(?:on|via|ref|txn|a\/c|bal|\.|\,|$))/i);
+        if (infoMatch && infoMatch[1]) {
+          vendor = cleanMerchantCandidate(infoMatch[1]);
+        }
+      }
+
+      // 3. Fallback regex matchers
+      if (!vendor) {
+        const vendorMatch = cleanText.match(/(?:to\s+vpa|to\s+upi\s+id|to\s+upi|paid\s+to|sent\s+to|transfer\s+to|trf\s+to|towards|at|to)\s+([A-Z0-9\s\.\*\-\_\@]+?)(?=\s+(?:\(avl|\(bal|avl|bal:|call|ref|txn|on|via|using|upi:|a\/c|from|to|for|if\s+not|\-|\.|$))/i);
+        if (vendorMatch && vendorMatch[1]) {
+          vendor = cleanMerchantCandidate(vendorMatch[1]);
+        } else {
+          const upperMatch = cleanText.match(/(?:spent|paid|sent|to)\s+([A-Z][A-Z0-9\s\.\_\@]+)(?=\s|$)/);
+          if (upperMatch && upperMatch[1]) {
+            vendor = cleanMerchantCandidate(upperMatch[1]);
+          }
+        }
       }
     }
 
     if (!amount || isNaN(amount)) return null;
 
-    // Clean vendor string
-    vendor = vendor.replace(/^(?:vpa|upi\s+id)\s+/i, '').trim();
-    vendor = vendor.replace(/\b(the|a|an|is|your|for)\b/gi, '').replace(/\*+$/, '').trim();
-    
-    const invalidMerchants = ['JUST', 'NOW', 'FREE', 'PACK', 'RECHARGE', 'OFFER', 'PLAN', 'UNKNOWN', 'AIRTEL', 'JIO', 'VI', 'BSNL', 'FOR', 'GET', 'AMAZON'];
-    if (!vendor || vendor.toLowerCase().includes('unknown') || invalidMerchants.includes(vendor.toUpperCase())) {
+    vendor = cleanMerchantCandidate(vendor);
+    if (!vendor) {
       vendor = 'Unknown Merchant';
-    } else if (vendor.length > 40) {
-      vendor = vendor.substring(0, 37) + '...';
     }
 
     // Extract date if present (e.g. 16-Aug-26, 01-MAY-26, 2026-05-08)
@@ -122,4 +135,54 @@ export const smsParser = {
     };
   }
 };
+
+function cleanMerchantCandidate(rawCandidate: string): string {
+  if (!rawCandidate) return '';
+  let result = rawCandidate.trim();
+  let lower = result.toLowerCase();
+
+  // Strip VPA/UPI prefixes
+  if (lower.startsWith('vpa ')) result = result.substring(4).trim();
+  else if (lower.startsWith('upi id ')) result = result.substring(7).trim();
+  lower = result.toLowerCase();
+
+  // If VPA handle like merchant@paytm
+  if (result.includes('@')) {
+    const parts = result.split('@');
+    const handle = parts[0].trim();
+    if (handle.length >= 2 && !handle.toLowerCase().includes('debited') && !handle.toLowerCase().includes('account')) {
+      const cleanHandle = handle.replace(/[._]/g, ' ').trim();
+      const invalidSet = ['JUST', 'NOW', 'FREE', 'PACK', 'RECHARGE', 'OFFER', 'PLAN', 'UNKNOWN', 'FOR', 'GET', 'UNKNOWN MERCHANT', 'PURCHASE', 'DEBITED', 'CREDITED', 'PAYMENT', 'INFO', 'TRANSFER', 'YOUR A/C', 'ACCOUNT', 'BANK'];
+      if (cleanHandle && !invalidSet.includes(cleanHandle.toUpperCase())) {
+        return result.toUpperCase();
+      }
+    }
+  }
+
+  // Clean trailing noise
+  result = result.replace(/(?:\s*\b(?:ref|txn|id|no|num|on|via|using|bal|avl|avail|bal:)\b.*$)/i, '').trim();
+  result = result.replace(/[\.\*\#\_\-]+$/, '').trim();
+  lower = result.toLowerCase();
+
+  const invalidSentenceKeywords = [
+    'debited', 'credited', 'deducted', 'deduction', 'account', 'a/c', 'acct', 'balance', 
+    'available', 'avl bal', 'ref no', 'txn id', 'purchase of', 'payment made', 'your a/c',
+    'bank a/c', 'transferred', 'withdrawn', 'credited to', 'debited for'
+  ];
+  if (invalidSentenceKeywords.some(kw => lower.includes(kw))) {
+    return '';
+  }
+
+  const invalidMerchants = ['JUST', 'NOW', 'FREE', 'PACK', 'RECHARGE', 'OFFER', 'PLAN', 'UNKNOWN', 'FOR', 'GET', 'UNKNOWN MERCHANT', 'PURCHASE', 'DEBITED', 'CREDITED', 'PAYMENT', 'INFO', 'TRANSFER', 'YOUR A/C', 'ACCOUNT', 'BANK'];
+  const upper = result.toUpperCase();
+  if (invalidMerchants.includes(upper)) {
+    return '';
+  }
+
+  if (result.length >= 2 && result.length <= 35) {
+    return upper;
+  }
+
+  return '';
+}
 

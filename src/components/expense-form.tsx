@@ -292,14 +292,30 @@ function FormBody({
       if (!isEdit) {
         haptics.success();
         rewardBurst();
-        reset(); 
+        reset({
+          vendor: '',
+          amount: undefined as any,
+          date: format(new Date(), 'yyyy-MM-dd'),
+          category: '',
+          description: '',
+          status: 'pending',
+          projectCode: '',
+          isReimbursement: false,
+        }); 
         setReceiptPreview(null); 
         setTags([]); 
+        setTagInput('');
+        setPaidBy(undefined);
+        setSplit(undefined);
+        setSplitKey(prev => prev + 1);
+        setManualCategorySet(false);
+        setSuccess(false);
+        toast.success('Expense saved! Form fully reset for a new entry.');
+      } else {
+        setSuccess(false);
         onDone?.();
+        onClose?.();
       }
-      
-      setSuccess(false);
-      onClose?.();
     } finally {
       setIsProcessing(false);
     }
@@ -339,7 +355,11 @@ function FormBody({
             type="number"
             step="0.01"
             inputMode="decimal"
-            {...register('amount', { valueAsNumber: true })}
+            value={amount !== undefined && amount !== null && !isNaN(amount) ? amount : ''}
+            onChange={(e) => {
+              const val = e.target.value;
+              setValue('amount', val === '' ? (undefined as any) : parseFloat(val), { shouldValidate: true });
+            }}
             placeholder="0.00"
             className={cn(
               'w-full bg-transparent border-none outline-none text-[44px] font-bold tracking-tight',
@@ -357,7 +377,8 @@ function FormBody({
               <VoiceInput onParse={handleVoiceParse} autoStart={shouldAutoStartVoice} />
             </div>
             <Input
-              {...register('vendor')}
+              value={watch('vendor') || ''}
+              onChange={(e) => setValue('vendor', e.target.value, { shouldValidate: true })}
               onFocus={() => setShowVendors(true)}
               onBlur={() => setTimeout(() => setShowVendors(false), 200)}
               placeholder="e.g. Swiggy"
@@ -467,7 +488,8 @@ function FormBody({
           Notes <span className="normal-case font-normal">(optional)</span>
         </Label>
         <Textarea
-          {...register('description')}
+          value={watch('description') || ''}
+          onChange={(e) => setValue('description', e.target.value)}
           placeholder="Add context or purpose..."
           className="bg-muted/30 border-border/40 focus:border-primary/40 min-h-[60px] resize-none text-sm placeholder:text-muted-foreground/40"
         />
@@ -596,8 +618,12 @@ function FormBody({
           <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1">
             <Briefcase className="h-2.5 w-2.5" /> Project
           </Label>
-          <Input {...register('projectCode')} placeholder="PROJ-2024"
-            className="h-9 bg-muted/30 border-border/40 text-xs font-mono" />
+          <Input 
+            value={watch('projectCode') || ''}
+            onChange={(e) => setValue('projectCode', e.target.value)}
+            placeholder="PROJ-2024"
+            className="h-9 bg-muted/30 border-border/40 text-xs font-mono" 
+          />
         </div>
       </div>
 

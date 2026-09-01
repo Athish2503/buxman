@@ -249,17 +249,30 @@ function FormBody({ onSubmit, initialData, isEdit = false, onClose, onDone }: Re
       if (isEdit) {
         foodService.updateRecommendation(recommendation);
         toast.success('Recommendation updated');
+        setSuccess(true);
+        await new Promise(r => setTimeout(r, 800));
+        if (onSubmit) onSubmit(recommendation);
+        if (onDone) onDone();
+        onClose?.();
       } else {
         foodService.addRecommendation(recommendation);
-        toast.success('Recommendation saved to wishlist!');
+        setSuccess(true);
+        await new Promise(r => setTimeout(r, 800));
+        reset({
+          restaurantName: '',
+          cuisine: '',
+          priceRange: 'mid',
+          address: '',
+          recommendedBy: '',
+          notes: '',
+        });
+        setDishes([]);
+        setExpandedDishId(null);
+        setResolvedCoords({});
+        setSuccess(false);
+        toast.success('Recommendation saved to wishlist! Form cleared for new entry.');
+        if (onSubmit) onSubmit(recommendation);
       }
-
-      setSuccess(true);
-      await new Promise(r => setTimeout(r, 800));
-
-      if (onSubmit) onSubmit(recommendation);
-      if (onDone) onDone();
-      onClose?.();
     } finally {
       setIsProcessing(false);
     }

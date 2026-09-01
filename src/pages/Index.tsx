@@ -25,6 +25,7 @@ import { SMSExpenseNudge } from '@/components/sms-expense-nudge';
 import { PermissionGuard } from '@/components/permission-guard';
 import { FloatingAddMenu } from '@/components/floating-add-menu';
 import { PendingTransactionsModal } from '@/components/pending-transactions-modal';
+import { SmsInboxScannerModal } from '@/components/sms-inbox-scanner-modal';
 import { DiningDashboard } from '@/components/food';
 import {
   AlertDialog,
@@ -80,6 +81,7 @@ const Index = () => {
     return [...filtered, ...missing];
   });
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
+  const [isSmsScanOpen, setIsSmsScanOpen] = useState(false);
 
   useEffect(() => {
     audio.unlock();
@@ -117,15 +119,22 @@ const Index = () => {
       }
     };
 
+    const handleTriggerSmsScan = () => {
+      setIsSmsScanOpen(true);
+      haptics.medium();
+    };
+
     window.addEventListener('settings-updated', handleSettingsUpdate);
     window.addEventListener('expenses-updated', handleExpensesUpdate);
     window.addEventListener('app-deep-link', handleDeepLink);
     window.addEventListener('app-navigate', handleAppNavigate);
+    window.addEventListener('trigger-sms-scan', handleTriggerSmsScan);
     return () => {
       window.removeEventListener('settings-updated', handleSettingsUpdate);
       window.removeEventListener('expenses-updated', handleExpensesUpdate);
       window.removeEventListener('app-deep-link', handleDeepLink);
       window.removeEventListener('app-navigate', handleAppNavigate);
+      window.removeEventListener('trigger-sms-scan', handleTriggerSmsScan);
     };
   }, []);
 
@@ -428,6 +437,12 @@ const Index = () => {
 
           {/* Real-time Native Engine Pending Capture Modal */}
           <PendingTransactionsModal onAddExpense={handleAddExpense} />
+
+          {/* Historical SMS Inbox Scanner Modal */}
+          <SmsInboxScannerModal
+            isOpen={isSmsScanOpen}
+            onClose={() => setIsSmsScanOpen(false)}
+          />
 
           {/* Widget / Deep-Link: Auto-open Expense Form */}
           <ExpenseForm

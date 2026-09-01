@@ -23,6 +23,7 @@ export interface FullExportData {
   meta?: any;
   theme?: string;
   mediaRecommendations?: any[];
+  mediaLists?: any[];
 
   // Gym Module Data
   gymExercises?: any[];
@@ -69,6 +70,7 @@ export const dataMigrationService = {
       meta: safeParse('reimburse_meta_v1', null),
       theme: localStorage.getItem('reimburse_theme') || 'dark',
       mediaRecommendations: safeParse('reimburse_media_recommendations_v1', []),
+      mediaLists: safeParse('pixel_media_lists', []),
 
       // Gym Module Export
       gymExercises: safeParse('pixel_gym_exercises', []),
@@ -312,6 +314,7 @@ export const dataMigrationService = {
       await syncKey('reimburse_meta_v1', data.meta);
       await syncKey('reimburse_theme', data.theme);
       await syncKey('reimburse_media_recommendations_v1', data.mediaRecommendations);
+      await syncKey('pixel_media_lists', data.mediaLists);
 
       // Sync Gym module data
       await syncKey('pixel_gym_exercises', data.gymExercises);

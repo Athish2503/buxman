@@ -122,5 +122,25 @@ class TransactionParserTest {
         assertTrue(result.isPromotional)
         assertEquals(0, result.confidenceScore)
     }
+
+    @Test
+    fun testNoFullDebitSmsAsMerchant() {
+        val text = "Rs 500 debited from A/c XX1234 on 01-Sep-26 for purchase of items via UPI ref 123456"
+        val result = TransactionParser.parseTransaction(text, "com.android.messaging", "SMS")
+        assertNotNull(result)
+        assertEquals(500.0, result.amount, 0.0)
+        assertFalse(result.merchant.contains("debited", ignoreCase = true))
+        assertFalse(result.merchant.contains("purchase of", ignoreCase = true))
+        assertEquals("UNKNOWN MERCHANT", result.merchant)
+    }
+
+    @Test
+    fun testInfoPosFormat() {
+        val text = "Your A/c XX1234 debited for Rs 350.00 on 01-Sep-26. Info: POS 54321 STARBUCKS BANGALORE IN"
+        val result = TransactionParser.parseTransaction(text, "com.android.messaging", "SMS")
+        assertNotNull(result)
+        assertEquals(350.0, result.amount, 0.0)
+        assertEquals("STARBUCKS BANGALORE IN", result.merchant)
+    }
 }
 
