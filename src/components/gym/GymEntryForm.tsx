@@ -1,6 +1,6 @@
 import React, { useState, useEffect, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Plus, Dumbbell, Check, Trash2, Calendar, Trophy, Activity, Sparkles, Target, Footprints, Medal, Pencil, Flame } from 'lucide-react';
+import { X, Plus, Dumbbell, Check, Trash2, Calendar, Trophy, Activity, Sparkles, Target, Footprints, Medal, Pencil, Flame, ChevronDown, ChevronUp } from 'lucide-react';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { SwipeToAdd } from '@/components/ui/swipe-to-add';
 import { Input } from '@/components/ui/input';
@@ -54,6 +54,17 @@ const FormBody = forwardRef<HTMLDivElement, { initialLog?: WorkoutLog | null; on
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [success, setSuccess] = useState<boolean>(false);
 
+    // Collapsible state for exercises in GymEntryForm
+    const [collapsedFormExercises, setCollapsedFormExercises] = useState<Record<number, boolean>>({});
+
+    const toggleCollapseFormExercise = (idx: number) => {
+      haptics.selection();
+      setCollapsedFormExercises((prev) => ({
+        ...prev,
+        [idx]: !prev[idx],
+      }));
+    };
+
     const presetActivities = [
       { name: 'Badminton', category: 'Racket & Ball Sports', defaultCalPerMin: 7 },
       { name: 'Outdoor Running', category: 'Outdoor & Cardio', defaultCalPerMin: 10 },
@@ -95,6 +106,13 @@ const FormBody = forwardRef<HTMLDivElement, { initialLog?: WorkoutLog | null; on
 
     const handleAddExerciseFromLibrary = (ex: Exercise) => {
       haptics.medium();
+      // Auto collapse previous exercises to save space
+      const newCollapsed: Record<number, boolean> = { ...collapsedFormExercises };
+      exercises.forEach((_, idx) => {
+        newCollapsed[idx] = true;
+      });
+      setCollapsedFormExercises(newCollapsed);
+
       const newLogged: LoggedExercise = {
         exerciseId: ex.id,
         exerciseName: ex.name,
@@ -513,62 +531,88 @@ const FormBody = forwardRef<HTMLDivElement, { initialLog?: WorkoutLog | null; on
                   </button>
                 </div>
               ) : (
-                exercises.map((ex, exIdx) => (
-                  <div key={exIdx} className="p-3 bg-muted/20 border border-border/40 rounded-xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-foreground">{ex.exerciseName}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveExercise(exIdx)}
-                        className="p-1 text-muted-foreground hover:text-destructive"
+                exercises.map((ex, exIdx) => {
+                  const isCollapsed = !!collapsedFormExercises[exIdx];
+                  const totalSets = ex.sets.length;
+                  return (
+                    <div key={exIdx} className="p-3 bg-muted/20 border border-border/40 rounded-xl space-y-2">
+                      <div
+                        className="flex items-center justify-between cursor-pointer select-none gap-2"
+                        onClick={() => toggleCollapseFormExercise(exIdx)}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      {ex.sets.map((set, setIdx) => (
-                        <div key={set.id} className="flex items-center gap-2 text-xs">
-                          <span className="w-5 font-mono text-muted-foreground font-bold">#{set.setNumber}</span>
-                          <Input
-                            type="number"
-                            step="0.5"
-                            placeholder="Kg"
-                            value={set.weightKg === 0 ? '' : set.weightKg}
-                            onChange={(e) => handleUpdateSet(exIdx, setIdx, 'weightKg', parseFloat(e.target.value) || 0)}
-                            className="h-7 w-20 text-center font-bold text-xs bg-background/80 rounded-lg"
-                          />
-                          <span className="text-muted-foreground text-[10px]">kg x</span>
-                          <Input
-                            type="number"
-                            placeholder="Reps"
-                            value={set.reps === 0 ? '' : set.reps}
-                            onChange={(e) => handleUpdateSet(exIdx, setIdx, 'reps', parseInt(e.target.value) || 0)}
-                            className="h-7 w-20 text-center font-bold text-xs bg-background/80 rounded-lg"
-                          />
-                          <span className="text-muted-foreground text-[10px]">reps</span>
-                          {ex.sets.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveSet(exIdx, setIdx)}
-                              className="p-1 text-muted-foreground hover:text-destructive ml-auto"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          )}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-bold text-foreground truncate">{ex.exerciseName}</span>
+                          <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-bold shrink-0">
+                            {totalSets} {totalSets === 1 ? 'set' : 'sets'}
+                          </span>
                         </div>
-                      ))}
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleAddSet(exIdx)}
-                      className="text-[11px] text-emerald-400 font-bold hover:underline flex items-center gap-1 pt-1"
-                    >
-                      <Plus className="w-3 h-3" /> Add Set
-                    </button>
-                  </div>
-                ))
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveExercise(exIdx);
+                            }}
+                            className="p-1 text-muted-foreground hover:text-destructive"
+                            title="Remove exercise"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                          <div className="p-0.5 text-muted-foreground">
+                            {isCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+                          </div>
+                        </div>
+                      </div>
+
+                      {!isCollapsed && (
+                        <>
+                          <div className="space-y-1.5 pt-1">
+                            {ex.sets.map((set, setIdx) => (
+                              <div key={set.id} className="flex items-center gap-2 text-xs">
+                                <span className="w-5 font-mono text-muted-foreground font-bold">#{set.setNumber}</span>
+                                <Input
+                                  type="number"
+                                  step="0.5"
+                                  placeholder="Kg"
+                                  value={set.weightKg === 0 ? '' : set.weightKg}
+                                  onChange={(e) => handleUpdateSet(exIdx, setIdx, 'weightKg', parseFloat(e.target.value) || 0)}
+                                  className="h-7 w-20 text-center font-bold text-xs bg-background/80 rounded-lg"
+                                />
+                                <span className="text-muted-foreground text-[10px]">kg x</span>
+                                <Input
+                                  type="number"
+                                  placeholder="Reps"
+                                  value={set.reps === 0 ? '' : set.reps}
+                                  onChange={(e) => handleUpdateSet(exIdx, setIdx, 'reps', parseInt(e.target.value) || 0)}
+                                  className="h-7 w-20 text-center font-bold text-xs bg-background/80 rounded-lg"
+                                />
+                                <span className="text-muted-foreground text-[10px]">reps</span>
+                                {ex.sets.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveSet(exIdx, setIdx)}
+                                    className="p-1 text-muted-foreground hover:text-destructive ml-auto"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleAddSet(exIdx)}
+                            className="text-[11px] text-emerald-400 font-bold hover:underline flex items-center gap-1 pt-1"
+                          >
+                            <Plus className="w-3 h-3" /> Add Set
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>

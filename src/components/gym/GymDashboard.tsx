@@ -548,50 +548,67 @@ export const GymDashboard: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Summary Chips for Exercises */}
-                      {log.exercises && log.exercises.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {log.exercises.map((ex, i) => (
-                            <span
-                              key={i}
-                              className="text-[11px] bg-muted/60 text-foreground px-2.5 py-1 rounded-lg border border-border/40 font-medium"
-                            >
-                              {ex.exerciseName} {ex.sets && ex.sets.length > 0 ? `(${ex.sets.length} sets)` : ''}
+                      {/* Collapsed Exercise Summary Line */}
+                      {!isExpanded && log.exercises && log.exercises.length > 0 && (
+                        <div className="flex items-center justify-between text-xs text-muted-foreground pt-0.5 gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0 overflow-hidden text-[11px]">
+                            <span className="font-semibold text-foreground bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-md shrink-0">
+                              {log.exercises.length} {log.exercises.length === 1 ? 'Exercise' : 'Exercises'}
                             </span>
-                          ))}
+                            <span className="truncate text-muted-foreground">
+                              {log.exercises.map(e => e.exerciseName).join(' • ')}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-muted-foreground/70 group-hover:text-emerald-400 font-medium shrink-0">
+                            Details →
+                          </span>
                         </div>
                       )}
 
-                    {/* EXPANDED SET DETAILS */}
-                    {isExpanded && (
-                      <div
-                        className="pt-3 border-t border-border/40 space-y-3 text-xs"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {log.exercises.map((ex, idx) => (
-                          <div key={idx} className="bg-muted/30 border border-border/40 rounded-xl p-3 space-y-2">
-                            <div className="flex items-center justify-between font-bold text-foreground">
-                              <span>{ex.exerciseName}</span>
-                              <span className="text-[10px] text-emerald-400 font-mono">{ex.primaryMuscle}</span>
+                      {/* EXPANDED SET & EXERCISE DETAILS */}
+                      {isExpanded && (
+                        <div
+                          className="pt-3 border-t border-border/40 space-y-3 text-xs"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {/* Exercise Badges List when expanded */}
+                          {log.exercises && log.exercises.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pb-1">
+                              {log.exercises.map((ex, i) => (
+                                <span
+                                  key={i}
+                                  className="text-[11px] bg-muted/60 text-foreground px-2.5 py-1 rounded-lg border border-border/40 font-medium"
+                                >
+                                  {ex.exerciseName} {ex.sets && ex.sets.length > 0 ? `(${ex.sets.length} sets)` : ''}
+                                </span>
+                              ))}
                             </div>
+                          )}
 
-                            <div className="space-y-1">
-                              {ex.sets.map((s, sIdx) => {
-                                // Estimated 1RM formula: Weight * (1 + Reps/30)
-                                const est1RM = Math.round(s.weightKg * (1 + s.reps / 30));
-                                return (
-                                  <div
-                                    key={sIdx}
-                                    className="flex items-center justify-between py-1 border-b border-border/20 text-[11px] font-mono text-muted-foreground"
-                                  >
-                                    <span>Set {s.setNumber}: <strong className="text-foreground">{s.weightKg} kg</strong> × <strong className="text-foreground">{s.reps} reps</strong></span>
-                                    <span className="text-[10px] text-emerald-400/80">Est 1RM: {est1RM}kg</span>
-                                  </div>
-                                );
-                              })}
+                          {log.exercises.map((ex, idx) => (
+                            <div key={idx} className="bg-muted/30 border border-border/40 rounded-xl p-3 space-y-2">
+                              <div className="flex items-center justify-between font-bold text-foreground">
+                                <span>{ex.exerciseName}</span>
+                                <span className="text-[10px] text-emerald-400 font-mono">{ex.primaryMuscle}</span>
+                              </div>
+
+                              <div className="space-y-1">
+                                {ex.sets.map((s, sIdx) => {
+                                  // Estimated 1RM formula: Weight * (1 + Reps/30)
+                                  const est1RM = Math.round(s.weightKg * (1 + s.reps / 30));
+                                  return (
+                                    <div
+                                      key={sIdx}
+                                      className="flex items-center justify-between py-1 border-b border-border/20 text-[11px] font-mono text-muted-foreground"
+                                    >
+                                      <span>Set {s.setNumber}: <strong className="text-foreground">{s.weightKg} kg</strong> × <strong className="text-foreground">{s.reps} reps</strong></span>
+                                      <span className="text-[10px] text-emerald-400/80">Est 1RM: {est1RM}kg</span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
 
                         {/* Action Buttons inside expanded card */}
                         <div className="flex gap-2 pt-1">

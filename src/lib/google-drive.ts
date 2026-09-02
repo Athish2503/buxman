@@ -1,35 +1,34 @@
 import { toast } from 'sonner';
 import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
 import { settingsService } from './settings';
 import { dataMigrationService } from './data-migration';
 
-// Default Client ID registered for localhost web development.
-// Users can configure their own Client ID in Buxman Settings.
-const DEFAULT_CLIENT_ID = '831613994276-o50uug3pghv66h3cshm7j0d2t32jpl9l.apps.googleusercontent.com';
+const DUMMY_CLIENT_ID = '831613994276-o50uug3pghv66h3cshm7j0d2t32jpl9l.apps.googleusercontent.com';
 
 class GoogleDriveService {
   /**
-   * Retrieves the client ID to use (either custom configured by the user or default)
+   * Retrieves the client ID to use (user configured in settings, env variable, or fallback)
    */
   getClientId(): string {
     const settings = settingsService.get();
-    return settings.googleDriveClientId || DEFAULT_CLIENT_ID;
+    return (settings.googleDriveClientId || import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID || '').trim();
   }
 
   /**
    * Constructs the Google OAuth2 authorization URL and initiates the redirect.
    * Saves the action (backup/restore) so we can resume it after redirect.
    */
-  connect(action?: 'backup' | 'restore') {
+  async connect(action?: 'backup' | 'restore') {
     const clientId = this.getClientId();
-    if (!clientId) {
-      toast.error('Google Client ID is missing. Please configure one.');
+    if (!clientId || clientId === DUMMY_CLIENT_ID) {
+      toast.error('Google Client ID is missing. Please configure your Google Client ID in Settings -> Data & Backup or .env file.');
       return;
     }
 
     const origin = window.location.origin;
     const redirectUri = origin.endsWith('/') ? origin : `${origin}/`;
-    console.log('[Google Drive] Connecting with redirect_uri:', redirectUri);
+    console.log('[Google Drive] Connecting with client_id:', clientId, 'redirect_uri:', redirectUri);
     const responseType = 'token';
     const scope = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email';
     const state = Math.random().toString(36).substring(2);
@@ -51,17 +50,46 @@ class GoogleDriveService {
       `prompt=consent`;
 
     toast.info('Redirecting to Google Sign-In...');
-    window.location.href = authUrl;
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await Browser.open({ url: authUrl });
+      } catch (err) {
+        console.warn('[Google Drive] Browser.open failed, falling back to window.location:', err);
+        window.location.href = authUrl;
+      }
+    } else {
+      window.location.href = authUrl;
+    }
   }
 
   /**
-   * Checks the URL hash on startup to intercept OAuth redirect parameters
+   * Checks the URL hash or deep link callback to intercept OAuth redirect parameters
    */
-  handleRedirectCallback() {
-    const hash = window.location.hash;
+  handleRedirectCallback(customUrl?: string) {
+    let hash = window.location.hash;
+
+    if (customUrl) {
+      try {
+        const parsed = new URL(customUrl);
+        hash = parsed.hash || (parsed.search ? parsed.search.replace('?', '#') : '');
+      } catch {
+        const hashIndex = customUrl.indexOf('#');
+        if (hashIndex !== -1) {
+          hash = customUrl.substring(hashIndex);
+        }
+      }
+    }
+
     if (!hash) return;
 
     if (hash.includes('access_token=') || hash.includes('error=')) {
+      if (Capacitor.isNativePlatform()) {
+        try {
+          Browser.close();
+        } catch {}
+      }
+
       const params = new URLSearchParams(hash.substring(1)); // strip the leading '#'
       const error = params.get('error');
       

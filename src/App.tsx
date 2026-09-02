@@ -18,8 +18,9 @@ import { ThemeEngine } from "./components/ThemeEngine";
 import { walletService } from "./lib/modules-storage";
 import { Onboarding } from "./components/onboarding";
 import { metaService } from "./lib/recurring";
-
 import { googleDriveService } from "./lib/google-drive";
+
+import { App as CapApp } from "@capacitor/app";
 
 const queryClient = new QueryClient();
 
@@ -32,25 +33,41 @@ const App = () => {
   useTransactionListener();
 
   useEffect(() => {
-    // Init storage in parallel with splash
-    storageEngine.init().then(async () => {
-      // Intercept and handle Google Drive redirect token callback
-      googleDriveService.handleRedirectCallback();
-
-      // Sync wallet reminders
-      walletService.syncReminders();
-
-      const onboarded = metaService.get().onboardingDone;
-      setOnboardingDone(onboarded);
-      setIsReady(true);
-      
-      if (onboarded && Capacitor.isNativePlatform()) {
-        const status = await permissions.checkStatus();
-        if (!status.financialNotifications || !status.overlay) {
-          setPermissionsNeeded(true);
+    // Listen for native deep links / OAuth redirects
+    if (Capacitor.isNativePlatform()) {
+      CapApp.addListener('appUrlOpen', (data) => {
+        if (data.url && (data.url.includes('access_token=') || data.url.includes('error='))) {
+          googleDriveService.handleRedirectCallback(data.url);
         }
+      });
+    }
+
+    const initApp = async () => {
+      try {
+        await storageEngine.init();
+        // Intercept and handle Google Drive redirect token callback
+        googleDriveService.handleRedirectCallback();
+
+        // Sync wallet reminders
+        walletService.syncReminders();
+
+        const onboarded = metaService.get().onboardingDone;
+        setOnboardingDone(onboarded);
+
+        if (onboarded && Capacitor.isNativePlatform()) {
+          const status = await permissions.checkStatus();
+          if (!status.financialNotifications || !status.overlay) {
+            setPermissionsNeeded(true);
+          }
+        }
+      } catch (err) {
+        console.error('[App Init] Error during initialization:', err);
+      } finally {
+        setIsReady(true);
       }
-    });
+    };
+
+    initApp();
   }, []);
 
   // Splash screen — always shown on fresh mount, disappears after ~2s

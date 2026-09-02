@@ -61,6 +61,31 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const [showSpotifyWidget, setShowSpotifyWidget] = useState<boolean>(true);
   const [workoutNotes, setWorkoutNotes] = useState<string>(workout.notes || '');
 
+  // Collapsible exercises state
+  const [collapsedExercises, setCollapsedExercises] = useState<Record<string, boolean>>({});
+
+  const toggleCollapseExercise = (key: string) => {
+    haptics.selection();
+    setCollapsedExercises((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const handleCollapseAll = () => {
+    haptics.selection();
+    const newCollapsed: Record<string, boolean> = {};
+    workout.exercises.forEach((ex, idx) => {
+      newCollapsed[`${ex.exerciseId}_${idx}`] = true;
+    });
+    setCollapsedExercises(newCollapsed);
+  };
+
+  const handleExpandAll = () => {
+    haptics.selection();
+    setCollapsedExercises({});
+  };
+
   // Rest Timer State
   const [restTimerSeconds, setRestTimerSeconds] = useState<number | null>(null);
   const [isRestActive, setIsRestActive] = useState<boolean>(false);
@@ -431,114 +456,181 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             </Button>
           </div>
         ) : (
-          workout.exercises.map((ex, exIdx) => (
-            <div
-              key={ex.exerciseId + '_' + exIdx}
-              className="bg-card/70 border border-border/60 rounded-2xl p-4 shadow-sm backdrop-blur-sm space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="font-bold text-base text-foreground">{ex.exerciseName}</h4>
-                  <span className="text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md font-medium border border-emerald-500/20">
-                    {ex.primaryMuscle}
-                  </span>
-                </div>
-                <button
-                  onClick={() => handleRemoveExercise(exIdx)}
-                  className="p-1.5 text-muted-foreground hover:text-destructive transition-colors rounded-lg hover:bg-destructive/10"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Sets Table Header */}
-              <div className="grid grid-cols-12 text-[11px] font-semibold text-muted-foreground px-1 pb-1">
-                <span className="col-span-2">SET</span>
-                <span className="col-span-4 text-center">WEIGHT (KG)</span>
-                <span className="col-span-4 text-center">REPS</span>
-                <span className="col-span-2 text-right">DONE</span>
-              </div>
-
-              {/* Sets Rows */}
-              <div className="space-y-2">
-                {ex.sets.map((set, setIdx) => (
-                  <div
-                    key={set.id}
-                    className={`grid grid-cols-12 items-center p-2 rounded-xl border transition-all ${
-                      set.completed
-                        ? 'bg-emerald-500/10 border-emerald-500/30'
-                        : 'bg-muted/30 border-border/40'
-                    }`}
+          <>
+            {workout.exercises.length > 1 && (
+              <div className="flex items-center justify-between text-xs px-1 text-muted-foreground">
+                <span className="font-semibold">{workout.exercises.length} Exercises</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCollapseAll}
+                    className="text-[11px] font-bold text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    {/* Set Number */}
-                    <div className="col-span-2 flex items-center gap-1">
-                      <span className="w-6 h-6 rounded-full bg-muted/60 text-xs font-bold flex items-center justify-center text-foreground">
-                        {set.setNumber}
+                    Collapse All
+                  </button>
+                  <span>•</span>
+                  <button
+                    type="button"
+                    onClick={handleExpandAll}
+                    className="text-[11px] font-bold text-emerald-400 hover:underline transition-colors"
+                  >
+                    Expand All
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {workout.exercises.map((ex, exIdx) => {
+              const exKey = `${ex.exerciseId}_${exIdx}`;
+              const isCollapsed = !!collapsedExercises[exKey];
+              const completedSets = ex.sets.filter((s) => s.completed).length;
+              const totalSets = ex.sets.length;
+              const completedVolume = ex.sets
+                .filter((s) => s.completed)
+                .reduce((sum, s) => sum + s.weightKg * s.reps, 0);
+
+              return (
+                <div
+                  key={exKey}
+                  className={`bg-card/70 border border-border/60 rounded-2xl shadow-sm backdrop-blur-sm transition-all ${
+                    isCollapsed ? 'p-3 hover:border-emerald-500/40' : 'p-4 space-y-3'
+                  }`}
+                >
+                  {/* Exercise Card Header */}
+                  <div
+                    className="flex items-center justify-between cursor-pointer select-none gap-2"
+                    onClick={() => toggleCollapseExercise(exKey)}
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                      <h4 className="font-bold text-base text-foreground truncate">{ex.exerciseName}</h4>
+                      <span className="text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md font-medium border border-emerald-500/20 shrink-0">
+                        {ex.primaryMuscle}
                       </span>
-                    </div>
 
-                    {/* Weight Input */}
-                    <div className="col-span-4 px-1">
-                      <Input
-                        type="number"
-                        step="0.5"
-                        value={set.weightKg === 0 ? '' : set.weightKg}
-                        onChange={(e) =>
-                          handleUpdateSet(exIdx, setIdx, 'weightKg', parseFloat(e.target.value) || 0)
-                        }
-                        className="h-8 text-center font-bold text-sm bg-background/80 rounded-lg border-border/50"
-                      />
-                    </div>
-
-                    {/* Reps Input */}
-                    <div className="col-span-4 px-1">
-                      <Input
-                        type="number"
-                        value={set.reps === 0 ? '' : set.reps}
-                        onChange={(e) =>
-                          handleUpdateSet(exIdx, setIdx, 'reps', parseInt(e.target.value) || 0)
-                        }
-                        className="h-8 text-center font-bold text-sm bg-background/80 rounded-lg border-border/50"
-                      />
-                    </div>
-
-                    {/* Complete Checkbox */}
-                    <div className="col-span-2 flex items-center justify-end gap-1">
-                      <button
-                        onClick={() => handleToggleSetComplete(exIdx, setIdx)}
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
-                          set.completed
-                            ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
-                            : 'bg-muted/80 text-muted-foreground hover:bg-emerald-500/20 hover:text-emerald-400'
-                        }`}
-                      >
-                        <Check className="w-4 h-4" />
-                      </button>
-                      {ex.sets.length > 1 && (
-                        <button
-                          onClick={() => handleRemoveSet(exIdx, setIdx)}
-                          className="p-1 text-muted-foreground hover:text-destructive opacity-40 hover:opacity-100"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
+                      {/* Quick Summary Pill when collapsed or expanded */}
+                      {completedSets > 0 ? (
+                        <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-mono font-bold shrink-0 flex items-center gap-1">
+                          <Check className="w-3 h-3 text-emerald-400" /> {completedSets}/{totalSets} sets ({completedVolume} kg)
+                        </span>
+                      ) : (
+                        <span className="text-[10px] bg-muted/60 text-muted-foreground px-2 py-0.5 rounded-full font-mono shrink-0">
+                          {totalSets} {totalSets === 1 ? 'set' : 'sets'}
+                        </span>
                       )}
                     </div>
-                  </div>
-                ))}
-              </div>
 
-              {/* Add Set Button */}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleAddSet(exIdx)}
-                className="w-full text-xs text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-xl h-8 border border-dashed border-emerald-500/30 mt-1"
-              >
-                <Plus className="w-3.5 h-3.5 mr-1" />
-                Add Set
-              </Button>
-            </div>
-          ))
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveExercise(exIdx);
+                        }}
+                        className="p-1.5 text-muted-foreground hover:text-destructive transition-colors rounded-lg hover:bg-destructive/10"
+                        title="Remove exercise"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                      <div className="p-1 text-muted-foreground">
+                        {isCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+                      </div>
+                    </div>
+                  </div>
+
+                  {!isCollapsed && (
+                    <>
+                      {/* Sets Table Header */}
+                      <div className="grid grid-cols-12 text-[11px] font-semibold text-muted-foreground px-1 pb-1">
+                        <span className="col-span-2">SET</span>
+                        <span className="col-span-4 text-center">WEIGHT (KG)</span>
+                        <span className="col-span-4 text-center">REPS</span>
+                        <span className="col-span-2 text-right">DONE</span>
+                      </div>
+
+                      {/* Sets Rows */}
+                      <div className="space-y-2">
+                        {ex.sets.map((set, setIdx) => (
+                          <div
+                            key={set.id}
+                            className={`grid grid-cols-12 items-center p-2 rounded-xl border transition-all ${
+                              set.completed
+                                ? 'bg-emerald-500/10 border-emerald-500/30'
+                                : 'bg-muted/30 border-border/40'
+                            }`}
+                          >
+                            {/* Set Number */}
+                            <div className="col-span-2 flex items-center gap-1">
+                              <span className="w-6 h-6 rounded-full bg-muted/60 text-xs font-bold flex items-center justify-center text-foreground">
+                                {set.setNumber}
+                              </span>
+                            </div>
+
+                            {/* Weight Input */}
+                            <div className="col-span-4 px-1">
+                              <Input
+                                type="number"
+                                step="0.5"
+                                value={set.weightKg === 0 ? '' : set.weightKg}
+                                onChange={(e) =>
+                                  handleUpdateSet(exIdx, setIdx, 'weightKg', parseFloat(e.target.value) || 0)
+                                }
+                                className="h-8 text-center font-bold text-sm bg-background/80 rounded-lg border-border/50"
+                              />
+                            </div>
+
+                            {/* Reps Input */}
+                            <div className="col-span-4 px-1">
+                              <Input
+                                type="number"
+                                value={set.reps === 0 ? '' : set.reps}
+                                onChange={(e) =>
+                                  handleUpdateSet(exIdx, setIdx, 'reps', parseInt(e.target.value) || 0)
+                                }
+                                className="h-8 text-center font-bold text-sm bg-background/80 rounded-lg border-border/50"
+                              />
+                            </div>
+
+                            {/* Complete Checkbox */}
+                            <div className="col-span-2 flex items-center justify-end gap-1">
+                              <button
+                                onClick={() => handleToggleSetComplete(exIdx, setIdx)}
+                                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
+                                  set.completed
+                                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
+                                    : 'bg-muted/80 text-muted-foreground hover:bg-emerald-500/20 hover:text-emerald-400'
+                                }`}
+                              >
+                                <Check className="w-4 h-4" />
+                              </button>
+                              {ex.sets.length > 1 && (
+                                <button
+                                  onClick={() => handleRemoveSet(exIdx, setIdx)}
+                                  className="p-1 text-muted-foreground hover:text-destructive opacity-40 hover:opacity-100"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Add Set Button */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleAddSet(exIdx)}
+                        className="w-full text-xs text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-xl h-8 border border-dashed border-emerald-500/30 mt-1"
+                      >
+                        <Plus className="w-3.5 h-3.5 mr-1" />
+                        Add Set
+                      </Button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </>
         )}
 
         {workout.exercises.length > 0 && (
