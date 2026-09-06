@@ -8,12 +8,25 @@ import android.provider.Settings
 import android.util.Log
 import com.getcapacitor.*
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
 import com.pixel.reimburse.transactions.ParsedTransactionInfo
 import com.pixel.reimburse.transactions.TransactionOverlayService
 import org.json.JSONArray
 import org.json.JSONObject
 
-@CapacitorPlugin(name = "FinancialNotification")
+@CapacitorPlugin(
+    name = "FinancialNotification",
+    permissions = [
+        Permission(
+            strings = [
+                android.Manifest.permission.READ_SMS,
+                android.Manifest.permission.RECEIVE_SMS
+            ],
+            alias = "sms"
+        )
+    ]
+)
 class FinancialNotificationPlugin : Plugin() {
 
     private val PREFS_NAME = "FinancialNotificationPrefs"
@@ -230,6 +243,47 @@ class FinancialNotificationPlugin : Plugin() {
             put("granted", granted)
         }
         call.resolve(result)
+    }
+
+    @PluginMethod
+    fun requestSmsPermission(call: PluginCall) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            context.checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            val result = JSObject().apply {
+                put("granted", true)
+            }
+            call.resolve(result)
+            return
+        }
+        requestPermissionForAlias("sms", call, "smsPermsCallback")
+    }
+
+    @PermissionCallback
+    private fun smsPermsCallback(call: PluginCall) {
+        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            (context.checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        val result = JSObject().apply {
+            put("granted", granted)
+        }
+        call.resolve(result)
+    }
+
+    @PluginMethod
+    fun openAppSettings(call: PluginCall) {
+        try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            val result = JSObject().apply {
+                put("success", true)
+            }
+            call.resolve(result)
+        } catch (e: Exception) {
+            Log.e("FinancialNotification", "Failed to open app settings", e)
+            call.reject("Failed to open app settings: ${e.message}", e)
+        }
     }
 
     @PluginMethod

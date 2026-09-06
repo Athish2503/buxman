@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, Calendar, RefreshCw, CheckCircle2, Sparkles, AlertCircle, Building2, Receipt, X, ArrowRight, ShieldCheck, Plus, RotateCcw } from 'lucide-react';
+import { MessageSquare, Calendar, RefreshCw, CheckCircle2, Sparkles, AlertCircle, Building2, Receipt, X, ArrowRight, ShieldCheck, Plus, RotateCcw, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { smsInboxScanner, ScanResult, ScannedExpenseItem } from '@/lib/sms-inbox-scanner';
@@ -21,7 +21,7 @@ export function SmsInboxScannerModal({ isOpen, onClose, onSuccess }: SmsInboxSca
   const [logMode, setLogMode] = useState<'auto-log' | 'queue'>('auto-log');
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
-  const [hasSmsPermission, setHasSmsPermission] = useState<boolean>(true);
+  const [hasSmsPermission, setHasSmsPermission] = useState<boolean>(!Capacitor.isNativePlatform());
 
   const daysSinceLast = smsInboxScanner.getDaysSinceLastExpense();
   const lastExpenseTimestamp = smsInboxScanner.getLastExpenseDateTimestamp();
@@ -31,9 +31,21 @@ export function SmsInboxScannerModal({ isOpen, onClose, onSuccess }: SmsInboxSca
     year: 'numeric'
   });
 
+  const refreshPermission = async () => {
+    if (Capacitor.isNativePlatform()) {
+      const status = await permissions.checkSMSStatus();
+      setHasSmsPermission(status);
+      return status;
+    }
+    return true;
+  };
+
   useEffect(() => {
-    if (isOpen && Capacitor.isNativePlatform()) {
-      permissions.checkSMSStatus().then(status => setHasSmsPermission(status)).catch(() => {});
+    if (isOpen) {
+      refreshPermission();
+      const onFocus = () => { refreshPermission(); };
+      window.addEventListener('focus', onFocus);
+      return () => window.removeEventListener('focus', onFocus);
     }
   }, [isOpen]);
 
@@ -41,16 +53,33 @@ export function SmsInboxScannerModal({ isOpen, onClose, onSuccess }: SmsInboxSca
 
   const handleRequestPermission = async () => {
     haptics.impact();
-    await permissions.requestSMSPermission();
-    const status = await permissions.checkSMSStatus();
-    setHasSmsPermission(status);
-    if (!status) {
-      toast.info('Grant SMS permission when prompted by Android to scan inbox messages.');
+    const granted = await permissions.requestSMSPermission();
+    setHasSmsPermission(granted);
+    if (granted) {
+      toast.success('SMS permission active! Ready to scan.');
+    } else {
+      toast.info('Opening Android App Settings to enable SMS...');
+      await permissions.openAppSettings();
     }
   };
 
   const handleStartScan = async () => {
     haptics.medium();
+
+    if (Capacitor.isNativePlatform()) {
+      const isGranted = await permissions.checkSMSStatus();
+      if (!isGranted) {
+        toast.info('Requesting SMS permission to scan messages...');
+        const granted = await permissions.requestSMSPermission();
+        setHasSmsPermission(granted);
+        if (!granted) {
+          toast.error('READ_SMS permission required. Redirecting to App Settings...');
+          await permissions.openAppSettings();
+          return;
+        }
+      }
+    }
+
     setIsScanning(true);
     setScanResult(null);
 
@@ -79,7 +108,14 @@ export function SmsInboxScannerModal({ isOpen, onClose, onSuccess }: SmsInboxSca
     } catch (error: any) {
       setIsScanning(false);
       console.error('Inbox scan error:', error);
-      toast.error('SMS scan failed. Ensure READ_SMS permission is enabled.');
+      const errMsg = error?.message || String(error);
+      if (errMsg.toLowerCase().includes('permission') || errMsg.includes('READ_SMS')) {
+        setHasSmsPermission(false);
+        toast.error('READ_SMS permission required. Redirecting to App Settings...');
+        await permissions.openAppSettings();
+      } else {
+        toast.error('SMS scan failed: ' + (error?.message || 'Check SMS inbox'));
+      }
     }
   };
 
@@ -178,22 +214,33 @@ export function SmsInboxScannerModal({ isOpen, onClose, onSuccess }: SmsInboxSca
             </div>
 
             {!hasSmsPermission && Capacitor.isNativePlatform() && (
-              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-2.5">
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-3">
                 <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>SMS Permission Required</span>
                 </div>
                 <p className="text-[11px] text-amber-200/80 leading-relaxed">
-                  To read bank transaction messages for unlogged days directly from your SMS inbox, please grant SMS access.
+                  To scan unlogged bank expenses from your inbox, please grant SMS access. If Android does not show the prompt, open App Settings to allow SMS permission.
                 </p>
-                <Button
-                  size="sm"
-                  onClick={handleRequestPermission}
-                  className="w-full h-8 text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-zinc-950 border-none shadow-md"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />
-                  Grant SMS Permission
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={handleRequestPermission}
+                    className="flex-1 h-8 text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-zinc-950 border-none shadow-md"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />
+                    Grant SMS
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => permissions.openAppSettings()}
+                    className="flex-1 h-8 text-xs font-extrabold border-amber-500/30 text-amber-300 hover:bg-amber-500/20 shadow-md"
+                  >
+                    <SettingsIcon className="w-3.5 h-3.5 mr-1.5" />
+                    App Settings
+                  </Button>
+                </div>
               </div>
             )}
 

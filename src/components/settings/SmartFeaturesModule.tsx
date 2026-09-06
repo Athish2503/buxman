@@ -161,9 +161,15 @@ export function SmartFeaturesModule({ permissionsStatus, onBack }: SmartFeatures
           <div className="flex gap-2">
             <Button 
               className={cn("flex-1 rounded-2xl h-11 text-white shadow-lg font-bold text-xs", isSmsActive ? "bg-emerald-500 shadow-emerald-500/20" : "bg-indigo-500 shadow-indigo-500/20")}
-              onClick={() => {
-                import('@/lib/permissions').then(m => m.permissions.requestSMSPermission());
-                toast.info('Requesting SMS broadcast access...');
+              onClick={async () => {
+                const { permissions } = await import('@/lib/permissions');
+                const granted = await permissions.requestSMSPermission();
+                if (granted) {
+                  toast.success('SMS parsing active!');
+                } else {
+                  toast.info('Opening App Settings to enable SMS...');
+                  await permissions.openAppSettings();
+                }
               }}
             >
               {isSmsActive ? 'SMS Parsing Active' : 'Enable SMS Parsing'}

@@ -89,11 +89,28 @@ class MainActivity : BridgeActivity() {
 
         @JavascriptInterface
         fun requestSMSPermission() {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                requestPermissions(arrayOf(
-                    android.Manifest.permission.RECEIVE_SMS, 
-                    android.Manifest.permission.READ_SMS
-                ), 101)
+            runOnUiThread {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    requestPermissions(arrayOf(
+                        android.Manifest.permission.RECEIVE_SMS, 
+                        android.Manifest.permission.READ_SMS
+                    ), 101)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openAppSettings() {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", packageName, null)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    Log.e("MainActivity", "Failed to open app settings", e)
+                }
             }
         }
 
@@ -173,6 +190,19 @@ class MainActivity : BridgeActivity() {
                 } catch (e: Exception) {
                     Log.e("MainActivity", "File read error", e)
                 }
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 101) {
+            val granted = grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }
+            bridge?.webView?.post {
+                bridge.webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sms-permission-result', { detail: { granted: $granted } }));",
+                    null
+                )
             }
         }
     }

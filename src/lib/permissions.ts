@@ -137,11 +137,58 @@ export const permissions = {
   },
 
   /**
-   * Requests SMS permissions (legacy)
+   * Requests SMS permissions and returns whether granted
    */
-  async requestSMSPermission(): Promise<void> {
-    if (Capacitor.isNativePlatform() && (window as any).NativeBridge) {
-      (window as any).NativeBridge.requestSMSPermission();
+  async requestSMSPermission(): Promise<boolean> {
+    if (!Capacitor.isNativePlatform()) {
+      return true;
+    }
+
+    try {
+      const res = await FinancialNotification.requestSmsPermission();
+      if (res && typeof res.granted === 'boolean') {
+        return res.granted;
+      }
+    } catch (e) {
+      console.warn('FinancialNotification.requestSmsPermission failed, trying NativeBridge...', e);
+    }
+
+    if ((window as any).NativeBridge?.requestSMSPermission) {
+      return new Promise<boolean>((resolve) => {
+        let resolved = false;
+        const handler = (e: Event) => {
+          if (resolved) return;
+          resolved = true;
+          window.removeEventListener('sms-permission-result', handler);
+          resolve(!!(e as CustomEvent).detail?.granted);
+        };
+        window.addEventListener('sms-permission-result', handler);
+        (window as any).NativeBridge.requestSMSPermission();
+
+        setTimeout(async () => {
+          if (resolved) return;
+          resolved = true;
+          window.removeEventListener('sms-permission-result', handler);
+          const current = await this.checkSMSStatus();
+          resolve(current);
+        }, 1500);
+      });
+    }
+
+    return await this.checkSMSStatus();
+  },
+
+  /**
+   * Opens Android App Info / Settings screen so user can grant permissions
+   */
+  async openAppSettings(): Promise<void> {
+    if (!Capacitor.isNativePlatform()) return;
+    try {
+      await FinancialNotification.openAppSettings();
+    } catch (e) {
+      if ((window as any).NativeBridge?.openAppSettings) {
+        (window as any).NativeBridge.openAppSettings();
+      }
     }
   },
 
@@ -162,7 +209,19 @@ export const permissions = {
   },
 
   async checkSMSStatus(): Promise<boolean> {
-    if (Capacitor.isNativePlatform() && (window as any).NativeBridge) {
+    if (!Capacitor.isNativePlatform()) {
+      return true;
+    }
+    try {
+      const res = await FinancialNotification.checkSmsPermission();
+      if (res && typeof res.granted === 'boolean') {
+        return res.granted;
+      }
+    } catch (e) {
+      // Fallback to NativeBridge
+    }
+
+    if ((window as any).NativeBridge?.checkSMSPermission) {
       return (window as any).NativeBridge.checkSMSPermission();
     }
     return false;

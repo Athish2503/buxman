@@ -18,6 +18,9 @@ import {
 } from '@/components/analytics-charts';
 import { localIntelligence } from '@/lib/intelligence';
 import { cn } from '@/lib/utils';
+import { haptics } from '@/lib/haptics';
+import { audio } from '@/lib/audio';
+import { MonthlyWrappedModal } from '@/components/wrapped/MonthlyWrappedModal';
 
 interface AnalyticsModuleProps {
   expenses: Expense[];
@@ -98,6 +101,7 @@ function ChartCard({ title, subtitle, icon: Icon, children, className }: {
 /* ─── Main Module ──────────────────────────────────────────────── */
 export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) {
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('6m');
+  const [isWrappedOpen, setIsWrappedOpen] = useState(false);
   const filteredExpenses = useMemo(() => filterExpenses(expenses, timeFilter), [expenses, timeFilter]);
 
   const forecast = useMemo(() => localIntelligence.forecastNextMonthSpending(), [expenses]);
@@ -141,19 +145,33 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
     <div className="space-y-5 animate-in fade-in duration-500">
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-1">
+      <div className="flex items-center justify-between px-1 gap-2 flex-wrap sm:flex-nowrap">
         <div>
           <h1 className="text-3xl font-black tracking-tight">Analytics</h1>
           <p className="text-xs text-muted-foreground">Visual breakdown of your spending patterns</p>
         </div>
-        <button
-          onClick={() => exportCSV(expenses)}
-          className="flex items-center gap-2 text-xs font-bold px-3 py-2 rounded-xl bg-muted/40 hover:bg-muted/70 transition-colors border border-border/40"
-          title="Export all data as CSV"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Export CSV</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              haptics.medium();
+              audio.shimmer?.();
+              setIsWrappedOpen(true);
+            }}
+            className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-3 py-2 rounded-xl bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-amber-500/15 border border-pink-500/30 text-pink-200 hover:from-purple-500/30 hover:via-pink-500/30 transition-all shadow-sm active:scale-95 group select-none cursor-pointer"
+            title="Open Monthly Wrapped Reel"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-amber-300 group-hover:rotate-12 transition-transform animate-pulse" />
+            <span>Wrapped</span>
+          </button>
+          <button
+            onClick={() => exportCSV(expenses)}
+            className="flex items-center gap-2 text-xs font-bold px-3 py-2 rounded-xl bg-muted/40 hover:bg-muted/70 transition-colors border border-border/40 cursor-pointer active:scale-95"
+            title="Export all data as CSV"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Export CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* ── Time Filter Bar ── */}
@@ -310,6 +328,12 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
           </div>
         </div>
       )}
+
+      {/* Monthly Wrapped Story Modal */}
+      <MonthlyWrappedModal
+        isOpen={isWrappedOpen}
+        onClose={() => setIsWrappedOpen(false)}
+      />
     </div>
   );
 }

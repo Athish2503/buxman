@@ -3,6 +3,8 @@ import { registerPlugin } from '@capacitor/core';
 export interface FinancialNotificationPlugin {
   checkFinancialPermissions(): Promise<{ notifications: boolean; overlay: boolean; sms?: boolean; isMiui?: boolean }>;
   checkSmsPermission(): Promise<{ granted: boolean }>;
+  requestSmsPermission(): Promise<{ granted: boolean }>;
+  openAppSettings(): Promise<{ success: boolean }>;
   scanSmsInbox(options: { startDate?: number }): Promise<{
     transactions: Array<{
       amount: number;

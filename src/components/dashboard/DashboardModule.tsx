@@ -21,6 +21,8 @@ import { GymDashboard } from '@/components/gym/GymDashboard';
 import { gymService } from '@/lib/gym-storage';
 import { MonthlyWrappedBanner } from '@/components/wrapped/MonthlyWrappedBanner';
 import { MonthlyWrappedModal } from '@/components/wrapped/MonthlyWrappedModal';
+import { wrappedService } from '@/lib/wrapped-service';
+import { audio } from '@/lib/audio';
 
 interface DashboardModuleProps {
   expenses: Expense[];
@@ -76,12 +78,14 @@ function BalanceHeroCard({
   filteredExpenses,
   timeframe,
   setTimeframe,
-  onNavigate 
+  onNavigate,
+  onOpenWrapped
 }: { 
   filteredExpenses: Expense[]; 
   timeframe: 'month' | 'all';
   setTimeframe: (t: 'month' | 'all') => void;
   onNavigate: (t: any) => void;
+  onOpenWrapped?: () => void;
 }) {
   const total      = useMemo(() => filteredExpenses.reduce((s, e) => s + calculateUserShare(e), 0), [filteredExpenses]);
   const personal   = useMemo(() => filteredExpenses.filter(e => !e.isReimbursement).reduce((s, e) => s + calculateUserShare(e), 0), [filteredExpenses]);
@@ -110,17 +114,17 @@ function BalanceHeroCard({
       <div className="p-5 flex flex-col justify-between h-full">
         <div>
           {/* Top Header Row */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between mb-4 gap-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <button
                 onClick={() => onNavigate('settings')}
                 title="View & edit profile"
-                className="hover:scale-105 active:scale-95 transition-all"
+                className="hover:scale-105 active:scale-95 transition-all shrink-0"
               >
                 <UserAvatarIcon iconId={avatarIcon} className="h-9 w-9 rounded-xl border shadow-sm" iconClassName="h-4.5 w-4.5" />
               </button>
               <div 
-                className="select-none active:scale-95 transition-transform" 
+                className="select-none active:scale-95 transition-transform min-w-0 flex-1" 
                 onClick={() => {
                   const now = Date.now();
                   const last = (window as any)._lastTap || 0;
@@ -137,7 +141,7 @@ function BalanceHeroCard({
                   }
                 }}
               >
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">{greetingText}</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none truncate">{greetingText}</p>
                 <h2 className="text-xs font-bold text-foreground tracking-tight mt-0.5">
                   Overview
                 </h2>
@@ -145,7 +149,7 @@ function BalanceHeroCard({
             </div>
 
             {/* Timeframe Scope Switcher */}
-            <div className="flex items-center bg-secondary p-0.5 rounded-lg border border-border">
+            <div className="flex items-center bg-secondary p-0.5 rounded-lg border border-border shrink-0">
               {(['month', 'all'] as const).map(t => (
                 <button
                   key={t}
@@ -174,10 +178,29 @@ function BalanceHeroCard({
               </span>
             </div>
             
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-3">
               <div className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
                 ₹<AnimatedNumber value={total} />
               </div>
+
+              {onOpenWrapped && (
+                <motion.button
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => {
+                    haptics.medium();
+                    audio.shimmer?.();
+                    onOpenWrapped();
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-amber-500/15 hover:from-purple-500/30 hover:via-pink-500/30 border border-pink-500/30 text-pink-200 transition-all shadow-sm group select-none cursor-pointer shrink-0"
+                  title="Watch Monthly Wrapped Reel"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-amber-300 group-hover:rotate-12 transition-transform animate-pulse" />
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-pink-200 via-purple-100 to-amber-200 bg-clip-text text-transparent">
+                    Wrapped
+                  </span>
+                </motion.button>
+              )}
             </div>
 
             {/* Distribution Continuous Bar */}
@@ -522,6 +545,15 @@ export function DashboardModule({
   const [tab, setTab] = useState<'overview' | 'gym' | 'vehicle' | 'watchlist'>('overview');
   const [timeframe, setTimeframe] = useState<'month' | 'all'>('month');
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
+  const [isWrappedBannerVisible, setIsWrappedBannerVisible] = useState(() => !wrappedService.isMonthDismissedOrViewed());
+
+  useEffect(() => {
+    const handleStatus = () => {
+      setIsWrappedBannerVisible(!wrappedService.isMonthDismissedOrViewed());
+    };
+    window.addEventListener('wrapped-status-changed', handleStatus);
+    return () => window.removeEventListener('wrapped-status-changed', handleStatus);
+  }, []);
 
   // Compute filtered expenses reliably based on selected timeframe
   const filteredExpenses = useMemo(() => {
@@ -579,6 +611,20 @@ export function DashboardModule({
       actionLabel?: string;
       onClick?: () => void;
     }> = [];
+
+    // Monthly Wrapped Story Insight
+    insights.push({
+      id: 'monthly-wrapped-story',
+      title: 'Monthly Story Reel',
+      description: 'Relive your monthly spending, workout volume & lifestyle highlights in a 6-part reel.',
+      type: 'info',
+      actionLabel: 'Watch Reel',
+      onClick: () => {
+        haptics.medium();
+        audio.shimmer?.();
+        setIsWrappedOpen(true);
+      }
+    });
 
     // 1. Claims Nudge
     if (pendingAmount > 2000) {
@@ -718,8 +764,24 @@ export function DashboardModule({
   return (
     <div className="space-y-4 stagger">
 
-      {/* Monthly Wrapped Reel Banner */}
-      <MonthlyWrappedBanner onOpenWrapped={() => setIsWrappedOpen(true)} />
+      {/* Monthly Wrapped Reel Banner - Only visible until viewed or dismissed */}
+      <AnimatePresence>
+        {isWrappedBannerVisible && (
+          <motion.div
+            initial={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0, overflow: 'hidden' }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <MonthlyWrappedBanner 
+              onOpenWrapped={() => {
+                setIsWrappedBannerVisible(false);
+                setIsWrappedOpen(true);
+              }}
+              onDismiss={() => setIsWrappedBannerVisible(false)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bento Layout Top Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -728,6 +790,7 @@ export function DashboardModule({
           timeframe={timeframe} 
           setTimeframe={setTimeframe} 
           onNavigate={onNavigate} 
+          onOpenWrapped={() => setIsWrappedOpen(true)}
         />
         <SmartInsightsCard insights={smartInsights} />
       </div>

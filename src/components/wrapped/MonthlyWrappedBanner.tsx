@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Play, ArrowRight, Trophy, Flame } from 'lucide-react';
+import { Sparkles, Play, ArrowRight, Trophy, Flame, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
@@ -8,28 +8,50 @@ import { formatEditorialCurrency } from './wrapped-utils';
 
 interface MonthlyWrappedBannerProps {
   onOpenWrapped: () => void;
+  onDismiss?: () => void;
 }
 
-export const MonthlyWrappedBanner: React.FC<MonthlyWrappedBannerProps> = ({ onOpenWrapped }) => {
+export const MonthlyWrappedBanner: React.FC<MonthlyWrappedBannerProps> = ({ onOpenWrapped, onDismiss }) => {
   const data = wrappedService.getMonthlyWrappedData();
 
   const handleTap = () => {
     audio.shimmer?.();
     haptics.medium();
+    wrappedService.markMonthAsViewed();
     onOpenWrapped();
+  };
+
+  const handleDismiss = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    haptics.light();
+    wrappedService.markMonthAsViewed();
+    onDismiss?.();
   };
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 16, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      exit={{ opacity: 0, y: -16, scale: 0.96 }}
+      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       onClick={handleTap}
       className="relative overflow-hidden rounded-[2.5rem] p-6 sm:p-7 cursor-pointer group shadow-2xl border border-white/20 select-none press-scale"
       style={{
         background: 'linear-gradient(135deg, #18002E 0%, #3B0764 50%, #0F172A 100%)',
       }}
     >
+      {/* Dismiss Button */}
+      {onDismiss && (
+        <button
+          onClick={handleDismiss}
+          className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 border border-white/20 text-white/75 hover:text-white flex items-center justify-center transition-all active:scale-90"
+          title="Dismiss banner"
+          aria-label="Dismiss banner"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+
       {/* Background Layered Animated Ambient Glows */}
       <div className="absolute -top-32 -left-32 w-80 h-80 bg-purple-500/30 rounded-full blur-3xl group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
       <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-pink-500/30 rounded-full blur-3xl group-hover:scale-125 transition-transform duration-700 pointer-events-none" />

@@ -333,5 +333,48 @@ export const wrappedService = {
       financialScore: score,
       healthScoreBadge,
     };
+  },
+
+  getTargetMonthKey(explicitDate?: Date): string {
+    const now = new Date();
+    let targetDate = explicitDate;
+    if (!targetDate) {
+      if (now.getDate() <= 7) {
+        targetDate = subMonths(now, 1);
+      } else {
+        targetDate = now;
+      }
+    }
+    return format(targetDate, 'yyyy-MM');
+  },
+
+  isMonthDismissedOrViewed(explicitDate?: Date): boolean {
+    const key = this.getTargetMonthKey(explicitDate);
+    try {
+      return localStorage.getItem(`pixel_wrapped_seen_${key}`) === 'true';
+    } catch {
+      return false;
+    }
+  },
+
+  markMonthAsViewed(explicitDate?: Date): void {
+    const key = this.getTargetMonthKey(explicitDate);
+    try {
+      localStorage.setItem(`pixel_wrapped_seen_${key}`, 'true');
+      window.dispatchEvent(new CustomEvent('wrapped-status-changed', { detail: { key, seen: true } }));
+    } catch (e) {
+      console.error(e);
+    }
+  },
+
+  resetMonthStatus(explicitDate?: Date): void {
+    const key = this.getTargetMonthKey(explicitDate);
+    try {
+      localStorage.removeItem(`pixel_wrapped_seen_${key}`);
+      window.dispatchEvent(new CustomEvent('wrapped-status-changed', { detail: { key, seen: false } }));
+    } catch (e) {
+      console.error(e);
+    }
   }
 };
+

@@ -81,6 +81,7 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
       setProgress(0);
       setIsPaused(false);
       elapsedBeforePauseRef.current = 0;
+      wrappedService.markMonthAsViewed(targetDate);
 
       if (!isMuted) {
         audio.shimmer?.();
