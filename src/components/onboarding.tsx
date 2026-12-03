@@ -416,8 +416,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               {currentStep.id === 'welcome' && (
                 <div className="space-y-6 text-center">
                   <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
-                    <div className="relative h-20 w-20 rounded-[24px] bg-gradient-brand flex items-center justify-center shadow-md">
-                      <img src="/logo.png" alt="Buxman" className="h-11 w-11 object-contain brightness-0 invert" />
+                    <div className="relative h-20 w-20 rounded-[24px] bg-card border border-border flex items-center justify-center shadow-md overflow-hidden">
+                      <img src="/logo.png" alt="Buxman" className="h-14 w-14 object-contain" />
                     </div>
                   </div>
 

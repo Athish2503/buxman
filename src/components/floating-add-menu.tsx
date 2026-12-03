@@ -124,15 +124,17 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
   const startPointRef = useRef<{ x: number; y: number } | null>(null);
   const highlightedRef = useRef<string | null>(null);
 
-  // Compute radial arc coordinates
-  const activeActions = useMemo(() => {
+  // Compute radial arc coordinates (clamped for narrow mobile viewports)
+  const { activeActions, arcRadius } = useMemo(() => {
     const settings = settingsService.get();
     const enabledIds = settings.fabActions || ['expense', 'gym', 'snap', 'fuel', 'dining', 'watchlist'];
     const filtered = ALL_FAB_ACTIONS.filter(a => enabledIds.includes(a.id));
     const N = filtered.length;
-    const radius = N > 5 ? 128 : 112;
+    const baseRadius = N > 5 ? 128 : 112;
+    const maxSafeRadius = typeof window !== 'undefined' ? Math.floor(window.innerWidth * 0.36) : baseRadius;
+    const radius = Math.min(baseRadius, maxSafeRadius);
 
-    return filtered.map((action, i) => {
+    const actions = filtered.map((action, i) => {
       let x = 0;
       let y = -radius;
       if (N > 1) {
@@ -146,6 +148,7 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
       }
       return { ...action, x, y };
     });
+    return { activeActions: actions, arcRadius: radius };
   }, [isOpen]);
 
   const updateRect = useCallback(() => {
@@ -216,10 +219,17 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
   useLayoutEffect(() => {
     if (isOpen) {
       updateRect();
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') closeMenu();
+      };
       window.addEventListener('scroll', updateRect, true);
-      return () => window.removeEventListener('scroll', updateRect, true);
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        window.removeEventListener('scroll', updateRect, true);
+        window.removeEventListener('keydown', handleKeyDown);
+      };
     }
-  }, [isOpen, updateRect]);
+  }, [isOpen, updateRect, closeMenu]);
 
   // Hit-test pointer position against arc items
   const findClosestAction = useCallback((clientX: number, clientY: number) => {
@@ -355,14 +365,14 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
               top: fabRect.top + fabRect.height / 2,
             }}
           >
-            {/* Dynamic Single Label Pill (zero overlap) */}
+            {/* Dynamic Single Label Pill positioned above the arc so thumb never covers it */}
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
               transition={{ duration: 0.15 }}
               className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-              style={{ left: 0, top: -54 }}
+              style={{ left: 0, top: -(arcRadius + 52) }}
             >
               <div className="px-3.5 py-1.5 rounded-full garage-glass whitespace-nowrap">
                 <span className={cn(

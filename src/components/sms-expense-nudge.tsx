@@ -85,35 +85,36 @@ export function SMSExpenseNudge({ onAdd }: SMSExpenseNudgeProps) {
       {detected && (
         <div className="fixed inset-x-4 top-10 z-[100] flex justify-center pointer-events-none">
           <motion.div
-            initial={{ y: -100, opacity: 0, scale: 0.9 }}
+            initial={{ y: -80, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: -100, opacity: 0, scale: 0.9 }}
-            className="w-full max-w-sm glass border border-primary/30 shadow-xl rounded-[2rem] overflow-hidden pointer-events-auto"
+            exit={{ y: -80, opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-sm garage-glass shadow-xl rounded-[24px] overflow-hidden pointer-events-auto"
           >
             <div className="p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
-                    <Bell className="h-4 w-4 text-primary animate-bounce" />
+                  <div className="h-8 w-8 rounded-full bg-primary/15 border border-primary/25 flex items-center justify-center">
+                    <Bell className="h-4 w-4 text-primary" />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Transaction Detected</span>
+                  <span className="text-xs font-semibold text-primary">Transaction detected</span>
                 </div>
-                <button onClick={() => setDetected(null)} className="p-1 hover:bg-muted rounded-full transition-colors">
+                <button onClick={() => setDetected(null)} className="p-1.5 hover:bg-surface-3 rounded-full transition-colors">
                   <X className="h-4 w-4 text-muted-foreground" />
                 </button>
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-2xl font-black tracking-tight">{formatCurrency(detected.amount)}</h3>
+                <h3 className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">{formatCurrency(detected.amount)}</h3>
                 <p className="text-sm text-muted-foreground flex items-center gap-1.5 font-medium">
                   <Wallet className="h-3.5 w-3.5" />
                   {detected.vendor}
                 </p>
               </div>
 
-              <div className="space-y-3 pt-2">
+              <div className="space-y-3 pt-1">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
+                  <label className="text-xs font-medium text-muted-foreground ml-0.5 flex items-center gap-1.5">
                     <Tag className="h-3 w-3" /> Category
                   </label>
                   <div className="flex overflow-x-auto no-scrollbar gap-2 pb-1">
@@ -122,10 +123,10 @@ export function SMSExpenseNudge({ onAdd }: SMSExpenseNudgeProps) {
                         key={cat.id}
                         onClick={() => { setCategory(cat.id as ExpenseCategory); haptics.selection(); }}
                         className={cn(
-                          "flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all border",
+                          "flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border",
                           category === cat.id 
-                            ? "bg-primary text-white border-primary shadow-glow" 
-                            : "bg-muted/50 border-border/40 text-muted-foreground hover:border-primary/30"
+                            ? "bg-primary text-primary-foreground border-primary" 
+                            : "bg-surface-2/80 border-border text-muted-foreground hover:text-foreground"
                         )}
                       >
                         {cat.label}
@@ -135,14 +136,14 @@ export function SMSExpenseNudge({ onAdd }: SMSExpenseNudgeProps) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
+                  <label className="text-xs font-medium text-muted-foreground ml-0.5 flex items-center gap-1.5">
                     <FileText className="h-3 w-3" /> Notes
                   </label>
                   <Input
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="What was this for?"
-                    className="h-10 bg-background/50 border-white/10 rounded-xl text-sm"
+                    className="h-10 bg-input-bg border-border rounded-xl text-sm"
                   />
                 </div>
               </div>
@@ -150,7 +151,7 @@ export function SMSExpenseNudge({ onAdd }: SMSExpenseNudgeProps) {
               <Button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="w-full h-12 rounded-2xl bg-gradient-primary font-bold shadow-glow relative overflow-hidden group active:scale-95 transition-all"
+                className="w-full h-11 rounded-2xl bg-primary hover:bg-primary-hover text-primary-foreground font-medium relative overflow-hidden group active:scale-[0.98] transition-transform"
               >
                 {isSaving ? (
                   <Check className="h-5 w-5 animate-scale-in" />

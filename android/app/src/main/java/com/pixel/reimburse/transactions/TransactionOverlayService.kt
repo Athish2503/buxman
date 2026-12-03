@@ -18,6 +18,7 @@ import android.view.*
 import android.view.WindowManager.LayoutParams
 import android.widget.EditText
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.content.ContextCompat
 import com.google.android.material.chip.Chip
 import com.pixel.reimburse.FinancialNotificationPlugin
 import com.pixel.reimburse.R
@@ -96,11 +97,15 @@ class TransactionOverlayService : Service() {
             layoutType,
             LayoutParams.FLAG_NOT_FOCUSABLE or
                     LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                    LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LayoutParams.FLAG_BLUR_BEHIND else 0),
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP
             y = 120
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                blurBehindRadius = 48
+            }
         }
 
         setupUI(amount, merchant, appName, type, account)
@@ -206,8 +211,12 @@ class TransactionOverlayService : Service() {
         selectedCategory = null
 
         val isCredit = type == "credit"
-        // Semantic Accents: Rose Coral (#FB7185) for Debit, Mint Emerald (#34D399) for Credit
-        val accentColor = if (isCredit) 0xFF34D399.toInt() else 0xFFFB7185.toInt()
+        // Indigo Flow Semantic Accents
+        val primaryColor = ContextCompat.getColor(this, R.color.colorPrimary)
+        val accentColor = ContextCompat.getColor(this, if (isCredit) R.color.credit_accent else R.color.debit_accent)
+        val textPrimaryColor = ContextCompat.getColor(this, R.color.text_primary)
+        val pillBgColor = ContextCompat.getColor(this, R.color.glass_pill_bg)
+        val pillStrokeColor = ContextCompat.getColor(this, R.color.glass_pill_stroke)
         val displayMerchant = if (merchant.isBlank() || merchant == "UNKNOWN MERCHANT") "Unknown Merchant" else merchant
         val displayAccount = if (account.isBlank()) "Account ending ****" else account
 
@@ -216,13 +225,14 @@ class TransactionOverlayService : Service() {
         b.tvOverlayAmount.setTextColor(accentColor)
         
         b.tvOverlayMerchant.text = "$displayMerchant • $displayAccount"
-        b.tvSourceApp.text = if (isCredit) "MONEY RECEIVED" else "DEBIT DETECTED"
+        b.tvSourceApp.text = if (isCredit) "Money received" else "Debit detected"
         b.tvSourceApp.setTextColor(accentColor)
         b.ivHeaderDot.setColorFilter(accentColor)
         startPulseAnimation()
 
-        b.btnOverlaySave.backgroundTintList = android.content.res.ColorStateList.valueOf(accentColor)
-        b.btnOverlaySave.text = if (isCredit) "Record Income  →" else "Record Expense  →"
+        b.btnOverlaySave.backgroundTintList = android.content.res.ColorStateList.valueOf(primaryColor)
+        b.btnOverlaySave.setTextColor(0xFFFFFFFF.toInt())
+        b.btnOverlaySave.text = if (isCredit) "Record income" else "Record expense"
 
         // Reimbursable switch
         b.switchReimbursable.visibility = if (isCredit) View.GONE else View.VISIBLE
@@ -258,15 +268,24 @@ class TransactionOverlayService : Service() {
             contacts.forEach { (contactId, name) ->
                 val themedCtx = ContextThemeWrapper(this, R.style.AppTheme)
                 val chip = Chip(themedCtx, null, com.google.android.material.R.attr.chipStyle)
-                chip.text = "👤 $name"
+                chip.text = name
                 chip.isCheckable = true
-                chip.setTextColor(0xFFFFFFFF.toInt())
-                chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(0x1AFFFFFF)
-                chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(0x33FFFFFF)
+                chip.setTextColor(textPrimaryColor)
+                chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(pillBgColor)
+                chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(pillStrokeColor)
                 chip.chipStrokeWidth = 1f
                 chip.tag = contactId
 
-                chip.setOnCheckedChangeListener { _, _ ->
+                chip.setOnCheckedChangeListener { _, isChecked ->
+                    if (isChecked) {
+                        chip.setTextColor(0xFFFFFFFF.toInt())
+                        chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(primaryColor)
+                        chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
+                    } else {
+                        chip.setTextColor(textPrimaryColor)
+                        chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(pillBgColor)
+                        chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(pillStrokeColor)
+                    }
                     updateSplitSummary(amount)
                 }
                 b.chipGroupSplitContacts.addView(chip)
@@ -282,21 +301,23 @@ class TransactionOverlayService : Service() {
             val chip = Chip(themedContext, null, com.google.android.material.R.attr.chipStyle)
             chip.text = formatCategoryLabel(category)
             chip.isCheckable = true
-            chip.setTextColor(0xFFFFFFFF.toInt())
-            chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(0x14FFFFFF)
-            chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(0x20FFFFFF)
+            chip.setTextColor(textPrimaryColor)
+            chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(pillBgColor)
+            chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(pillStrokeColor)
             chip.chipStrokeWidth = 1f
 
             chip.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) {
                     selectedCategory = category
-                    chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(accentColor)
-                    chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(accentColor)
+                    chip.setTextColor(0xFFFFFFFF.toInt())
+                    chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(primaryColor)
+                    chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
                     chip.chipStrokeWidth = 1.5f
                 } else {
                     if (selectedCategory == category) selectedCategory = null
-                    chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(0x14FFFFFF)
-                    chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(0x20FFFFFF)
+                    chip.setTextColor(textPrimaryColor)
+                    chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(pillBgColor)
+                    chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(pillStrokeColor)
                     chip.chipStrokeWidth = 1f
                 }
             }

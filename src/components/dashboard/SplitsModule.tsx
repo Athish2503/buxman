@@ -1039,6 +1039,7 @@ export function SplitsModule() {
                   <span className="absolute left-3.5 top-2 text-xs font-mono text-muted-foreground">₹</span>
                   <Input
                     type="number"
+                    inputMode="decimal"
                     value={settleAmount || ''}
                     onChange={e => {
                       const val = parseFloat(e.target.value);
@@ -1223,6 +1224,7 @@ export function SplitsModule() {
                 <span className="absolute left-3 top-2 text-xs font-mono text-muted-foreground">₹</span>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   value={quickAmount || ''}
                   onChange={e => {
                     const val = parseFloat(e.target.value);
@@ -1370,6 +1372,7 @@ export function SplitsModule() {
                 <span className="absolute left-3 top-2 text-xs font-mono text-muted-foreground">₹</span>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   value={iouAmount || ''}
                   onChange={e => {
                     const val = parseFloat(e.target.value);
@@ -1504,6 +1507,7 @@ export function SplitsModule() {
                 <span className="absolute left-3 top-2 text-xs font-mono text-muted-foreground">₹</span>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   value={editIouAmount || ''}
                   onChange={e => {
                     const val = parseFloat(e.target.value);

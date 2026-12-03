@@ -6,17 +6,20 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.content.ContextCompat
 import com.google.android.material.chip.Chip
 import com.pixel.reimburse.R
 import com.pixel.reimburse.FinancialNotificationPlugin
@@ -50,6 +53,10 @@ class OverlayActivity : AppCompatActivity() {
 
         // Inflate using view binding
         try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                window.setBackgroundBlurRadius(48)
+            }
             binding = LayoutTransactionOverlayBinding.inflate(layoutInflater)
             setContentView(binding.root)
         } catch (e: Exception) {
@@ -108,12 +115,16 @@ class OverlayActivity : AppCompatActivity() {
     private fun setupUI(amount: Double, merchant: String, appName: String, type: String, account: String) {
         val isCredit = type == "credit"
         val isQuickAdd = appName == "Widget" && merchant.isBlank() && amount == 0.0
-        // Semantic Accents: Rose Coral (#FB7185) for Debit, Mint Emerald (#34D399) for Credit, Violet Indigo (#A78BFA) for Quick Add
+        // Indigo Flow Semantic Accents
+        val primaryColor = ContextCompat.getColor(this, R.color.colorPrimary)
         val accentColor = when {
-            isQuickAdd -> 0xFFA78BFA.toInt()
-            isCredit -> 0xFF34D399.toInt()
-            else -> 0xFFFB7185.toInt()
+            isQuickAdd -> ContextCompat.getColor(this, R.color.quick_add_accent)
+            isCredit -> ContextCompat.getColor(this, R.color.credit_accent)
+            else -> ContextCompat.getColor(this, R.color.debit_accent)
         }
+        val textPrimaryColor = ContextCompat.getColor(this, R.color.text_primary)
+        val pillBgColor = ContextCompat.getColor(this, R.color.glass_pill_bg)
+        val pillStrokeColor = ContextCompat.getColor(this, R.color.glass_pill_stroke)
         val displayMerchant = when {
             isQuickAdd -> "Enter merchant name below"
             merchant.isBlank() || merchant == "UNKNOWN MERCHANT" -> "Unknown Merchant"
@@ -142,20 +153,21 @@ class OverlayActivity : AppCompatActivity() {
 
         // Live Status Pill & Pulse Dot
         binding.tvSourceApp.text = when {
-            isQuickAdd -> "QUICK ADD"
-            isCredit -> "MONEY RECEIVED"
-            else -> "DEBIT DETECTED"
+            isQuickAdd -> "Quick add"
+            isCredit -> "Money received"
+            else -> "Debit detected"
         }
         binding.tvSourceApp.setTextColor(accentColor)
         binding.ivHeaderDot.setColorFilter(accentColor)
         startPulseAnimation()
 
         // Action button tint & text
-        binding.btnOverlaySave.backgroundTintList = ColorStateList.valueOf(accentColor)
+        binding.btnOverlaySave.backgroundTintList = ColorStateList.valueOf(primaryColor)
+        binding.btnOverlaySave.setTextColor(0xFFFFFFFF.toInt())
         binding.btnOverlaySave.text = when {
-            isQuickAdd -> "Save Expense  →"
-            isCredit -> "Record Income  →"
-            else -> "Record Expense  →"
+            isQuickAdd -> "Save expense"
+            isCredit -> "Record income"
+            else -> "Record expense"
         }
 
         // Hide reimbursable switch for credit alerts
@@ -192,15 +204,24 @@ class OverlayActivity : AppCompatActivity() {
             contacts.forEach { (contactId, name) ->
                 val themedCtx = ContextThemeWrapper(this, R.style.AppTheme)
                 val chip = Chip(themedCtx, null, com.google.android.material.R.attr.chipStyle)
-                chip.text = "👤 $name"
+                chip.text = name
                 chip.isCheckable = true
-                chip.setTextColor(0xFFFFFFFF.toInt())
-                chip.chipBackgroundColor = ColorStateList.valueOf(0x1AFFFFFF)
-                chip.chipStrokeColor = ColorStateList.valueOf(0x33FFFFFF)
+                chip.setTextColor(textPrimaryColor)
+                chip.chipBackgroundColor = ColorStateList.valueOf(pillBgColor)
+                chip.chipStrokeColor = ColorStateList.valueOf(pillStrokeColor)
                 chip.chipStrokeWidth = 1f
                 chip.tag = contactId
 
-                chip.setOnCheckedChangeListener { _, _ ->
+                chip.setOnCheckedChangeListener { _, isChecked ->
+                    if (isChecked) {
+                        chip.setTextColor(0xFFFFFFFF.toInt())
+                        chip.chipBackgroundColor = ColorStateList.valueOf(primaryColor)
+                        chip.chipStrokeColor = ColorStateList.valueOf(primaryColor)
+                    } else {
+                        chip.setTextColor(textPrimaryColor)
+                        chip.chipBackgroundColor = ColorStateList.valueOf(pillBgColor)
+                        chip.chipStrokeColor = ColorStateList.valueOf(pillStrokeColor)
+                    }
                     updateSplitSummary(amount)
                 }
                 binding.chipGroupSplitContacts.addView(chip)
@@ -220,21 +241,23 @@ class OverlayActivity : AppCompatActivity() {
             val chip = Chip(themedCtx, null, com.google.android.material.R.attr.chipStyle)
             chip.text = formatCategoryLabel(category)
             chip.isCheckable = true
-            chip.setTextColor(0xFFFFFFFF.toInt())
-            chip.chipBackgroundColor = ColorStateList.valueOf(0x14FFFFFF)
-            chip.chipStrokeColor = ColorStateList.valueOf(0x20FFFFFF)
+            chip.setTextColor(textPrimaryColor)
+            chip.chipBackgroundColor = ColorStateList.valueOf(pillBgColor)
+            chip.chipStrokeColor = ColorStateList.valueOf(pillStrokeColor)
             chip.chipStrokeWidth = 1f
 
             chip.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) {
                     selectedCategory = category
-                    chip.chipBackgroundColor = ColorStateList.valueOf(accentColor)
-                    chip.chipStrokeColor = ColorStateList.valueOf(accentColor)
+                    chip.setTextColor(0xFFFFFFFF.toInt())
+                    chip.chipBackgroundColor = ColorStateList.valueOf(primaryColor)
+                    chip.chipStrokeColor = ColorStateList.valueOf(primaryColor)
                     chip.chipStrokeWidth = 1.5f
                 } else {
                     if (selectedCategory == category) selectedCategory = null
-                    chip.chipBackgroundColor = ColorStateList.valueOf(0x14FFFFFF)
-                    chip.chipStrokeColor = ColorStateList.valueOf(0x20FFFFFF)
+                    chip.setTextColor(textPrimaryColor)
+                    chip.chipBackgroundColor = ColorStateList.valueOf(pillBgColor)
+                    chip.chipStrokeColor = ColorStateList.valueOf(pillStrokeColor)
                     chip.chipStrokeWidth = 1f
                 }
             }

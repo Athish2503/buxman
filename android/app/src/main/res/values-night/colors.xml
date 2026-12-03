@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#6869ED</color>
+    <color name="colorPrimaryDark">#4346C8</color>
+    <color name="colorAccent">#6869ED</color>
+    <color name="splashBackground">#14141B</color>
+
+    <!-- Indigo Flow Glassmorphic Palette (Dark) -->
+    <!-- Debit (Coral Rose) -->
+    <color name="debit_accent">#E36D6D</color>
+    <color name="debit_accent_secondary">#DC6666</color>
+    <color name="debit_glow">#2CE36D6D</color>
+
+    <!-- Credit (Mint Emerald) -->
+    <color name="credit_accent">#3CB878</color>
+    <color name="credit_accent_secondary">#36A66B</color>
+    <color name="credit_glow">#2C3CB878</color>
+
+    <!-- Quick Add (Indigo Flow) -->
+    <color name="quick_add_accent">#6869ED</color>
+    <color name="quick_add_accent_secondary">#8585F5</color>
+    <color name="quick_add_glow">#336869ED</color>
+
+    <!-- Frosted Glass Surface & Neutral Tokens (Dark: Indigo Flow Night) -->
+    <color name="glass_card_bg">#D91C1C28</color>
+    <color name="glass_card_bg_end">#E614141E</color>
+    <color name="glass_card_stroke">#2EFFFFFF</color>
+    <color name="glass_inner_surface">#14FFFFFF</color>
+    <color name="glass_inner_stroke">#1FFFFFFF</color>
+    <color name="glass_input_bg">#12FFFFFF</color>
+    <color name="glass_input_focus_bg">#1EFFFFFF</color>
+    <color name="glass_input_focus_stroke">#806869ED</color>
+    <color name="glass_pill_bg">#1AFFFFFF</color>
+    <color name="glass_pill_stroke">#26FFFFFF</color>
+    <color name="glass_drag_handle">#38FFFFFF</color>
+    <color name="glass_success_bg">#F214141B</color>
+
+    <!-- Text Tokens (Dark) -->
+    <color name="text_primary">#F4F4FA</color>
+    <color name="text_secondary">#B0B0BF</color>
+    <color name="text_muted">#818193</color>
+    <color name="text_hint">#646478</color>
+</resources>

@@ -28,11 +28,11 @@ export function SplashScreen({ onComplete }: { onComplete: () => void }) {
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="flex items-center gap-3.5"
           >
-            <div className="h-12 w-12 rounded-[16px] bg-indigo-gradient flex items-center justify-center shadow-glow">
+            <div className="h-14 w-14 rounded-[18px] bg-card border border-border flex items-center justify-center shadow-sm overflow-hidden">
               <img
                 src="/logo.png"
                 alt="Buxman"
-                className="h-7 w-7 object-contain brightness-0 invert"
+                className="h-10 w-10 object-contain"
               />
             </div>
 

@@ -125,49 +125,43 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center px-4 bg-black/85 backdrop-blur-md overflow-hidden">
-        {/* Soft floating ambient animated blur backgrounds to provide visual depth */}
-        <div className="absolute top-1/4 left-1/4 w-[300px] h-[300px] rounded-full bg-primary/10 blur-[90px] animate-pulse-glow pointer-events-none" />
-        <div className="absolute bottom-1/4 right-1/4 w-[280px] h-[280px] rounded-full bg-purple-500/10 blur-[80px] animate-pulse-glow pointer-events-none" style={{ animationDelay: '1.5s' }} />
-
+      <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:px-4 bg-black/55 backdrop-blur-md overflow-hidden">
         <motion.div
-          initial={{ opacity: 0, scale: 0.93, y: 30 }}
+          initial={{ opacity: 0, scale: 0.96, y: 24 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.93, y: 20 }}
-          transition={{ type: 'spring', damping: 26, stiffness: 350 }}
-          className="relative w-full max-w-[420px] rounded-[2.5rem] border border-white/10 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.8)] bg-zinc-950/80 backdrop-blur-3xl"
+          exit={{ opacity: 0, scale: 0.96, y: 20 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="relative w-full sm:max-w-[420px] rounded-t-[28px] sm:rounded-[28px] garage-glass shadow-xl overflow-hidden"
         >
-          {/* Top Neon Gradient Glow Strip */}
+          {/* Top Accent Strip */}
           <div className={cn(
-            "absolute top-0 left-0 right-0 h-1 opacity-80 z-10",
-            isCredit 
-              ? "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600"
-              : "bg-gradient-to-r from-primary via-purple-500 to-rose-400"
+            "h-1 w-full",
+            isCredit ? "bg-success" : "bg-primary"
           )} />
 
-          <div className="max-h-[85vh] overflow-y-auto p-6 space-y-6 no-scrollbar">
+          <div className="max-h-[85dvh] overflow-y-auto p-5 sm:p-6 space-y-5 no-scrollbar">
             {/* Header Area */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className={cn(
-                  "flex items-center justify-center w-11 h-11 rounded-2xl border shadow-glow",
+                  "flex items-center justify-center w-10 h-10 rounded-2xl border",
                   isCredit 
-                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                    : "bg-primary/10 text-primary border-primary/20"
+                    ? "bg-success/10 text-success border-success/25"
+                    : "bg-primary/10 text-primary border-primary/25"
                 )}>
-                  <Sparkles className="w-5 h-5 animate-spin-slow" />
+                  <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className={cn("h-1.5 w-1.5 rounded-full animate-pulse", isCredit ? "bg-emerald-400" : "bg-primary")} />
+                    <span className={cn("h-2 w-2 rounded-full", isCredit ? "bg-success" : "bg-primary")} />
                     <h3 className={cn(
-                      "text-[10px] font-black tracking-[0.25em] uppercase",
-                      isCredit ? "text-emerald-400" : "text-primary"
+                      "text-xs font-semibold",
+                      isCredit ? "text-success" : "text-primary"
                     )}>
-                      {isCredit ? 'Detected Credit' : 'Detected Deduction'}
+                      {isCredit ? 'Detected credit' : 'Detected deduction'}
                     </h3>
                   </div>
-                  <p className="text-xs font-semibold text-muted-foreground mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     via {pendingTx.appName || 'Bank SMS Engine'}
                   </p>
                 </div>
@@ -175,61 +169,61 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
               
               <button
                 onClick={handleDismiss}
-                className="h-9 w-9 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/10 active:scale-90 transition-all"
+                className="h-9 w-9 rounded-full bg-surface-2 border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-3 active:scale-95 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Configurable Amount UI Display (Neo-banking interface) */}
-            <div className="relative py-6 px-4 bg-gradient-to-b from-white/5 to-white/[0.01] border border-white/5 rounded-3xl flex flex-col items-center justify-center shadow-inner group">
-              <span className="text-[9px] font-black text-muted-foreground/60 uppercase tracking-[0.2em] mb-1">
-                {isCredit ? 'Amount Credited' : 'Amount Deducted'}
+            {/* Configurable Amount UI Display */}
+            <div className="relative py-5 px-4 bg-surface-2/70 border border-border rounded-2xl flex flex-col items-center justify-center">
+              <span className="text-xs font-medium text-muted-foreground mb-1">
+                {isCredit ? 'Amount credited' : 'Amount deducted'}
               </span>
               <div className="flex items-center justify-center w-full gap-1">
-                <span className={cn("text-4xl font-black select-none opacity-80", isCredit ? "text-emerald-400" : "text-primary")}>₹</span>
+                <span className={cn("text-3xl font-semibold select-none", isCredit ? "text-success" : "text-primary")}>₹</span>
                 <input
                   type="number"
+                  inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="text-4xl sm:text-5xl font-black text-white bg-transparent border-none outline-none focus:ring-0 focus:outline-none w-[180px] text-center p-0 tracking-tight"
-                  style={{ caretColor: isCredit ? '#10b981' : 'var(--primary)' }}
+                  className="text-4xl font-semibold tabular-nums text-foreground bg-transparent border-none outline-none focus:ring-0 focus:outline-none w-[180px] text-center p-0 tracking-tight"
                 />
               </div>
             </div>
 
             {/* Merchant and Notes Inputs */}
-            <div className="space-y-4">
+            <div className="space-y-3">
               {/* Payee / Merchant */}
-              <div className="relative bg-white/5 border border-white/10 rounded-2xl p-3 focus-within:border-primary/50 hover:border-white/20 transition-all">
-                <label className="text-[9px] font-black text-muted-foreground/60 uppercase tracking-[0.2em] block mb-1">
-                  Payee / Merchant
+              <div className="relative bg-surface-2/60 border border-border rounded-2xl p-3 focus-within:border-primary transition-colors">
+                <label className="text-xs font-medium text-muted-foreground block mb-1">
+                  Payee / merchant
                 </label>
                 <div className="flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-muted-foreground/60" />
+                  <Building2 className="w-4 h-4 text-muted-foreground" />
                   <input
                     type="text"
                     value={vendor}
                     onChange={(e) => setVendor(e.target.value)}
-                    className="w-full bg-transparent border-none p-0 text-sm font-bold focus:ring-0 outline-none text-white placeholder:text-muted-foreground/20"
+                    className="w-full bg-transparent border-none p-0 text-sm font-medium focus:ring-0 outline-none text-foreground placeholder:text-muted-foreground/50"
                     placeholder="e.g. Starbucks"
                   />
                 </div>
               </div>
 
               {/* Notes */}
-              <div className="relative bg-white/5 border border-white/10 rounded-2xl p-3 focus-within:border-primary/50 hover:border-white/20 transition-all">
-                <label className="text-[9px] font-black text-muted-foreground/60 uppercase tracking-[0.2em] block mb-1">
-                  Purpose / Notes
+              <div className="relative bg-surface-2/60 border border-border rounded-2xl p-3 focus-within:border-primary transition-colors">
+                <label className="text-xs font-medium text-muted-foreground block mb-1">
+                  Purpose / notes
                 </label>
                 <div className="flex items-center gap-2">
-                  <Receipt className="w-4 h-4 text-muted-foreground/60" />
+                  <Receipt className="w-4 h-4 text-muted-foreground" />
                   <input
                     type="text"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full bg-transparent border-none p-0 text-xs font-semibold focus:ring-0 outline-none text-white placeholder:text-muted-foreground/20"
-                    placeholder="Add notes..."
+                    className="w-full bg-transparent border-none p-0 text-xs font-medium focus:ring-0 outline-none text-foreground placeholder:text-muted-foreground/50"
+                    placeholder="Add notes"
                   />
                 </div>
               </div>
@@ -237,8 +231,8 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
 
             {/* Category selection grid */}
             <div className="space-y-2">
-              <label className="text-[9px] font-black text-muted-foreground/60 uppercase tracking-[0.2em] block ml-1">
-                Assign Category
+              <label className="text-xs font-medium text-muted-foreground block ml-0.5">
+                Assign category
               </label>
               <div className="grid grid-cols-3 gap-2 max-h-[140px] overflow-y-auto pr-1 no-scrollbar">
                 {categories.map((cat) => {
@@ -253,21 +247,14 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
                         setCategory(cat.label);
                       }}
                       className={cn(
-                        "px-3 py-2.5 rounded-2xl text-[11px] font-extrabold transition-all duration-300 flex items-center justify-center gap-1.5 border relative overflow-hidden group active:scale-95",
+                        "px-3 py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 border relative overflow-hidden active:scale-95",
                         isSelected
-                          ? "bg-primary/20 text-primary border-primary/50 shadow-[0_0_15px_rgba(234,179,8,0.15)]"
-                          : "bg-white/5 hover:bg-white/10 text-muted-foreground/75 border-white/5"
+                          ? "bg-selected text-primary border-primary/40 font-semibold"
+                          : "bg-surface-2/70 hover:bg-surface-3 text-muted-foreground border-border"
                       )}
                     >
                       <Icon className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{cat.label}</span>
-                      {isSelected && (
-                        <motion.div
-                          layoutId="active-cat-glow"
-                          className="absolute inset-0 border border-primary/45 bg-primary/5 rounded-2xl pointer-events-none"
-                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                        />
-                      )}
                     </button>
                   );
                 })}
@@ -275,7 +262,7 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
             </div>
 
             {/* Split Bill Section */}
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="bg-surface-2/60 border border-border rounded-2xl p-4">
               <SplitBillSection
                 amount={parseFloat(amount) || pendingTx.amount}
                 onSplitChange={setSplit}
@@ -287,67 +274,47 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
 
             {/* UPI Split QR Code Generator Section */}
             {split && split.members && split.members.length > 0 && !isCredit && (
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                <style>{`
-                  @keyframes scan {
-                    0% { top: 0%; opacity: 0.2; }
-                    50% { opacity: 0.8; }
-                    100% { top: 100%; opacity: 0.2; }
-                  }
-                  .scanner-line {
-                    position: absolute;
-                    left: 0;
-                    width: 100%;
-                    height: 3px;
-                    background: linear-gradient(90deg, transparent, ${settings.accentColor || '#6366f1'}, transparent);
-                    animation: scan 2.5s linear infinite;
-                    box-shadow: 0 0 10px ${settings.accentColor || '#6366f1'};
-                    pointer-events: none;
-                  }
-                `}</style>
+              <div className="bg-surface-2/60 border border-border rounded-2xl p-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <QrCode className="h-4 w-4 text-primary animate-pulse" />
-                    <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Quick Split UPI QR</span>
+                    <QrCode className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-semibold text-primary">Quick split UPI QR</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-emerald-400">
+                  <span className="text-xs font-mono font-semibold text-success tabular-nums">
                     ₹{((parseFloat(amount) || pendingTx.amount) / (split.members.length + 1)).toFixed(2)} each
                   </span>
                 </div>
 
                 {settings.upiId ? (
-                  <div className="flex flex-col items-center justify-center p-4 bg-zinc-950/60 rounded-xl border border-white/5 relative overflow-hidden group">
-                    {/* Scanner line animation */}
-                    <div className="scanner-line" />
-                    
+                  <div className="flex flex-col items-center justify-center p-4 bg-surface-1 rounded-xl border border-border">
                     <img 
                       id="split-upi-qr-image"
                       alt="UPI Split QR Code"
-                      className="w-40 h-40 object-contain p-2 bg-white rounded-lg shadow-lg z-10"
+                      className="w-40 h-40 object-contain p-2 bg-white rounded-lg shadow-sm"
                     />
 
-                    <div className="mt-3 text-center space-y-1 z-10">
-                      <p className="text-[10px] text-muted-foreground">Scan with any UPI app to pay</p>
-                      <p className="text-xs font-mono font-extrabold text-foreground">{settings.upiId}</p>
+                    <div className="mt-3 text-center space-y-1">
+                      <p className="text-xs text-muted-foreground">Scan with any UPI app to pay</p>
+                      <p className="text-xs font-mono font-semibold text-foreground">{settings.upiId}</p>
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-2.5 p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">
-                    <p className="text-xs text-amber-300 font-medium">
-                      Setup your UPI ID to generate dynamic payment QR codes for your friends.
+                  <div className="space-y-2.5 p-3 rounded-xl bg-warning/10 border border-warning/25">
+                    <p className="text-xs text-foreground font-medium">
+                      Set up your UPI ID to generate dynamic payment QR codes for your friends.
                     </p>
                     <div className="flex gap-2">
                       <input
                         type="text"
                         placeholder="e.g. yourname@upi"
-                        className="flex-1 bg-background/50 border border-border/40 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none focus:border-primary/50"
+                        className="flex-1 bg-input-bg border border-border rounded-lg px-2.5 py-1.5 text-xs font-mono text-foreground outline-none focus:border-primary"
                         value={tempUpiId}
                         onChange={(e) => setTempUpiId(e.target.value)}
                       />
                       <Button
                         size="sm"
                         onClick={handleSaveUpiId}
-                        className="h-8 text-xs font-bold"
+                        className="h-8 text-xs font-medium"
                       >
                         Save
                       </Button>
@@ -358,36 +325,36 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
             )}
 
             {/* Raw SMS Payload */}
-            <div className="p-3.5 bg-black/40 border border-white/5 rounded-2xl flex gap-2.5 items-start">
-              <AlertCircle className="w-4 h-4 text-muted-foreground/40 shrink-0 mt-0.5" />
+            <div className="p-3.5 bg-surface-2/60 border border-border rounded-2xl flex gap-2.5 items-start">
+              <AlertCircle className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <span className="text-[8px] font-black uppercase text-muted-foreground/45 tracking-widest block mb-0.5">Raw SMS payload</span>
-                <p className="text-[10px] text-muted-foreground/60 leading-relaxed font-mono break-all line-clamp-2 italic">
+                <span className="text-[11px] font-medium text-muted-foreground block mb-0.5">Raw SMS payload</span>
+                <p className="text-[11px] text-muted-foreground leading-relaxed font-mono break-all line-clamp-2">
                   "{pendingTx.rawText}"
                 </p>
               </div>
             </div>
 
             {/* Actions row */}
-            <div className="flex gap-3 pt-2">
+            <div className="flex gap-3 pt-1">
               <Button
                 variant="outline"
-                className="flex-1 h-13 text-xs font-bold border-white/10 hover:bg-white/5 text-muted-foreground rounded-2xl active:scale-95 transition-all"
+                className="flex-1 h-12 text-xs font-medium border-border hover:bg-surface-2 text-muted-foreground rounded-2xl active:scale-95 transition-transform"
                 onClick={handleDismiss}
               >
                 Ignore
               </Button>
               <Button
                 className={cn(
-                  "flex-1 h-13 text-xs font-black uppercase tracking-widest text-white border-none shadow-glow active:scale-95 transition-all",
+                  "flex-1 h-12 text-xs font-semibold text-white border-none rounded-2xl active:scale-95 transition-transform",
                   isCredit 
-                    ? "bg-gradient-to-r from-emerald-500 to-teal-500 shadow-emerald-500/20"
-                    : "bg-gradient-primary"
+                    ? "bg-success hover:bg-success/90 text-success-foreground"
+                    : "bg-primary hover:bg-primary-hover text-primary-foreground"
                 )}
                 onClick={handleSave}
               >
                 <Check className="w-4 h-4 mr-1.5" />
-                Approve Log
+                Approve log
               </Button>
             </div>
           </div>
@@ -399,38 +366,24 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/95 backdrop-blur-md rounded-[2.5rem] overflow-hidden"
+                className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-card/95 backdrop-blur-md rounded-[28px] overflow-hidden"
               >
                 <motion.div
-                  initial={{ scale: 0, opacity: 0.8 }}
-                  animate={{ scale: [0, 2.5, 4], opacity: [0.8, 0.4, 0] }}
-                  transition={{ duration: 0.8, ease: "easeOut" }}
-                  className="absolute w-32 h-32 rounded-full border-4 border-emerald-500/40 bg-emerald-500/10"
-                />
-
-                <motion.div
-                  initial={{ scale: 0, opacity: 0.6 }}
-                  animate={{ scale: [0, 1.8, 3], opacity: [0.6, 0.2, 0] }}
-                  transition={{ duration: 0.8, delay: 0.15, ease: "easeOut" }}
-                  className="absolute w-32 h-32 rounded-full border-2 border-emerald-400/30 bg-emerald-400/5"
-                />
-
-                <motion.div
                   initial={{ scale: 0 }}
-                  animate={{ scale: [0, 1.2, 1] }}
-                  transition={{ type: "spring", damping: 12, stiffness: 200 }}
-                  className="relative flex items-center justify-center w-20 h-20 rounded-full bg-emerald-500 shadow-[0_0_30px_rgba(16,185,129,0.4)]"
+                  animate={{ scale: [0, 1.1, 1] }}
+                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative flex items-center justify-center w-16 h-16 rounded-full bg-success text-success-foreground shadow-md"
                 >
-                  <Check className="w-10 h-10 text-white stroke-[3.5]" />
+                  <Check className="w-8 h-8 stroke-[3]" />
                 </motion.div>
 
                 <motion.p
-                  initial={{ opacity: 0, y: 15 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="mt-6 text-sm font-black uppercase tracking-widest text-emerald-400"
+                  transition={{ delay: 0.15 }}
+                  className="mt-4 text-sm font-semibold text-success"
                 >
-                  Transaction Saved
+                  Transaction saved
                 </motion.p>
               </motion.div>
             )}

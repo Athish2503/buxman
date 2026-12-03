@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard, Receipt, BarChart3, Settings,
   Car, Briefcase, Utensils, Plane, Terminal,
-  PanelLeftClose, PanelLeftOpen, Sun, Moon
+  PanelLeftClose, PanelLeftOpen, Sun, Moon, RotateCcw
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -18,6 +18,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { mileageService, fuelService } from '@/lib/modules-storage';
 import { audio } from '@/lib/audio';
 import { permissions } from '@/lib/permissions';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 
 import { ExpenseForm } from '@/components/expense-form';
 import { SettingsPage } from '@/components/settings-page';
@@ -40,18 +42,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatCurrency } from '@/lib/utils';
 
-import {
-  DashboardModule,
-  ExpensesModule,
-  ReimbursementsModule,
-  GarageModule,
-  AnalyticsModule,
-  TripsModule,
-  SplitsModule,
-} from '@/components/dashboard';
-import { GymDashboard } from '@/components/gym/GymDashboard';
+import { DashboardModule } from '@/components/dashboard/DashboardModule';
+const ExpensesModule = lazy(() => import('@/components/dashboard/ExpensesModule').then(m => ({ default: m.ExpensesModule })));
+const ReimbursementsModule = lazy(() => import('@/components/dashboard/ReimbursementsModule').then(m => ({ default: m.ReimbursementsModule })));
+const GarageModule = lazy(() => import('@/components/dashboard/GarageModule').then(m => ({ default: m.GarageModule })));
+const AnalyticsModule = lazy(() => import('@/components/dashboard/AnalyticsModule').then(m => ({ default: m.AnalyticsModule })));
+const TripsModule = lazy(() => import('@/components/dashboard/TripsModule').then(m => ({ default: m.TripsModule })));
+const SplitsModule = lazy(() => import('@/components/dashboard/SplitsModule').then(m => ({ default: m.SplitsModule })));
+const GymDashboard = lazy(() => import('@/components/gym/GymDashboard').then(m => ({ default: m.GymDashboard })));
 import { GlobalLiveWorkoutBar } from '@/components/gym/GlobalLiveWorkoutBar';
-import { MediaDashboard } from '@/components/media/MediaDashboard';
+const MediaDashboard = lazy(() => import('@/components/media/MediaDashboard').then(m => ({ default: m.MediaDashboard })));
+const SettingsPageModule = lazy(() => import('@/components/settings-page').then(m => ({ default: m.SettingsPage })));
 import { Tab, NAV_ITEMS_CONFIG } from '@/lib/nav-config';
 
 
@@ -74,12 +75,10 @@ const Index = () => {
     const settings = settingsService.get();
     const defaultOrder: Tab[] = ['dashboard', 'expenses', 'gym', 'splits', 'media', 'food', 'reimbursements', 'trips', 'vehicle', 'analytics', 'settings'];
     const currentOrder = (settings.navOrder as Tab[]) || defaultOrder;
-    // Ensure 'gym' is positioned in main nav items
-    const filtered: Tab[] = currentOrder.filter(t => t !== 'gym');
-    filtered.splice(2, 0, 'gym');
     const allKeys = Object.keys(NAV_ITEMS_CONFIG) as Tab[];
-    const missing = allKeys.filter(t => !filtered.includes(t));
-    return [...filtered, ...missing];
+    const valid = currentOrder.filter(t => allKeys.includes(t));
+    const missing = allKeys.filter(t => !valid.includes(t));
+    return [...valid, ...missing];
   });
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
   const [isSmsScanOpen, setIsSmsScanOpen] = useState(false);
@@ -106,11 +105,10 @@ const Index = () => {
       const settings = settingsService.get();
       if (settings.navOrder) {
         const currentOrder = settings.navOrder as Tab[];
-        const filtered: Tab[] = currentOrder.filter(t => t !== 'gym');
-        filtered.splice(2, 0, 'gym');
         const allKeys = Object.keys(NAV_ITEMS_CONFIG) as Tab[];
-        const missing = allKeys.filter(t => !filtered.includes(t));
-        setNavOrder([...filtered, ...missing]);
+        const valid = currentOrder.filter(t => allKeys.includes(t));
+        const missing = allKeys.filter(t => !valid.includes(t));
+        setNavOrder([...valid, ...missing]);
       }
     };
     const handleExpensesUpdate = () => {
@@ -145,7 +143,17 @@ const Index = () => {
     window.addEventListener('app-deep-link', handleDeepLink);
     window.addEventListener('app-navigate', handleAppNavigate);
     window.addEventListener('trigger-sms-scan', handleTriggerSmsScan);
+
+    // Android hardware back button: return to Home tab from secondary tabs
+    let backHandle: { remove: () => Promise<void> } | null = null;
+    if (Capacitor.isNativePlatform()) {
+      CapacitorApp.addListener('backButton', () => {
+        setActiveTab(prev => (prev !== 'dashboard' ? 'dashboard' : prev));
+      }).then(h => { backHandle = h; }).catch(() => {});
+    }
+
     return () => {
+      backHandle?.remove().catch(() => {});
       window.removeEventListener('settings-updated', handleSettingsUpdate);
       window.removeEventListener('expenses-updated', handleExpensesUpdate);
       window.removeEventListener('app-deep-link', handleDeepLink);
@@ -286,7 +294,7 @@ const Index = () => {
           />
         );
       case 'analytics': return <AnalyticsModule expenses={expenses} onNavigate={setActiveTab} />;
-      case 'settings':  return <SettingsPage theme={theme} onThemeToggle={toggleTheme} />;
+      case 'settings':  return <SettingsPageModule theme={theme} onThemeToggle={toggleTheme} />;
       default:          return null;
     }
   };
@@ -320,8 +328,8 @@ const Index = () => {
                 onClick={handleLogoTap}
                 title={sidebarCollapsed ? 'Buxman' : undefined}
               >
-                <div className="h-9 w-9 rounded-[12px] bg-indigo-gradient flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
-                  <img src="/logo.png" alt="Buxman" className="h-5 w-5 object-contain brightness-0 invert" />
+                <div className="h-9 w-9 rounded-[12px] bg-card border border-border flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                  <img src="/logo.png" alt="Buxman" className="h-6 w-6 object-contain" />
                 </div>
                 {!sidebarCollapsed && (
                   <div className="min-w-0">
@@ -441,7 +449,13 @@ const Index = () => {
                   exit="exit"
                   transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  {renderActiveTab()}
+                  <Suspense fallback={
+                    <div className="py-24 flex justify-center">
+                      <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                    </div>
+                  }>
+                    {renderActiveTab()}
+                  </Suspense>
                 </motion.div>
               </AnimatePresence>
             </main>
@@ -502,6 +516,9 @@ const Index = () => {
                   items={moreNav}
                   activeTab={activeTab}
                   onNavigate={navigate}
+                  theme={theme}
+                  onToggleTheme={toggleTheme}
+                  onSmsSync={() => setIsSmsScanOpen(true)}
                 />
               </div>
             </motion.nav>
@@ -607,8 +624,15 @@ function NavItem({
 
 /* ── More Nav (overflow drawer button) ── */
 function MoreNavButton({
-  items, activeTab, onNavigate
-}: { items: { id: Tab | 'diagnostics'; label: string; icon: any }[]; activeTab: Tab; onNavigate: (t: Tab | 'diagnostics') => void }) {
+  items, activeTab, onNavigate, theme, onToggleTheme, onSmsSync
+}: {
+  items: { id: Tab | 'diagnostics'; label: string; icon: any }[];
+  activeTab: Tab;
+  onNavigate: (t: Tab | 'diagnostics') => void;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
+  onSmsSync: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const hasActive = items.some(i => i.id === activeTab);
@@ -688,9 +712,30 @@ function MoreNavButton({
                     setOpen(false);
                   }
                 }}
-                className="fixed bottom-0 left-0 right-0 z-[10000] bg-card border-t border-border rounded-t-2xl p-5 pb-8 cursor-grab active:cursor-grabbing"
+                className="fixed bottom-0 left-0 right-0 z-[10000] bg-card border-t border-border rounded-t-3xl p-5 pb-8 safe-area-bottom cursor-grab active:cursor-grabbing"
               >
-                <div className="w-9 h-1 bg-border rounded-full mx-auto mb-5" />
+                <div className="w-9 h-1 bg-border-strong rounded-full mx-auto mb-4" />
+                <div className="flex items-center justify-between gap-2 mb-4 px-1">
+                  <span className="text-xs font-semibold text-muted-foreground">More modules</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { haptics.selection(); setOpen(false); onSmsSync(); }}
+                      className="h-8 px-3 rounded-xl bg-surface-2 hover:bg-surface-3 border border-border text-xs font-medium text-foreground flex items-center gap-1.5 transition-colors"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 text-primary" />
+                      <span>Sync SMS</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { haptics.selection(); onToggleTheme(); }}
+                      className="h-8 w-8 rounded-xl bg-surface-2 hover:bg-surface-3 border border-border flex items-center justify-center text-foreground transition-colors"
+                      aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                    >
+                      {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
                 <div className="grid grid-cols-4 gap-2">
                   {items.map(item => {
                     const Icon = item.icon;
