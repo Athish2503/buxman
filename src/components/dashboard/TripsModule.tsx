@@ -70,11 +70,14 @@ export function TripsModule() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">Trips</h1>
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-module-trips" />
+            <h1 className="text-page-heading text-foreground">Trips</h1>
+          </div>
           <p className="text-sm text-muted-foreground mt-0.5">Shared expenses for group travel</p>
         </div>
         <Button onClick={() => setIsCreating(true)} className="gap-1.5">
-          <Plus className="h-4 w-4" strokeWidth={1.6} />
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
           <span>New trip</span>
         </Button>
       </div>
@@ -156,12 +159,12 @@ export function TripsModule() {
                 <div
                   key={trip.id}
                   onClick={() => setSelectedTripId(trip.id)}
-                  className="group bg-card rounded-xl p-4 border border-border hover:bg-surface-2/60 transition-colors cursor-pointer"
+                  className="group bg-card rounded-[20px] p-4 sm:p-5 border border-border shadow-sm hover:border-border-strong hover:shadow-md transition-[border-color,box-shadow] cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="h-10 w-10 rounded-lg bg-surface-2 border border-border flex items-center justify-center shrink-0">
-                        <Plane className="h-4.5 w-4.5 text-muted-foreground" strokeWidth={1.6} />
+                      <div className="h-10 w-10 rounded-[12px] bg-[#479BCB]/12 flex items-center justify-center shrink-0">
+                        <Plane className="h-4.5 w-4.5 text-[#479BCB]" strokeWidth={1.75} />
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-medium text-base tracking-tight text-foreground truncate">{trip.name}</h3>

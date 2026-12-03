@@ -264,32 +264,32 @@ export function CategoryBreakdownChart({ expenses }: ChartsProps) {
         </ResponsiveContainer>
         <div className="space-y-2">
           {data.map((item, i) => (
-            <div
-              key={item.name}
-              className={cn(
-                "flex items-center justify-between gap-3 rounded-xl px-3 py-1.5 transition-colors",
-                activeIndex === i ? "bg-white/5" : ""
-              )}
-              onMouseEnter={() => setActiveIndex(i)}
-              onMouseLeave={() => setActiveIndex(null)}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                <span className="text-xs text-muted-foreground truncate">{item.name}</span>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="w-16 h-1 rounded-full bg-muted/40 overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${total > 0 ? (item.value / total) * 100 : 0}%`, backgroundColor: item.color }}
-                  />
+              <div
+                key={item.name}
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-[12px] px-3 py-2 transition-colors",
+                  activeIndex === i ? "bg-selected/70" : ""
+                )}
+                onMouseEnter={() => setActiveIndex(i)}
+                onMouseLeave={() => setActiveIndex(null)}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                  <span className="text-xs font-medium text-foreground truncate">{item.name}</span>
                 </div>
-                <span className="text-xs font-semibold tabular-nums w-20 text-right">{formatCompactCurrency(item.value)}</span>
-                <span className="text-[10px] text-muted-foreground w-7 text-right">
-                  {total > 0 ? Math.round((item.value / total) * 100) : 0}%
-                </span>
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="w-16 h-1.5 rounded-full bg-surface-2 overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${total > 0 ? (item.value / total) * 100 : 0}%`, backgroundColor: item.color }}
+                    />
+                  </div>
+                  <span className="text-xs font-semibold tabular-nums w-20 text-right">{formatCompactCurrency(item.value)}</span>
+                  <span className="text-[11px] text-muted-foreground tabular-nums w-8 text-right">
+                    {total > 0 ? Math.round((item.value / total) * 100) : 0}%
+                  </span>
+                </div>
               </div>
-            </div>
           ))}
         </div>
       </div>
@@ -398,9 +398,9 @@ export function MonthlyBarChart({ expenses }: ChartsProps) {
             <YAxis tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatCompactCurrency(v)} />
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--primary) / 0.05)', cursor: 'pointer' }} />
             <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-            <Bar dataKey="pending" name="Pending" fill="hsl(38 95% 58%)" radius={[3, 3, 0, 0]} style={{ cursor: 'pointer' }} />
-            <Bar dataKey="approved" name="Approved" fill="hsl(152 68% 50%)" radius={[3, 3, 0, 0]} style={{ cursor: 'pointer' }} />
-            <Bar dataKey="reimbursed" name="Reimbursed" fill="hsl(262 85% 65%)" radius={[3, 3, 0, 0]} style={{ cursor: 'pointer' }} />
+            <Bar dataKey="pending" name="Pending" fill="#E3A440" radius={[4, 4, 0, 0]} style={{ cursor: 'pointer' }} />
+            <Bar dataKey="approved" name="Approved" fill="#36A66B" radius={[4, 4, 0, 0]} style={{ cursor: 'pointer' }} />
+            <Bar dataKey="reimbursed" name="Reimbursed" fill="#5659E8" radius={[4, 4, 0, 0]} style={{ cursor: 'pointer' }} />
           </BarChart>
         </ResponsiveContainer>
       </DataTableToggle>

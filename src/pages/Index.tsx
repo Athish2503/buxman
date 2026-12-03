@@ -320,8 +320,8 @@ const Index = () => {
                 onClick={handleLogoTap}
                 title={sidebarCollapsed ? 'Buxman' : undefined}
               >
-                <div className="h-8 w-8 rounded-[9px] bg-surface-1 border border-border-strong flex items-center justify-center shrink-0 overflow-hidden">
-                  <img src="/logo.png" alt="Buxman" className="h-5 w-5 object-contain" />
+                <div className="h-9 w-9 rounded-[12px] bg-indigo-gradient flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                  <img src="/logo.png" alt="Buxman" className="h-5 w-5 object-contain brightness-0 invert" />
                 </div>
                 {!sidebarCollapsed && (
                   <div className="min-w-0">
@@ -387,19 +387,19 @@ const Index = () => {
                           onClick={() => navigate(item.id)}
                           title={sidebarCollapsed ? item.label : undefined}
                           className={cn(
-                            'relative w-full h-9 flex items-center rounded-[10px] text-sm font-medium transition-colors duration-[160ms] press-scale',
+                            'relative w-full h-10 flex items-center rounded-[12px] text-sm font-medium transition-[color,background-color,border-color] duration-[150ms] press-scale',
                             sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3',
                             active
-                              ? 'bg-primary/12 text-foreground border border-primary/20'
-                              : 'text-muted-foreground border border-transparent hover:bg-surface-2/70 hover:text-foreground'
+                              ? 'bg-selected text-primary font-semibold'
+                              : 'text-muted-foreground hover:bg-surface-2 hover:text-foreground'
                           )}
                         >
                           {active && !sidebarCollapsed && (
-                            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-primary transition-opacity duration-[180ms]" />
+                            <span className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-primary transition-opacity duration-[180ms]" />
                           )}
                           <Icon
                             className={cn('h-4 w-4 shrink-0 transition-colors duration-150', active ? 'text-primary' : 'text-muted-foreground')}
-                            strokeWidth={1.6}
+                            strokeWidth={active ? 2 : 1.7}
                           />
                           {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                         </button>
@@ -656,10 +656,10 @@ function MoreNavButton({
                         key={item.id}
                         onClick={() => { onNavigate(item.id); setOpen(false); }}
                         className={cn(
-                          'flex flex-col items-center gap-2 p-3 rounded-xl border transition-colors duration-150 press-scale',
+                          'flex flex-col items-center gap-2 p-3 rounded-[16px] border transition-colors duration-150 press-scale',
                           active
-                            ? 'bg-surface-2 border-primary/40 text-foreground'
-                            : 'bg-surface-2/50 border-transparent hover:bg-surface-2 text-muted-foreground'
+                            ? 'bg-selected border-primary/30 text-primary'
+                            : 'bg-surface-2/60 border-transparent hover:bg-surface-2 text-muted-foreground'
                         )}
                       >
                         <Icon className={cn('h-[18px] w-[18px]', active ? 'text-primary' : 'text-muted-foreground')} strokeWidth={1.6} />

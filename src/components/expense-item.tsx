@@ -34,11 +34,11 @@ export function ExpenseItem({
   // Configuration for swipe actions based on type
   const swipeConfig = {
     right: isReimb 
-      ? { label: 'Approve', icon: Check, color: 'rgb(16, 185, 129)', status: 'approved' } // Emerald-500
-      : { label: 'Update', icon: Edit, color: 'rgb(59, 130, 246)', action: () => onEdit(expense) }, // Blue-500
+      ? { label: 'Approve', icon: Check, color: 'rgb(54, 166, 107)', status: 'approved' }
+      : { label: 'Update', icon: Edit, color: 'rgb(95, 143, 219)', action: () => onEdit(expense) },
     left: isReimb
-      ? { label: 'Reimbursed', icon: Briefcase, color: 'rgb(139, 92, 246)', status: 'reimbursed' } // Violet-500
-      : { label: 'Delete', icon: Trash2, color: 'rgb(244, 63, 94)', action: () => onDelete(expense.id) } // Rose-500
+      ? { label: 'Reimbursed', icon: Briefcase, color: 'rgb(86, 89, 232)', status: 'reimbursed' }
+      : { label: 'Delete', icon: Trash2, color: 'rgb(220, 102, 102)', action: () => onDelete(expense.id) }
   };
 
   // Swipe right (positive x)
@@ -130,9 +130,9 @@ export function ExpenseItem({
         }}
         style={{ x }}
         className={cn(
-          "relative z-10 flex items-center gap-3.5 p-3.5 pl-11 transition-colors duration-150 cursor-pointer border rounded-xl",
+          "relative z-10 flex items-center gap-3.5 p-3.5 pl-11 transition-colors duration-150 cursor-pointer border rounded-[16px] shadow-xs",
           isSelected
-            ? "bg-primary/5 border-primary/40"
+            ? "bg-selected border-primary/40"
             : "bg-card border-border hover:bg-surface-2/60"
         )}
       >
@@ -157,8 +157,8 @@ export function ExpenseItem({
  
         {/* Category icon */}
         <div className={cn(
-          "h-10 w-10 rounded-lg flex items-center justify-center shrink-0 border border-border/50",
-          cfg.bgColor
+          "h-10 w-10 rounded-[12px] flex items-center justify-center shrink-0",
+          cfg.bgColor || 'bg-selected'
         )}>
           <Icon className={cn("h-4.5 w-4.5", cfg.color)} strokeWidth={1.6} />
         </div>

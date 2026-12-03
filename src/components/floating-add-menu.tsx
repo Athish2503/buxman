@@ -368,10 +368,10 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
           whileTap={{ scale: 0.95 }}
           transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            'relative z-[110] w-12 h-12 rounded-[14px] flex items-center justify-center transition-colors shadow-md border select-none',
+            'relative z-[110] w-12 h-12 rounded-[16px] flex items-center justify-center transition-colors shadow-glow border select-none',
             isOpen
               ? 'bg-destructive border-destructive text-destructive-foreground'
-              : 'bg-primary border-primary text-primary-foreground'
+              : 'bg-indigo-gradient border-primary/20 text-white'
           )}
           style={{ touchAction: 'none' }}
           aria-label={isOpen ? 'Close quick add' : 'Hold and swipe or tap to add'}

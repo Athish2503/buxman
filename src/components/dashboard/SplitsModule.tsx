@@ -590,7 +590,7 @@ export function SplitsModule() {
       particleCount: 120,
       spread: 80,
       origin: { y: 0.6 },
-      colors: [settings.accentColor || '#78A88A', '#B4D5BC', '#D9AD68', '#83AFCB']
+      colors: [settings.accentColor || '#5659E8', '#8585F5', '#39AFA1', '#E3A440']
     });
     haptics.success();
   };
@@ -706,32 +706,32 @@ export function SplitsModule() {
 
       {/* ── Summary Cards ────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between gap-1.5">
+        <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm flex flex-col justify-between gap-1.5">
           <span className="text-xs font-medium text-muted-foreground">You get back</span>
-          <h3 className="text-xl font-medium text-success tabular-nums truncate">
+          <h3 className="font-display text-2xl font-semibold text-success tabular-nums truncate">
             {formatCurrency(totalYouAreOwed)}
           </h3>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between gap-1.5">
+        <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm flex flex-col justify-between gap-1.5">
           <span className="text-xs font-medium text-muted-foreground">You owe</span>
-          <h3 className="text-xl font-medium text-destructive tabular-nums truncate">
+          <h3 className="font-display text-2xl font-semibold text-destructive tabular-nums truncate">
             {formatCurrency(totalYouOwe)}
           </h3>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between gap-1.5">
+        <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Net balance</span>
             <span className={cn(
-              "text-xs font-medium",
-              (totalYouAreOwed - totalYouOwe) >= 0 ? "text-success" : "text-destructive"
+              "text-[11px] font-medium px-2 py-0.5 rounded-full",
+              (totalYouAreOwed - totalYouOwe) >= 0 ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive"
             )}>
               {(totalYouAreOwed - totalYouOwe) >= 0 ? 'Clear' : 'Owed'}
             </span>
           </div>
           <h3 className={cn(
-            "text-xl font-medium tabular-nums truncate",
+            "font-display text-2xl font-semibold tabular-nums truncate",
             (totalYouAreOwed - totalYouOwe) >= 0 ? "text-success" : "text-destructive"
           )}>
             {(totalYouAreOwed - totalYouOwe) >= 0 ? '+' : ''}{formatCurrency(totalYouAreOwed - totalYouOwe)}

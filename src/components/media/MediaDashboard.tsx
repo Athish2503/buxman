@@ -305,22 +305,27 @@ export function MediaDashboard() {
       {/* ── Title Header ──────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">
-            Watchlist
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1">Track movie and series recommendations from your friends</p>
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-module-watchlist" />
+            <h1 className="text-page-heading text-foreground">
+              Watchlist
+            </h1>
+          </div>
+          <p className="text-sm text-muted-foreground mt-0.5">Track movie and series recommendations from your friends</p>
         </div>
         
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">
           {/* Curated Lists */}
           <Button
+            variant="outline"
+            size="sm"
             onClick={() => handleOpenManageLists(undefined, false)}
-            className="h-9 px-3 rounded-2xl text-xs font-bold gap-1.5 bg-purple-500/15 text-purple-300 border border-purple-500/20 hover:bg-purple-500/25 shadow-none shrink-0"
+            className="h-9 px-3 rounded-[12px] text-xs font-medium gap-1.5 bg-selected/60 text-primary border-primary/20 hover:bg-selected shrink-0"
           >
             <FolderHeart className="h-3.5 w-3.5" />
             <span>My Lists</span>
             {customLists.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-purple-500/30 text-purple-200 text-[10px] font-black">
+              <span className="px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-semibold tabular-nums">
                 {customLists.length}
               </span>
             )}
@@ -328,8 +333,10 @@ export function MediaDashboard() {
 
           {/* Create List */}
           <Button
+            variant="outline"
+            size="sm"
             onClick={() => handleOpenManageLists(undefined, true)}
-            className="h-9 px-3 rounded-2xl text-xs font-bold gap-1.5 bg-purple-500/10 text-purple-300 border border-purple-500/20 hover:bg-purple-500/20 shadow-none shrink-0"
+            className="h-9 px-3 rounded-[12px] text-xs font-medium gap-1.5 shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden xs:inline">New List</span>

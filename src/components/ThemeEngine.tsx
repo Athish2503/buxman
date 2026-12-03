@@ -9,7 +9,7 @@ export function ThemeEngine() {
       const settings = settingsService.get();
       
       // Apply Accent Color only if user explicitly customized it beyond legacy/default values
-      const legacyDefaults = new Set(['', '#3b82f6', '#6366f1', '#78a88a', '#426b50']);
+      const legacyDefaults = new Set(['', '#3b82f6', '#6366f1', '#78a88a', '#426b50', '#5659e8', '#6869ed']);
       const normalizedAccent = (settings.accentColor || '').trim().toLowerCase();
       if (normalizedAccent && !legacyDefaults.has(normalizedAccent)) {
         const { h, s, l } = hexToHsl(settings.accentColor);

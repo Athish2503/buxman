@@ -37,8 +37,12 @@ export default {
 					foreground: 'hsl(var(--primary-foreground))',
 					hover: 'hsl(var(--primary-hover))',
 					deep: 'hsl(var(--primary-deep))',
-					light: 'hsl(var(--primary-light))'
+					light: 'hsl(var(--primary-light))',
+					periwinkle: 'hsl(var(--periwinkle))',
+					soft: 'hsl(var(--soft-purple))',
 				},
+				selected: 'hsl(var(--selected-surface))',
+				'input-bg': 'hsl(var(--input-bg))',
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
 					foreground: 'hsl(var(--secondary-foreground))',
@@ -152,8 +156,9 @@ export default {
 				'bounce':   'var(--ease-bounce)',
 			},
 			fontFamily: {
-				sans:    ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-				display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
+				sans:    ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+				display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+				inter:   ['Inter', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
 				mono:    ['JetBrains Mono', 'ui-monospace', 'monospace'],
 			},
 			keyframes: {

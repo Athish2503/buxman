@@ -18,13 +18,13 @@ const ModuleCard = ({
 }) => (
   <button
     onClick={onClick}
-    className="w-full flex items-center gap-3.5 p-3.5 rounded-xl border border-border bg-card hover:bg-surface-2 transition-colors text-left group"
+    className="w-full flex items-center gap-3.5 p-4 rounded-[18px] border border-border bg-card shadow-xs hover:border-primary/25 hover:bg-selected/30 transition-[border-color,background-color] duration-[150ms] text-left group"
   >
     {iconId ? (
-      <UserAvatarIcon iconId={iconId} className="h-10 w-10 rounded-lg border border-border" iconClassName="h-5 w-5" />
+      <UserAvatarIcon iconId={iconId} className="h-10 w-10 rounded-[12px] border border-border bg-selected text-primary" iconClassName="h-5 w-5" />
     ) : (
-      <div className="h-10 w-10 rounded-lg bg-surface-2 border border-border flex items-center justify-center shrink-0">
-        {Icon ? <Icon className="h-4.5 w-4.5 text-muted-foreground group-hover:text-foreground transition-colors" strokeWidth={1.6} /> : null}
+      <div className="h-10 w-10 rounded-[12px] bg-selected/70 flex items-center justify-center shrink-0">
+        {Icon ? <Icon className="h-4.5 w-4.5 text-primary transition-colors" strokeWidth={1.75} /> : null}
       </div>
     )}
     <div className="flex-1 min-w-0">

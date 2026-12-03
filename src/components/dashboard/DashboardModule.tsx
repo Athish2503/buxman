@@ -3,15 +3,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Receipt, ChevronRight, ChevronLeft, Clock, AlertTriangle, Lightbulb,
   CheckCircle2, Dumbbell, Car, Bike, Clapperboard, Film, Tv, Star,
-  PieChart, Briefcase, BarChart3, ArrowRight, Play, Zap
+  PieChart, Briefcase, BarChart3, ArrowRight, Play, Zap,
+  Plus, Users, Plane, Sparkles
 } from 'lucide-react';
 import { Expense } from '@/types/expense';
-import { cn, calculateUserShare } from '@/lib/utils';
+import { cn, calculateUserShare, formatCurrency } from '@/lib/utils';
+import { getCategoryConfig } from '@/lib/categories';
+import { ExpenseDetailView } from '@/components/ExpenseDetailView';
 import { mileageService, fuelService } from '@/lib/modules-storage';
 import { CategoryRings } from '@/components/category-rings';
 import { SpendingTrendChart, VehicleEfficiencyChart, FuelCostChart } from '@/components/analytics-charts';
 import { BudgetTracker } from '@/components/budget-tracker';
-import { ExpenseList } from '@/components/expense-list';
 import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
 import { mediaService } from '@/lib/media-service';
@@ -77,7 +79,7 @@ function AnimatedNumber({ value, prefix = '', suffix = '', decimals = 0 }: {
   );
 }
 
-/* ── Balance Ledger Card ── */
+/* ── Balance Ledger Card (Wallet Hero) ── */
 function BalanceHeroCard({
   filteredExpenses,
   timeframe,
@@ -102,22 +104,37 @@ function BalanceHeroCard({
 
   const userProfile = settingsService.get().userProfile;
   const avatarIcon = userProfile?.avatarIcon || 'Zap';
+  const userName = userProfile?.name?.trim();
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const periodLabel = timeframe === 'month'
     ? new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : 'All time';
 
+  const totalBudget = useMemo(() => {
+    const budgets = settingsService.get().budgets || [];
+    return budgets.reduce((sum: number, b: any) => sum + (b.limit || 0), 0);
+  }, []);
+  const budgetPct = totalBudget > 0 ? Math.min(100, Math.round((total / totalBudget) * 100)) : 0;
+
   return (
-    <div className="rounded-[14px] border border-border bg-card p-5 flex flex-col justify-between gap-5">
-      <div>
-        {/* Top Row */}
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2.5 min-w-0">
+    <div
+      className="relative overflow-hidden rounded-[24px] p-5 sm:p-6 flex flex-col justify-between gap-5 text-white shadow-glow bg-indigo-gradient"
+    >
+      {/* Subtle geometric ring accent */}
+      <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full border border-white/15 bg-white/[0.04]" />
+      <div className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 rounded-full border border-white/10" />
+
+      <div className="relative z-10">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => onNavigate('settings')}
               title="Profile & settings"
-              className="shrink-0 rounded-lg hover:opacity-85 transition-opacity"
+              className="shrink-0 rounded-full ring-2 ring-white/25 hover:ring-white/50 transition-all"
             >
-              <UserAvatarIcon iconId={avatarIcon} className="h-8 w-8 rounded-lg border border-border" iconClassName="h-4 w-4" />
+              <UserAvatarIcon iconId={avatarIcon} className="h-9 w-9 rounded-full bg-white/15 text-white" iconClassName="h-4 w-4" />
             </button>
             <div
               className="min-w-0 select-none"
@@ -137,45 +154,30 @@ function BalanceHeroCard({
                 }
               }}
             >
-              <h2 className="text-sm font-medium text-foreground leading-none">Overview</h2>
-              <p className="text-xs text-muted-foreground mt-1 leading-none">{periodLabel}</p>
+              <h2 className="text-sm font-semibold text-white leading-none truncate">
+                {userName ? `${greeting}, ${userName}` : greeting}
+              </h2>
+              <p className="text-[11px] text-white/80 mt-1 leading-none">{periodLabel}</p>
             </div>
           </div>
 
-          <div className="flex items-center bg-surface-2 p-0.5 rounded-lg border border-border shrink-0">
-            {(['month', 'all'] as const).map(t => (
-              <button
-                key={t}
-                onClick={() => { haptics.selection(); setTimeframe(t); }}
-                className={cn(
-                  'px-2.5 py-1 rounded-md text-xs font-medium transition-colors duration-150',
-                  timeframe === t
-                    ? 'bg-card text-foreground border border-border'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {t === 'month' ? 'Month' : 'All'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Main Spend Figure */}
-        <div>
-          <div className="flex items-baseline justify-between mb-1.5">
-            <span className="text-xs font-medium text-muted-foreground">
-              {timeframe === 'month' ? 'Spent this month' : 'Total spent'}
-            </span>
-            <span className="text-xs font-mono text-muted-foreground tabular-nums">
-              {filteredExpenses.length} {filteredExpenses.length === 1 ? 'entry' : 'entries'}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="font-mono text-3xl font-medium text-foreground tracking-tight tabular-nums">
-              ₹<AnimatedNumber value={total} />
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center bg-black/20 p-0.5 rounded-full border border-white/15">
+              {(['month', 'all'] as const).map(t => (
+                <button
+                  key={t}
+                  onClick={() => { haptics.selection(); setTimeframe(t); }}
+                  className={cn(
+                    'px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors duration-150',
+                    timeframe === t
+                      ? 'bg-white text-[#383BB5]'
+                      : 'text-white/80 hover:text-white'
+                  )}
+                >
+                  {t === 'month' ? 'Month' : 'All'}
+                </button>
+              ))}
             </div>
-
             {onOpenWrapped && (
               <button
                 onClick={() => {
@@ -183,34 +185,72 @@ function BalanceHeroCard({
                   audio.shimmer?.();
                   onOpenWrapped();
                 }}
-                className="px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-3 border border-border text-xs font-medium text-foreground transition-colors shrink-0"
+                className="h-8 w-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/15 flex items-center justify-center text-white transition-colors shrink-0"
                 title="View monthly summary reel"
+                aria-label="View monthly summary reel"
               >
-                Monthly reel
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
               </button>
             )}
           </div>
+        </div>
 
-          {/* Continuous Distribution Bar */}
-          {total > 0 && (
+        {/* Main Spend Figure + Pill */}
+        <div>
+          <span className="text-xs font-medium text-white/80 block mb-1">
+            {timeframe === 'month' ? 'Total expenses this month' : 'Total expenses'}
+          </span>
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="font-display text-[38px] sm:text-[42px] font-semibold text-white tracking-tight leading-none tabular-nums">
+              ₹<AnimatedNumber value={total} />
+            </div>
+
+            <button
+              onClick={() => { haptics.selection(); onNavigate('expenses'); }}
+              className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-medium text-white transition-colors shrink-0 flex items-center gap-1.5"
+            >
+              <Receipt className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <span className="tabular-nums">{filteredExpenses.length} {filteredExpenses.length === 1 ? 'entry' : 'entries'}</span>
+            </button>
+          </div>
+
+          {/* Budget Progress or Distribution Bar */}
+          {totalBudget > 0 && timeframe === 'month' ? (
+            <div className="mt-4 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] text-white/80 tabular-nums">
+                <span>Budget progress</span>
+                <span>{budgetPct}% of ₹{totalBudget.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="h-1.5 w-full bg-white/20 rounded-full overflow-hidden">
+                <div
+                  style={{ width: `${budgetPct}%` }}
+                  className={cn(
+                    'h-full rounded-full transition-all duration-300',
+                    budgetPct >= 90 ? 'bg-[#E3A440]' : 'bg-white'
+                  )}
+                />
+              </div>
+            </div>
+          ) : total > 0 && (
             <div className="mt-4">
-              <div className="h-1.5 w-full bg-surface-2 rounded-full overflow-hidden flex gap-0.5">
+              <div className="h-1.5 w-full bg-white/20 rounded-full overflow-hidden flex gap-0.5">
                 {personalPct > 0 && (
                   <div
                     style={{ width: `${personalPct}%` }}
-                    className="h-full bg-primary rounded-full transition-all duration-300"
+                    className="h-full bg-white/95 rounded-full transition-all duration-300"
                   />
                 )}
                 {pendingPct > 0 && (
                   <div
                     style={{ width: `${pendingPct}%` }}
-                    className="h-full bg-warning rounded-full transition-all duration-300"
+                    className="h-full bg-[#E3A440] rounded-full transition-all duration-300"
                   />
                 )}
                 {recoveredPct > 0 && (
                   <div
                     style={{ width: `${recoveredPct}%` }}
-                    className="h-full bg-success rounded-full transition-all duration-300"
+                    className="h-full bg-[#36A66B] rounded-full transition-all duration-300"
                   />
                 )}
               </div>
@@ -219,12 +259,12 @@ function BalanceHeroCard({
         </div>
       </div>
 
-      {/* Breakdown Strip */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* 3 Action Pills */}
+      <div className="relative z-10 grid grid-cols-3 gap-2">
         {[
-          { label: 'Personal', value: personal, dot: 'bg-primary', tab: 'expenses' },
-          { label: 'Pending', value: pending, dot: 'bg-warning', tab: 'reimbursements' },
-          { label: 'Settled', value: recovered, dot: 'bg-success', tab: 'reimbursements' },
+          { label: 'Personal', value: personal, dot: 'bg-white', tab: 'expenses' },
+          { label: 'Pending', value: pending, dot: 'bg-[#E3A440]', tab: 'reimbursements' },
+          { label: 'Settled', value: recovered, dot: 'bg-[#36A66B]', tab: 'reimbursements' },
         ].map((stat) => (
           <button
             key={stat.label}
@@ -232,13 +272,13 @@ function BalanceHeroCard({
               haptics.selection();
               onNavigate(stat.tab);
             }}
-            className="rounded-lg p-2.5 border border-border bg-surface-2/50 hover:bg-surface-2 text-left transition-colors"
+            className="rounded-[16px] px-3 py-2.5 border border-white/15 bg-white/10 hover:bg-white/20 text-left transition-colors press-scale"
           >
             <div className="flex items-center gap-1.5 mb-1">
               <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', stat.dot)} />
-              <span className="text-xs text-muted-foreground">{stat.label}</span>
+              <span className="text-[11px] font-medium text-white/85">{stat.label}</span>
             </div>
-            <p className="font-mono text-sm font-medium text-foreground tabular-nums leading-none">
+            <p className="font-display text-sm font-semibold text-white tabular-nums leading-none">
               ₹<AnimatedNumber value={stat.value} />
             </p>
           </button>
@@ -275,10 +315,10 @@ function SmartInsightsCard({
   const Icon = typeConfig.icon;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5 flex flex-col justify-between min-h-[200px]">
+    <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm flex flex-col justify-between min-h-[200px]">
       <div className="flex items-start gap-3">
-        <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', typeConfig.bg)}>
-          <Icon className={cn('h-4 w-4', typeConfig.text)} strokeWidth={1.6} />
+        <div className={cn('w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0', typeConfig.bg)}>
+          <Icon className={cn('h-4 w-4', typeConfig.text)} strokeWidth={1.75} />
         </div>
         <div className="space-y-1 min-w-0">
           <h4 className="text-xs font-medium text-muted-foreground">{current.title}</h4>
@@ -323,34 +363,64 @@ function SmartInsightsCard({
   );
 }
 
-/* ── Quick Actions ── */
+/* ── Quick Access Strip (Circular Avatar-style Tiles) ── */
 function QuickActions({ onNavigate }: { onNavigate: (t: any) => void }) {
   const actions = [
-    { label: 'Expenses', icon: Receipt, tab: 'expenses' },
-    { label: 'Claims', icon: Briefcase, tab: 'reimbursements' },
-    { label: 'Live gym', icon: Dumbbell, tab: 'gym' },
-    { label: 'Charts', icon: BarChart3, tab: 'analytics' },
+    { label: 'Expenses', icon: Receipt, tab: 'expenses', tone: 'bg-primary/15 text-primary border-primary/25' },
+    { label: 'Claims', icon: Briefcase, tab: 'reimbursements', tone: 'bg-warning/15 text-warning border-warning/25' },
+    { label: 'Live gym', icon: Dumbbell, tab: 'gym', tone: 'bg-success/15 text-success border-success/25' },
+    { label: 'Splits', icon: Users, tab: 'splits', tone: 'bg-surface-2 text-foreground border-border' },
+    { label: 'Charts', icon: BarChart3, tab: 'analytics', tone: 'bg-info/15 text-info border-info/25' },
+    { label: 'Garage', icon: Car, tab: 'vehicle', tone: 'bg-surface-2 text-muted-foreground border-border' },
+    { label: 'Trips', icon: Plane, tab: 'trips', tone: 'bg-lavender/15 text-lavender border-lavender/25' },
   ];
 
   return (
-    <div className="grid grid-cols-4 gap-2.5">
-      {actions.map((a) => (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between px-0.5">
+        <h3 className="text-sm font-medium text-foreground">Quick Access</h3>
+      </div>
+      <div className="flex items-start gap-4 overflow-x-auto no-scrollbar pb-1">
         <button
-          key={a.label}
           onClick={() => {
-            haptics.selection();
-            if (a.tab === 'gym') {
-              sessionStorage.setItem('pixel_gym_auto_open_live', 'true');
-              window.dispatchEvent(new CustomEvent('start-live-workout'));
-            }
-            onNavigate(a.tab);
+            haptics.medium();
+            window.dispatchEvent(new CustomEvent('app-deep-link', { detail: { url: 'add-expense' } }));
           }}
-          className="flex flex-col sm:flex-row items-center justify-center gap-2 p-3 rounded-xl border border-border bg-card hover:bg-surface-2 transition-colors press-scale"
+          className="flex flex-col items-center gap-1.5 shrink-0 group press-scale"
         >
-          <a.icon className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.6} />
-          <span className="text-xs font-medium text-foreground">{a.label}</span>
+          <div className="h-12 w-12 rounded-full border border-dashed border-primary/60 bg-primary/10 group-hover:bg-primary/20 flex items-center justify-center text-primary transition-colors">
+            <Plus className="h-5 w-5" strokeWidth={1.8} />
+          </div>
+          <span className="text-[11px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+            Add New
+          </span>
         </button>
-      ))}
+
+        {actions.map((a) => (
+          <button
+            key={a.label}
+            onClick={() => {
+              haptics.selection();
+              if (a.tab === 'gym') {
+                sessionStorage.setItem('pixel_gym_auto_open_live', 'true');
+                window.dispatchEvent(new CustomEvent('start-live-workout'));
+              }
+              onNavigate(a.tab);
+            }}
+            className="flex flex-col items-center gap-1.5 shrink-0 group press-scale"
+          >
+            <div className={cn(
+              'h-12 w-12 rounded-full border flex items-center justify-center transition-transform group-hover:scale-105',
+              a.tone
+            )}>
+              <a.icon className="h-5 w-5" strokeWidth={1.6} />
+            </div>
+            <span className="text-[11px] font-medium text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
+              {a.label}
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -373,9 +443,9 @@ function KpiWidget({
   decimals?: number;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-1.5">
+    <div className="rounded-[20px] border border-border bg-card p-4 sm:p-5 shadow-sm flex flex-col gap-1.5">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <div className="text-xl font-medium tracking-tight text-foreground tabular-nums">
+      <div className="font-display text-xl font-semibold tracking-tight text-foreground tabular-nums">
         {prefix}<AnimatedNumber value={value} decimals={decimals} />
         {suffix && <span className="text-xs font-normal text-muted-foreground ml-1">{suffix}</span>}
       </div>
@@ -667,6 +737,7 @@ export function DashboardModule({
   }, [filteredExpenses, pendingAmount, settings.budgets, onNavigate]);
 
   const [analyticsMode, setAnalyticsMode] = useState<'trends' | 'categories' | 'budgets'>('trends');
+  const [selectedRecentExpense, setSelectedRecentExpense] = useState<Expense | null>(null);
 
   const mediaStats = useMemo(() => {
     const all = mediaService.getMedia();
@@ -726,8 +797,8 @@ export function DashboardModule({
       {/* Quick Actions */}
       <QuickActions onNavigate={onNavigate} />
 
-      {/* Sub-view Switcher */}
-      <div className="flex bg-surface-2 p-1 rounded-xl border border-border gap-1 overflow-x-auto no-scrollbar">
+          {/* Sub-view Switcher */}
+      <div className="flex bg-surface-2 p-1 rounded-[14px] border border-border gap-1 overflow-x-auto no-scrollbar">
         {([
           { id: 'overview', label: 'Overview', icon: PieChart },
           { id: 'gym', label: 'Gym', icon: Dumbbell },
@@ -741,13 +812,13 @@ export function DashboardModule({
               key={item.id}
               onClick={() => { haptics.selection(); setTab(item.id); }}
               className={cn(
-                'flex-1 h-8 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap px-3',
+                'flex-1 h-9 rounded-[10px] text-xs font-medium transition-colors duration-[180ms] flex items-center justify-center gap-1.5 whitespace-nowrap px-3',
                 active
-                  ? 'bg-card text-foreground border border-border'
+                  ? 'bg-card text-primary font-semibold shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>{item.label}</span>
             </button>
           );
@@ -757,19 +828,81 @@ export function DashboardModule({
       {/* ── Overview Tab ── */}
       {tab === 'overview' && (
         <div className="space-y-4">
+          {/* Recent Activity */}
+          {expenses.length > 0 && (
+            <div className="rounded-[20px] border border-border bg-card p-4 sm:p-5 shadow-sm">
+              <SectionHeader title="Recent activity" action="View all" onAction={() => onNavigate('expenses')} />
+              <div className="divide-y divide-border/60">
+                {expenses.slice(0, 5).map((exp) => {
+                  const cat = getCategoryConfig(exp.category);
+                  const CatIcon = cat.icon;
+                  const share = calculateUserShare(exp);
+                  const isReimbursed = exp.isReimbursement && exp.status === 'reimbursed';
+                  const isPending = exp.isReimbursement && exp.status === 'pending';
+                  const statusLabel = isReimbursed
+                    ? 'Settled'
+                    : isPending
+                      ? 'Pending'
+                      : cat.label;
+
+                  return (
+                    <button
+                      key={exp.id}
+                      onClick={() => {
+                        haptics.selection();
+                        setSelectedRecentExpense(exp);
+                      }}
+                      className="w-full flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1 hover:bg-surface-2/50 -mx-2 px-2 rounded-xl transition-colors text-left"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={cn('h-10 w-10 rounded-[14px] flex items-center justify-center shrink-0', cat.bgColor || 'bg-selected')}>
+                          <CatIcon className={cn('h-4 w-4', cat.color || 'text-primary')} strokeWidth={1.75} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{exp.vendor}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {statusLabel} · {new Date(exp.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          'font-display text-sm font-semibold tabular-nums shrink-0',
+                          isReimbursed
+                            ? 'text-success'
+                            : isPending
+                              ? 'text-warning'
+                              : 'text-foreground'
+                        )}
+                      >
+                        {isReimbursed ? '+' : '-'}{formatCurrency(share)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* 4-column compact KPI row on desktop, 2x2 on mobile */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <KpiWidget label="Personal" value={personalAmount} />
-            <KpiWidget label="Claims" value={reimbursableAmt} />
-            <KpiWidget label="Pending" value={pendingAmount} />
-            <KpiWidget label="Settled" value={reimbursedAmount} />
+            <KpiWidget
+              label="Daily average"
+              value={filteredExpenses.length > 0 ? Math.round(filteredExpenses.reduce((s, e) => s + calculateUserShare(e), 0) / Math.max(1, timeframe === 'month' ? new Date().getDate() : 30)) : 0}
+            />
+            <KpiWidget
+              label="Largest expense"
+              value={filteredExpenses.length > 0 ? Math.max(...filteredExpenses.map(e => calculateUserShare(e))) : 0}
+            />
+            <KpiWidget label="Pending claims" value={pendingAmount} />
+            <KpiWidget label="Settled claims" value={reimbursedAmount} />
           </div>
 
           {/* Main Analytics Chart */}
-          <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4">
+          <div className="rounded-[20px] border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="text-sm font-medium text-foreground">Spending</h3>
-              <div className="flex bg-surface-2 p-0.5 rounded-lg border border-border">
+              <h3 className="text-sm font-semibold text-foreground">Spending</h3>
+              <div className="flex bg-surface-2 p-0.5 rounded-[10px] border border-border">
                 {(['trends', 'categories', 'budgets'] as const).map((mode) => {
                   if (mode === 'budgets' && (settings.budgets || []).length === 0) return null;
                   return (
@@ -777,9 +910,9 @@ export function DashboardModule({
                       key={mode}
                       onClick={() => { haptics.selection(); setAnalyticsMode(mode); }}
                       className={cn(
-                        'px-2.5 py-1 rounded-md text-xs font-medium transition-colors',
+                        'px-2.5 py-1 rounded-[8px] text-xs font-medium transition-colors',
                         analyticsMode === mode
-                          ? 'bg-card text-foreground border border-border'
+                          ? 'bg-card text-primary font-semibold shadow-xs'
                           : 'text-muted-foreground hover:text-foreground'
                       )}
                     >
@@ -802,22 +935,6 @@ export function DashboardModule({
               )}
             </div>
           </div>
-
-          {/* Recent Expenses */}
-          {expenses.length > 0 && (
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
-              <SectionHeader title="Recent activity" action="See all" onAction={() => onNavigate('expenses')} />
-              <ExpenseList
-                expenses={expenses.slice(0, 5)}
-                showTypeTabs={false}
-                onUpdateExpense={onUpdateExpense}
-                onDeleteExpense={onDeleteExpense}
-                onDeleteAll={onDeleteAll}
-                onBatchDelete={onBatchDelete}
-                onBatchStatus={onBatchStatus}
-              />
-            </div>
-          )}
 
           {/* Empty state */}
           {expenses.length === 0 && (
@@ -1060,6 +1177,20 @@ export function DashboardModule({
       <MonthlyWrappedModal
         isOpen={isWrappedOpen}
         onClose={() => setIsWrappedOpen(false)}
+      />
+
+      <ExpenseDetailView
+        expense={selectedRecentExpense}
+        onClose={() => setSelectedRecentExpense(null)}
+        onEdit={(exp) => {
+          setSelectedRecentExpense(null);
+          onUpdateExpense(exp);
+        }}
+        onDelete={(id) => {
+          setSelectedRecentExpense(null);
+          onDeleteExpense(id);
+        }}
+        onUpdateExpense={onUpdateExpense}
       />
     </div>
   );

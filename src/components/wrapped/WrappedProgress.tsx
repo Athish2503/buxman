@@ -20,10 +20,10 @@ export const WrappedProgress: React.FC<WrappedProgressProps> = ({
         return (
           <div
             key={idx}
-            className="flex-1 h-1 bg-[#232325] rounded-full overflow-hidden"
+            className="flex-1 h-1 bg-white/25 rounded-full overflow-hidden"
           >
             <div
-              className="h-full bg-[#ededed] rounded-full transition-all duration-75 ease-linear"
+              className="h-full bg-white rounded-full transition-all duration-75 ease-linear"
               style={{
                 width: isPast ? '100%' : isCurrent ? `${progress}%` : '0%',
               }}

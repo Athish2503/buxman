@@ -36,12 +36,12 @@ export function ReimbursementsModule({
         <p className="text-sm text-muted-foreground mt-0.5">Work expenses, pending claims, and sent reports</p>
       </div>
 
-      <div className="flex bg-surface-2 p-1 rounded-lg border border-border w-full sm:w-fit">
+      <div className="flex bg-surface-2 p-1 rounded-[12px] border border-border w-full sm:w-fit">
         <button
           onClick={() => setSubTab('all')}
           className={cn(
-            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
-            subTab === 'all' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms]',
+            subTab === 'all' ? 'bg-card text-primary font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
           )}
         >
           Log
@@ -49,8 +49,8 @@ export function ReimbursementsModule({
         <button
           onClick={() => setSubTab('wallet')}
           className={cn(
-            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
-            subTab === 'wallet' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms]',
+            subTab === 'wallet' ? 'bg-card text-primary font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
           )}
         >
           Receipt wallet
@@ -58,8 +58,8 @@ export function ReimbursementsModule({
         <button
           onClick={() => setSubTab('sent')}
           className={cn(
-            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
-            subTab === 'sent' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms]',
+            subTab === 'sent' ? 'bg-card text-primary font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
           )}
         >
           Sent reports
@@ -81,7 +81,7 @@ export function ReimbursementsModule({
       )}
 
       {subTab === 'wallet' && (
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-[20px] border border-border bg-card p-4 sm:p-5 shadow-sm">
           <ReceiptWallet expenses={expenses} onAddExpense={onAddExpense} />
         </div>
       )}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { Receipt } from 'lucide-react';
 import { MonthlyWrappedData } from '@/lib/wrapped-service';
 import { WrappedCopyInsights } from '../wrapped-copy';
 import { formatEditorialCurrency, useCountUp } from '../wrapped-utils';
@@ -21,15 +22,15 @@ export const WrappedSlideCover: React.FC<WrappedSlideCoverProps> = ({
   const formattedSpent = formatEditorialCurrency(animatedSpent, data.currency);
 
   return (
-    <div className="flex flex-col items-center justify-center text-center h-full px-2 space-y-6">
-      {/* Avatar Frame */}
+    <div className="flex flex-col items-center justify-center text-center h-full px-2 space-y-6 text-white">
+      {/* Avatar */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
         transition={{ duration: 0.25, ease: MOTION_EASE }}
       >
-        <div className="w-16 h-16 rounded-2xl bg-[#19191b] border border-white/10 flex items-center justify-center">
-          <UserAvatarIcon name={data.avatarIcon} className="w-8 h-8 text-[#3b82f6]" />
+        <div className="w-16 h-16 rounded-full bg-white/15 ring-2 ring-white/25 flex items-center justify-center">
+          <UserAvatarIcon name={data.avatarIcon} className="w-8 h-8 text-white" />
         </div>
       </motion.div>
 
@@ -40,30 +41,33 @@ export const WrappedSlideCover: React.FC<WrappedSlideCoverProps> = ({
         transition={{ duration: 0.25, delay: 0.06, ease: MOTION_EASE }}
         className="space-y-1.5"
       >
-        <p className="text-xs font-medium text-[#a1a1a6]">
+        <p className="text-xs font-medium text-white/80">
           {data.monthName} · {data.userName}
         </p>
-        <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-[#ededed] leading-tight">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
           {insights.greetingSub}
         </h1>
       </motion.div>
 
-      {/* Hero Display Metric */}
+      {/* Frosted Hero Metric Card */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
         transition={{ duration: 0.25, delay: 0.12, ease: MOTION_EASE }}
-        className="p-6 rounded-xl bg-[#19191b] border border-white/10 w-full max-w-xs space-y-1.5"
+        className="p-6 rounded-[24px] bg-white/12 border border-white/20 backdrop-blur-sm w-full max-w-xs space-y-3"
       >
-        <p className="text-xs font-medium text-[#a1a1a6]">
-          Total flow
+        <p className="text-xs font-medium text-white/80">
+          Total flow this month
         </p>
-        <div className="text-4xl sm:text-5xl font-medium tracking-tight text-[#ededed] tabular-nums py-1">
+        <div className="font-display text-[40px] sm:text-[44px] font-semibold tracking-tight text-white leading-none tabular-nums py-1">
           {formattedSpent}
         </div>
-        <p className="text-xs text-[#85858b] font-mono tabular-nums">
-          {data.transactionCount} entries logged
-        </p>
+        <div className="flex justify-center pt-1">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-xs font-medium text-white tabular-nums">
+            <Receipt className="w-3.5 h-3.5" strokeWidth={1.75} />
+            {data.transactionCount} {data.transactionCount === 1 ? 'entry' : 'entries'} logged
+          </span>
+        </div>
       </motion.div>
     </div>
   );

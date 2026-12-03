@@ -9,7 +9,7 @@ import {
   Receipt, Check, Camera,
   CalendarDays, IndianRupee, ArrowRight,
   Sparkles,
-  RefreshCw,
+  RefreshCw, Clock, CheckCircle2, XCircle,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -54,13 +54,13 @@ type FormData = z.infer<typeof expenseSchema>;
 const STATUS_OPTIONS: {
   value: ExpenseStatus;
   label: string;
-  emoji: string;
+  icon: any;
   active: string;
 }[] = [
-  { value: 'pending',    label: 'Pending',    emoji: '⏳', active: 'bg-amber-500/20 border-amber-500/50 text-amber-400' },
-  { value: 'approved',   label: 'Approved',   emoji: '✅', active: 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' },
-  { value: 'reimbursed', label: 'Reimbursed', emoji: '💸', active: 'bg-violet-500/20 border-violet-500/50 text-violet-400' },
-  { value: 'rejected',   label: 'Rejected',   emoji: '❌', active: 'bg-rose-500/20 border-rose-500/50 text-rose-400' },
+  { value: 'pending',    label: 'Pending',    icon: Clock,        active: 'bg-warning/15 border-warning/40 text-warning' },
+  { value: 'approved',   label: 'Approved',   icon: CheckCircle2, active: 'bg-success/15 border-success/40 text-success' },
+  { value: 'reimbursed', label: 'Reimbursed', icon: RefreshCw,    active: 'bg-selected border-primary/40 text-primary' },
+  { value: 'rejected',   label: 'Rejected',   icon: XCircle,      active: 'bg-destructive/15 border-destructive/40 text-destructive' },
 ];
 
 /* ─── props ───────────────────────────────────────────────────────── */
@@ -328,29 +328,14 @@ function FormBody({
     >
 
       {/* ── Hero: amount + merchant + date ── */}
-      <div
-        className="relative rounded-2xl mb-5 p-4"
-        style={{
-          background: selCat
-            ? `linear-gradient(135deg, ${selCat.gradientFrom}20, ${selCat.gradientTo}0d)`
-            : 'linear-gradient(135deg, hsl(262 85% 65%/0.12), hsl(186 95% 52%/0.06))',
-        }}
-      >
-        {/* glow blob — wrapped in hidden overflow to prevent page bleed */}
-        <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-          <div
-            className="absolute -top-8 -right-8 h-32 w-32 rounded-full blur-3xl opacity-30"
-            style={{ background: selCat?.gradientFrom ?? 'hsl(262 85% 65%)' }}
-          />
-        </div>
-
-        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">
-          {isEdit ? 'Edit Expense' : 'New Expense'}
+      <div className="relative rounded-[20px] border border-border bg-card p-5 mb-5 shadow-sm">
+        <p className="text-xs font-medium text-muted-foreground mb-2">
+          {isEdit ? 'Edit expense' : 'Amount'}
         </p>
 
         {/* Big rupee input */}
-        <div className="flex items-center gap-1 mb-4">
-          <IndianRupee className="h-7 w-7 text-muted-foreground/60 shrink-0" strokeWidth={1.5} />
+        <div className="flex items-center gap-1.5 mb-5 pb-4 border-b border-border">
+          <IndianRupee className="h-7 w-7 text-primary shrink-0" strokeWidth={2} />
           <input
             type="number"
             step="0.01"
@@ -362,18 +347,18 @@ function FormBody({
             }}
             placeholder="0.00"
             className={cn(
-              'w-full bg-transparent border-none outline-none text-[44px] font-bold tracking-tight',
-              'placeholder:text-muted-foreground/25 number-lg',
-              amount && amount > 0 ? 'text-foreground' : 'text-muted-foreground/40'
+              'w-full bg-transparent border-none outline-none font-display text-[40px] font-semibold tracking-tight leading-none tabular-nums',
+              'placeholder:text-subtle-foreground/50',
+              amount && amount > 0 ? 'text-foreground' : 'text-subtle-foreground'
             )}
           />
         </div>
-        {errors.amount && <p className="text-xs text-destructive -mt-2 mb-2">{errors.amount.message}</p>}
+        {errors.amount && <p className="text-xs text-destructive -mt-3 mb-3">{errors.amount.message}</p>}
 
         <div className="grid grid-cols-2 gap-3">
           <div className="relative">
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Merchant</p>
+            <div className="flex items-center justify-between mb-1.5">
+              <p className="text-xs font-medium text-muted-foreground">Merchant</p>
               <VoiceInput onParse={handleVoiceParse} autoStart={shouldAutoStartVoice} />
             </div>
             <Input
@@ -382,35 +367,35 @@ function FormBody({
               onFocus={() => setShowVendors(true)}
               onBlur={() => setTimeout(() => setShowVendors(false), 200)}
               placeholder="e.g. Swiggy"
-              className="h-10 bg-background/50 border-white/10 text-sm placeholder:text-muted-foreground/40 focus:border-white/25"
+              className="h-10 text-sm"
               autoComplete="off"
             />
             {showVendors && filteredVendors.length > 0 && (
-              <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-[100] bg-card border border-border/50 rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+              <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-[100] bg-card border border-border rounded-[14px] shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                 {filteredVendors.map(v => (
                   <button
                     key={v}
                     type="button"
                     onClick={() => { setValue('vendor', v, { shouldValidate: true }); setShowVendors(false); }}
-                    className="w-full px-4 py-2.5 text-left text-sm hover:bg-muted/50 transition-colors border-b border-border/10 last:border-0 flex items-center gap-2"
+                    className="w-full px-4 py-2.5 text-left text-sm hover:bg-selected/60 transition-colors border-b border-border/50 last:border-0 flex items-center gap-2"
                   >
-                    <div className="h-1.5 w-1.5 rounded-full bg-primary/40" />
+                    <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                     {v}
                   </button>
                 ))}
               </div>
             )}
-            {errors.vendor && <p className="text-[10px] text-destructive mt-0.5">{errors.vendor.message}</p>}
+            {errors.vendor && <p className="text-[11px] text-destructive mt-1">{errors.vendor.message}</p>}
           </div>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Date</p>
+            <p className="text-xs font-medium text-muted-foreground mb-1.5">Date</p>
             <div className="relative">
               <Input
                 type="date"
                 {...register('date')}
-                className="h-10 bg-background/50 border-white/10 text-sm focus:border-white/25"
+                className="h-10 text-sm"
               />
-              <CalendarDays className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+              <CalendarDays className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
             </div>
           </div>
         </div>
@@ -418,8 +403,8 @@ function FormBody({
 
       {/* ── Category grid ── */}
       <div className="mb-5">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2.5">Category</p>
-        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+        <p className="text-xs font-medium text-muted-foreground mb-2.5">Category</p>
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
           {displayCategories.map((cfg) => {
             const Icon = iconMap[cfg.iconName] || MoreHorizontal;
             const key = cfg.id;
@@ -434,64 +419,70 @@ function FormBody({
                   setManualCategorySet(true);
                 }}
                 className={cn(
-                  'flex flex-col items-center gap-1 p-2 rounded-xl border transition-all duration-200 active:scale-95 overflow-hidden',
-                  active ? 'scale-105 border-transparent' : 'border-border/40 bg-muted/30 hover:bg-muted/50'
+                  'flex flex-col items-center gap-1.5 p-3 rounded-[16px] border transition-[background-color,border-color,transform] duration-[160ms] ease-smooth active:scale-[0.97] overflow-hidden',
+                  active
+                    ? 'bg-selected border-primary/40 shadow-xs'
+                    : 'border-border bg-card hover:bg-surface-2'
                 )}
-                style={active ? {
-                  background:  `linear-gradient(135deg, ${cfg.gradientFrom}22, ${cfg.gradientTo}11)`,
-                  borderColor: `${cfg.gradientFrom}55`,
-                  boxShadow:   `0 0 16px ${cfg.gradientFrom}40`,
-                } : {}}
               >
-                <div className={cn('h-8 w-8 rounded-lg flex items-center justify-center mb-1', active ? cfg.bgColor : 'bg-muted/50')}>
-                  <Icon className={cn('h-4 w-4', active ? cfg.color : 'text-muted-foreground')} />
+                <div className={cn(
+                  'h-9 w-9 rounded-[12px] flex items-center justify-center transition-colors duration-[160ms]',
+                  active ? 'bg-primary text-white' : (cfg.bgColor || 'bg-surface-2')
+                )}>
+                  <Icon className={cn('h-4 w-4', active ? 'text-white' : (cfg.color || 'text-muted-foreground'))} strokeWidth={1.75} />
                 </div>
-                <span className={cn('text-[8.5px] font-bold leading-tight text-center px-1 truncate w-full', active ? cfg.color : 'text-muted-foreground')}>
+                <span className={cn(
+                  'text-[11px] font-medium leading-tight text-center px-0.5 truncate w-full transition-colors duration-[160ms]',
+                  active ? 'text-primary font-semibold' : 'text-muted-foreground'
+                )}>
                   {cfg.label.split(' ')[0]}
                 </span>
               </button>
             );
           })}
         </div>
-        {errors.category && <p className="text-xs text-destructive mt-1">{errors.category.message}</p>}
+        {errors.category && <p className="text-xs text-destructive mt-1.5">{errors.category.message}</p>}
       </div>
 
       {/* ── Status ── */}
       {watch('isReimbursement') && (
         <div className="mb-5">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2.5">Status</p>
+          <p className="text-xs font-medium text-muted-foreground mb-2.5">Status</p>
           <div className="grid grid-cols-2 gap-2">
-            {STATUS_OPTIONS.map(s => (
-              <button
-                key={s.value}
-                type="button"
-                onClick={() => setValue('status', s.value, { shouldValidate: true })}
-                className={cn(
-                  'flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 active:scale-95',
-                  status === s.value
-                    ? s.active
-                    : 'border-border/40 bg-muted/30 text-muted-foreground hover:bg-muted/50'
-                )}
-              >
-                <span className="text-sm leading-none">{s.emoji}</span>
-                {s.label}
-                {status === s.value && <Check className="h-3 w-3 ml-auto" />}
-              </button>
-            ))}
+            {STATUS_OPTIONS.map(s => {
+              const StatusIcon = s.icon;
+              return (
+                <button
+                  key={s.value}
+                  type="button"
+                  onClick={() => setValue('status', s.value, { shouldValidate: true })}
+                  className={cn(
+                    'flex items-center gap-2 px-3.5 py-2.5 rounded-[12px] border text-xs font-medium transition-colors duration-[140ms] active:scale-[0.98]',
+                    status === s.value
+                      ? s.active
+                      : 'border-border bg-card text-muted-foreground hover:bg-surface-2'
+                  )}
+                >
+                  <StatusIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>{s.label}</span>
+                  {status === s.value && <Check className="h-3.5 w-3.5 ml-auto" />}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
       {/* ── Notes ── */}
       <div className="mb-5">
-        <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2 block">
-          Notes <span className="normal-case font-normal">(optional)</span>
+        <Label className="text-xs font-medium text-muted-foreground mb-2 block">
+          Notes <span className="text-subtle-foreground font-normal">(optional)</span>
         </Label>
         <Textarea
           value={watch('description') || ''}
           onChange={(e) => setValue('description', e.target.value)}
-          placeholder="Add context or purpose..."
-          className="bg-muted/30 border-border/40 focus:border-primary/40 min-h-[60px] resize-none text-sm placeholder:text-muted-foreground/40"
+          placeholder="Add context or purpose"
+          className="min-h-[68px] resize-none text-sm"
         />
       </div>
 
@@ -527,8 +518,8 @@ function FormBody({
 
       {/* ── Receipt ── */}
       <div className="mb-5">
-        <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2 block">
-          Receipt <span className="normal-case font-normal">(optional)</span>
+        <Label className="text-xs font-medium text-muted-foreground mb-2 block">
+          Receipt <span className="text-subtle-foreground font-normal">(optional)</span>
         </Label>
         {receiptPreview ? (
           <div className="relative border-2 border-dashed border-border/30 rounded-xl p-1.5 transition-all">
@@ -586,19 +577,19 @@ function FormBody({
       {/* ── Tags + Project ── */}
       <div className="grid grid-cols-2 gap-3 mb-6">
         <div>
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1">
-            <Tag className="h-2.5 w-2.5" /> Tags
+          <Label className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
+            <Tag className="h-3 w-3" /> Tags
           </Label>
           <div className="flex gap-1.5">
             <Input
               value={tagInput}
               onChange={e => setTagInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
-              placeholder="tag..."
-              className="h-9 bg-muted/30 border-border/40 text-xs flex-1 min-w-0"
+              placeholder="Add tag"
+              className="h-9 text-xs flex-1 min-w-0"
             />
             <button type="button" onClick={addTag}
-              className="h-9 w-9 rounded-lg border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 shrink-0">
+              className="h-9 w-9 rounded-[10px] border border-border bg-card flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-selected shrink-0 transition-colors">
               <Plus className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -606,23 +597,23 @@ function FormBody({
             <div className="flex flex-wrap gap-1 mt-1.5">
               {tags.map(t => (
                 <Badge key={t} variant="secondary"
-                  className="text-[10px] gap-0.5 px-1.5 py-0.5 cursor-pointer hover:bg-destructive/20 hover:text-destructive"
+                  className="text-[11px] gap-1 px-2 py-0.5 cursor-pointer hover:bg-destructive/15 hover:text-destructive"
                   onClick={() => setTags(p => p.filter(x => x !== t))}>
-                  {t} <X className="h-2 w-2" />
+                  {t} <X className="h-2.5 w-2.5" />
                 </Badge>
               ))}
             </div>
           )}
         </div>
         <div>
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1">
-            <Briefcase className="h-2.5 w-2.5" /> Project
+          <Label className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
+            <Briefcase className="h-3 w-3" /> Project
           </Label>
           <Input 
             value={watch('projectCode') || ''}
             onChange={(e) => setValue('projectCode', e.target.value)}
-            placeholder="PROJ-2024"
-            className="h-9 bg-muted/30 border-border/40 text-xs font-mono" 
+            placeholder="PROJ-2026"
+            className="h-9 text-xs font-mono" 
           />
         </div>
       </div>
@@ -731,14 +722,14 @@ export function ExpenseForm({
               {/* Header */}
               <div className="relative flex items-center justify-center px-5 py-3 shrink-0">
                 <div className="flex items-center gap-2">
-                  <div className="h-7 w-7 rounded-xl bg-gradient-primary flex items-center justify-center shadow-glow">
+                  <div className="h-7 w-7 rounded-[10px] bg-indigo-gradient flex items-center justify-center shadow-xs">
                     <Receipt className="h-3.5 w-3.5 text-white" />
                   </div>
-                  <h2 className="text-sm font-bold leading-none">{isEdit ? 'Edit Expense' : 'New Expense'}</h2>
+                  <h2 className="text-sm font-semibold leading-none">{isEdit ? 'Edit expense' : 'New expense'}</h2>
                 </div>
                 <button
                   onClick={() => setOpen(false)}
-                  className="absolute right-5 h-8 w-8 rounded-xl bg-muted/50 flex items-center justify-center text-muted-foreground hover:text-foreground"
+                  className="absolute right-5 h-8 w-8 rounded-[10px] bg-surface-2 flex items-center justify-center text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -758,26 +749,27 @@ export function ExpenseForm({
           ) : (
             /* ── Desktop: centred modal ── */
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-xl z-[9999] rounded-2xl border border-border/50 shadow-2xl overflow-hidden"
-              style={{ background: 'hsl(var(--background))', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-full max-w-xl z-[9999] rounded-[24px] border border-border bg-card shadow-lg overflow-hidden"
+              style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-border/30 shrink-0">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-xl bg-gradient-primary flex items-center justify-center shadow-glow">
-                    <Sparkles className="h-4 w-4 text-white" />
+                  <div className="h-8 w-8 rounded-[10px] bg-indigo-gradient flex items-center justify-center shadow-xs">
+                    <Receipt className="h-4 w-4 text-white" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold leading-none">{isEdit ? 'Edit Expense' : 'New Expense'}</h2>
+                    <h2 className="text-sm font-semibold leading-none">{isEdit ? 'Edit expense' : 'New expense'}</h2>
                     <p className="text-[11px] text-muted-foreground mt-0.5">{isEdit ? 'Update expense details' : 'Fill in the details below'}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setOpen(false)}
-                  className="h-8 w-8 rounded-xl bg-muted/50 flex items-center justify-center text-muted-foreground hover:text-foreground"
+                  className="h-8 w-8 rounded-[10px] bg-surface-2 flex items-center justify-center text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
                 </button>

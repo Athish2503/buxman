@@ -1,115 +1,132 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════════════════════════
-   BUXMAN DESIGN SYSTEM — MIDNIGHT ATELIER
-   Warm forest-charcoal & parchment-linen · Emerald brand · 4px grid
+   BUXMAN DESIGN SYSTEM — INDIGO FLOW
+   Vibrant indigo gradients · Soft neutral surfaces · 4px grid
    ═══════════════════════════════════════════════════════════════ */
 
 @layer base {
-  :root {
-    /* ── Dark Theme: Midnight Atelier ── */
-    --background:           140 9% 7%;       /* #101311 */
-    --foreground:           68 24% 93%;      /* #F0F1E9 */
-    --surface-1:            140 10% 12%;     /* #1B211D */
-    --surface-2:            143 10% 15%;     /* #232B26 */
-    --surface-3:            140 10% 18%;     /* #2A332D */
-    --surface-4:            142 9% 22%;      /* #333E37 */
+  /* ── Light Theme (Primary Visual Reference) ── */
+  :root,
+  .light {
+    --background:           240 20% 97%;     /* #F5F5F8 */
+    --foreground:           240 11% 16%;     /* #24242D */
+    --surface-1:            0 0% 100%;       /* #FFFFFF */
+    --surface-2:            240 17% 95%;     /* #F0F0F4 */
+    --surface-3:            240 16% 92%;     /* #E7E7EE */
+    --surface-4:            240 14% 88%;     /* #DCDCE5 */
 
-    --card:                 140 10% 12%;     /* #1B211D */
-    --card-foreground:      68 24% 93%;      /* #F0F1E9 */
-    --card-border:          120 27% 89% / 0.08;
+    --card:                 0 0% 100%;       /* #FFFFFF */
+    --card-foreground:      240 11% 16%;     /* #24242D */
+    --card-border:          240 16% 93%;     /* #EBEBF0 */
 
-    --popover:              143 10% 15%;     /* #232B26 */
-    --popover-foreground:   68 24% 93%;      /* #F0F1E9 */
+    --popover:              0 0% 100%;       /* #FFFFFF */
+    --popover-foreground:   240 11% 16%;     /* #24242D */
 
-    /* ── Brand: Brushed Emerald ── */
-    --primary:              143 22% 56%;     /* #78A88A */
-    --primary-foreground:   128 11% 14%;     /* #202821 */
-    --primary-hover:        141 24% 46%;     /* #598E6D */
-    --primary-deep:         141 24% 34%;     /* #426B50 */
-    --primary-light:        135 28% 77%;     /* #B4D5BC */
-    --primary-rgb:          120, 168, 138;
+    /* ── Brand: Indigo Flow ── */
+    --primary:              239 76% 62%;     /* #5659E8 */
+    --primary-foreground:   0 0% 100%;       /* #FFFFFF */
+    --primary-hover:        239 70% 55%;     /* #4447DF */
+    --primary-deep:         239 53% 46%;     /* #383BB5 */
+    --primary-light:        240 100% 97%;    /* #EEEEFF */
+    --periwinkle:           240 85% 74%;     /* #8585F5 */
+    --soft-purple:          242 84% 80%;     /* #A5A2F7 */
+    --primary-rgb:          86, 89, 232;
+
+    --selected-surface:     240 100% 97%;    /* #EEEEFF */
+    --input-bg:             240 25% 98%;     /* #F7F7FA */
 
     /* ── Secondary & Muted ── */
-    --secondary:            143 10% 15%;     /* #232B26 */
-    --secondary-foreground: 68 24% 93%;      /* #F0F1E9 */
-    --secondary-hover:      140 10% 18%;     /* #2A332D */
-    --secondary-light:      140 10% 12%;
+    --secondary:            240 17% 95%;     /* #F0F0F4 */
+    --secondary-foreground: 240 11% 16%;     /* #24242D */
+    --secondary-hover:      240 16% 92%;
+    --secondary-light:      240 20% 97%;
 
-    --accent:               140 10% 18%;     /* #2A332D */
-    --accent-foreground:    68 24% 93%;
-    --accent-light:         142 9% 22%;
+    --accent:               240 100% 97%;    /* #EEEEFF */
+    --accent-foreground:    239 53% 46%;     /* #383BB5 */
+    --accent-light:         240 100% 98%;
 
-    --muted:                143 10% 15%;     /* #232B26 */
-    --muted-foreground:     120 6% 66%;      /* #A4ADA4 */
-    --subtle-foreground:    131 5% 47%;      /* #737E75 */
+    --muted:                240 17% 95%;     /* #F0F0F4 */
+    --muted-foreground:     240 5% 49%;      /* #777783 */
+    --subtle-foreground:    240 7% 66%;      /* #A3A3AE */
 
-    /* ── Supporting & Semantic Accents ── */
-    --success:              143 22% 56%;     /* #78A88A */
-    --success-foreground:   128 11% 14%;     /* #202821 */
-    --success-light:        141 24% 18%;
+    /* ── Financial Status Colours ── */
+    --success:              148 51% 43%;     /* #36A66B */
+    --success-foreground:   0 0% 100%;
+    --success-light:        148 48% 94%;
 
-    --warning:              37 60% 63%;      /* #D9AD68 */
-    --warning-foreground:   128 11% 14%;     /* #202821 */
-    --warning-light:        37 35% 18%;
+    --warning:              37 74% 57%;      /* #E3A440 */
+    --warning-foreground:   240 11% 16%;
+    --warning-light:        37 80% 94%;
 
-    --destructive:          6 56% 66%;       /* #D98278 */
-    --destructive-foreground: 128 11% 14%;   /* #202821 */
-    --destructive-light:    6 35% 18%;
+    --destructive:          0 63% 63%;       /* #DC6666 */
+    --destructive-foreground: 0 0% 100%;
+    --destructive-light:    0 70% 95%;
 
-    --info:                 203 41% 65%;     /* #83AFCB */
-    --info-foreground:      128 11% 14%;
-    --info-light:           203 30% 18%;
+    --info:                 217 63% 62%;     /* #5F8FDB */
+    --info-foreground:      0 0% 100%;
+    --info-light:           217 70% 95%;
 
-    --lavender:             258 31% 70%;     /* #A99BCB */
-    --lavender-light:       258 24% 18%;
+    --lavender:             242 84% 80%;     /* #A5A2F7 */
+    --lavender-light:       240 100% 97%;
 
-    --mint:                 135 28% 77%;     /* #B4D5BC */
-    --mint-light:           135 20% 18%;
+    --mint:                 173 51% 45%;     /* #39AFA1 */
+    --mint-light:           173 45% 94%;
 
-    --warm-white:           42 26% 88%;      /* #E8E3D8 */
+    --warm-white:           240 20% 97%;
 
-    /* ── Module Identities (Dark) ── */
-    --module-finance:       143 22% 56%;     /* Emerald #78A88A */
-    --module-garage:        204 28% 60%;     /* Steel blue #7EA0B7 */
-    --module-trips:         203 41% 65%;     /* Muted sky #83AFCB */
-    --module-dining:        37 60% 63%;      /* Warm amber #D9AD68 */
-    --module-watchlist:     258 31% 70%;     /* Muted lavender #A99BCB */
-    --module-splits:        135 28% 77%;     /* Soft mint #B4D5BC */
-    --module-gym:           143 22% 56%;     /* Emerald #78A88A */
+    /* ── Category Colour Tokens ── */
+    --cat-food:             35 80% 57%;      /* #E9A13B */
+    --cat-transport:        239 75% 66%;     /* #6567E9 */
+    --cat-shopping:         134 43% 46%;     /* #43A85B */
+    --cat-entertainment:    306 60% 60%;     /* #D65BC9 */
+    --cat-bills:            268 63% 59%;     /* #9255D8 */
+    --cat-health:           173 51% 45%;     /* #39AFA1 */
+    --cat-travel:           202 56% 54%;     /* #479BCB */
+    --cat-vehicle:          218 31% 54%;     /* #657FAD */
+    --cat-personal:         6 55% 69%;       /* #DB8C83 */
 
-    /* ── Hairlines & Inputs ── */
-    --border:               120 27% 89% / 0.08;  /* rgba(220,235,220,0.08) */
-    --border-strong:        120 27% 89% / 0.14;  /* rgba(220,235,220,0.14) */
-    --input:                120 27% 89% / 0.12;
-    --ring:                 143 22% 56%;
+    /* ── Module Identities (Light) ── */
+    --module-finance:       239 76% 62%;     /* Primary Indigo #5659E8 */
+    --module-garage:        218 31% 54%;     /* Steel Blue #657FAD */
+    --module-trips:         202 56% 54%;     /* Travel Blue #479BCB */
+    --module-dining:        35 80% 57%;      /* Warm Amber #E9A13B */
+    --module-watchlist:     268 63% 59%;     /* Muted Lavender #9255D8 */
+    --module-splits:        173 51% 45%;     /* Mint #39AFA1 */
+    --module-gym:           239 76% 62%;     /* Indigo #5659E8 */
 
-    /* ── Solid Surface Tokens (No hue-to-hue gradients) ── */
-    --gradient-brand:      hsl(var(--primary));
-    --gradient-mint:       hsl(var(--mint));
-    --gradient-coral:      hsl(var(--destructive));
+    /* ── Borders & Inputs ── */
+    --border:               240 16% 93%;     /* #EBEBF0 */
+    --border-strong:        240 14% 86%;     /* #D7D7E0 */
+    --input:                240 16% 90%;
+    --ring:                 239 76% 62%;     /* #5659E8 */
+
+    /* ── Gradients ── */
+    --gradient-brand:      linear-gradient(115deg, #5558E6 0%, #6869ED 55%, #8585F5 100%);
+    --gradient-primary:    linear-gradient(115deg, #5558E6 0%, #6869ED 55%, #8585F5 100%);
+    --gradient-mint:       linear-gradient(135deg, #36A66B 0%, #39AFA1 100%);
+    --gradient-coral:      linear-gradient(135deg, #DC6666 0%, #E38076 100%);
     --gradient-aurora:     none;
     --gradient-card:       hsl(var(--card));
     --gradient-card-hover: hsl(var(--surface-2));
     --gradient-success:    hsl(var(--success));
     --gradient-warning:    hsl(var(--warning));
     --gradient-mesh:       none;
-    --gradient-primary:    hsl(var(--primary));
 
-    --glass-bg:     hsl(var(--surface-1));
-    --glass-border: hsl(var(--border));
+    --glass-bg:     hsl(0 0% 100%);
+    --glass-border: hsl(240 16% 93%);
 
-    /* ── Restrained Elevation ── */
-    --shadow-xs:   none;
-    --shadow-sm:   none;
-    --shadow-md:   0 4px 14px rgba(0, 0, 0, 0.32);
-    --shadow-lg:   0 12px 32px rgba(0, 0, 0, 0.42);
-    --shadow-xl:   0 20px 48px rgba(0, 0, 0, 0.50);
-    --shadow-glow:         none;
+    /* ── Soft Shadows (Light) ── */
+    --shadow-xs:   0 1px 2px rgba(36, 36, 45, 0.03);
+    --shadow-sm:   0 2px 8px rgba(36, 36, 45, 0.04), 0 1px 2px rgba(36, 36, 45, 0.02);
+    --shadow-md:   0 6px 20px rgba(36, 36, 45, 0.06), 0 2px 6px rgba(36, 36, 45, 0.03);
+    --shadow-lg:   0 12px 32px rgba(36, 36, 45, 0.08), 0 4px 10px rgba(36, 36, 45, 0.04);
+    --shadow-xl:   0 20px 44px rgba(36, 36, 45, 0.11);
+    --shadow-glow:         0 8px 24px rgba(86, 89, 232, 0.22);
     --shadow-glow-mint:    none;
     --shadow-glow-coral:   none;
     --shadow-glow-success: none;
@@ -120,22 +137,22 @@
     --ease-smooth:    cubic-bezier(0.22, 1, 0.36, 1);
     --ease-bounce:    cubic-bezier(0.22, 1, 0.36, 1);
 
-    --duration-fast:   120ms;
-    --duration-base:   180ms;
-    --duration-slow:   240ms;
-    --duration-slower: 360ms;
+    --duration-fast:   140ms;
+    --duration-base:   200ms;
+    --duration-slow:   300ms;
+    --duration-slower: 350ms;
 
-    --transition-smooth: color var(--duration-fast) var(--ease-smooth), background-color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth);
+    --transition-smooth: color var(--duration-fast) var(--ease-smooth), background-color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth), box-shadow var(--duration-fast) var(--ease-smooth);
     --transition-spring: transform var(--duration-fast) var(--ease-smooth), opacity var(--duration-fast) var(--ease-smooth);
     --transition-bounce: transform var(--duration-fast) var(--ease-smooth), opacity var(--duration-fast) var(--ease-smooth);
 
-    /* ── Radius Scale ── */
+    /* ── Radius Scale (Cards 18-24px, Inputs 10-12px) ── */
     --radius-xs:   6px;
-    --radius-sm:   8px;
-    --radius:      10px;
-    --radius-lg:   14px;
-    --radius-xl:   16px;
-    --radius-2xl:  16px;
+    --radius-sm:   10px;
+    --radius:      12px;
+    --radius-lg:   18px;
+    --radius-xl:   20px;
+    --radius-2xl:  24px;
     --radius-full: 9999px;
 
     /* ── 4px Spacing Scale ── */
@@ -148,132 +165,127 @@
     --space-10: 40px;
     --space-12: 48px;
 
-    /* ── Road & Journey (Restrained Atelier) ── */
-    --asphalt-black:    140 9% 6%;
-    --road-gray:        143 10% 15%;
-    --lane-marker:      120 27% 89% / 0.12;
-    --neon-amber:       37 60% 63%;
-    --neon-purple:      258 31% 70%;
-    --neon-fuel:        143 22% 56%;
+    /* ── Road & Journey ── */
+    --asphalt-black:    240 15% 14%;
+    --road-gray:        240 17% 95%;
+    --lane-marker:      240 10% 60% / 0.2;
+    --neon-amber:       35 80% 57%;
+    --neon-purple:      268 63% 59%;
+    --neon-fuel:        239 76% 62%;
     --neon-fuel-glow:   transparent;
-    --neon-warning:     6 56% 66%;
+    --neon-warning:     0 63% 63%;
 
-    /* ── Sidebar: #151A17 ── */
-    --sidebar-background:         144 11% 9%;
-    --sidebar-foreground:         120 6% 66%;
-    --sidebar-primary:            143 22% 56%;
-    --sidebar-primary-foreground: 128 11% 14%;
-    --sidebar-accent:             143 22% 56% / 0.12;
-    --sidebar-accent-foreground:  68 24% 93%;
-    --sidebar-border:             120 27% 89% / 0.08;
-    --sidebar-ring:               143 22% 56%;
+    /* ── Sidebar (Light) ── */
+    --sidebar-background:         0 0% 100%;
+    --sidebar-foreground:         240 5% 49%;
+    --sidebar-primary:            239 76% 62%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent:             240 100% 97%;
+    --sidebar-accent-foreground:  239 53% 46%;
+    --sidebar-border:             240 16% 93%;
+    --sidebar-ring:               239 76% 62%;
   }
 
-  /* ── Light Theme: Parchment & Atelier Linen ── */
-  .light {
-    --background:           60 20% 95%;      /* #F5F5F0 */
-    --foreground:           128 11% 14%;     /* #202821 */
-    --surface-1:            0 0% 100%;       /* #FFFFFF */
-    --surface-2:            80 33% 98%;      /* #FAFBF8 */
-    --surface-3:            84 14% 95%;      /* #F1F3EE */
-    --surface-4:            86 14% 90%;      /* #E6E9E2 */
+  /* ── Dark Theme: Indigo Flow Night ── */
+  .dark {
+    --background:           240 15% 9%;      /* #14141B */
+    --foreground:           240 43% 97%;     /* #F4F4FA */
+    --surface-1:            240 14% 15%;     /* #22222D */
+    --surface-2:            240 15% 12%;     /* #1A1A23 */
+    --surface-3:            240 14% 19%;     /* #292936 */
+    --surface-4:            240 14% 23%;     /* #323242 */
 
-    --card:                 0 0% 100%;       /* #FFFFFF */
-    --card-foreground:      128 11% 14%;     /* #202821 */
-    --card-border:          94 14% 89%;      /* #E3E7E0 */
+    --card:                 240 14% 15%;     /* #22222D */
+    --card-foreground:      240 43% 97%;     /* #F4F4FA */
+    --card-border:          240 13% 23%;     /* #343443 */
 
-    --popover:              0 0% 100%;
-    --popover-foreground:   128 11% 14%;
+    --popover:              240 14% 19%;     /* #292936 */
+    --popover-foreground:   240 43% 97%;     /* #F4F4FA */
 
-    /* ── Brand: Deep Emerald (WCAG AA on Light) ── */
-    --primary:              141 24% 34%;     /* #426B50 */
+    /* ── Brand: Indigo Flow (Dark-adapted) ── */
+    --primary:              239 79% 67%;     /* #6869ED */
     --primary-foreground:   0 0% 100%;       /* #FFFFFF */
-    --primary-hover:        141 26% 28%;     /* #355841 */
-    --primary-deep:         141 26% 24%;
-    --primary-light:        141 24% 92%;
-    --primary-rgb:          66, 107, 80;
+    --primary-hover:        239 76% 62%;     /* #5659E8 */
+    --primary-deep:         239 53% 46%;     /* #383BB5 */
+    --primary-light:        240 26% 25%;     /* #303052 */
+    --periwinkle:           240 85% 74%;     /* #8585F5 */
+    --soft-purple:          242 84% 80%;     /* #A5A2F7 */
+    --primary-rgb:          104, 105, 237;
 
-    --secondary:            80 33% 98%;      /* #FAFBF8 */
-    --secondary-foreground: 128 11% 14%;
-    --secondary-hover:      84 14% 95%;
-    --secondary-light:      60 20% 95%;
+    --selected-surface:     240 26% 25%;     /* #303052 */
+    --input-bg:             240 15% 13%;     /* #1D1D27 */
 
-    --accent:               84 14% 95%;
-    --accent-foreground:    128 11% 14%;
-    --accent-light:         86 14% 90%;
+    /* ── Secondary & Muted ── */
+    --secondary:            240 15% 12%;     /* #1A1A23 */
+    --secondary-foreground: 240 43% 97%;     /* #F4F4FA */
+    --secondary-hover:      240 14% 19%;     /* #292936 */
+    --secondary-light:      240 14% 15%;
 
-    --muted:                84 14% 95%;
-    --muted-foreground:     131 5% 43%;      /* #68736A */
-    --subtle-foreground:    120 5% 59%;      /* #929B92 */
+    --accent:               240 26% 25%;     /* #303052 */
+    --accent-foreground:    240 85% 85%;
+    --accent-light:         240 14% 23%;
 
-    --success:              144 40% 34%;     /* #347B50 */
+    --muted:                240 15% 12%;     /* #1A1A23 */
+    --muted-foreground:     240 11% 72%;     /* #B0B0BF */
+    --subtle-foreground:    240 8% 54%;      /* #818193 */
+
+    /* ── Financial Status Colours (Dark) ── */
+    --success:              148 51% 48%;     /* #3CB878 */
     --success-foreground:   0 0% 100%;
-    --success-light:        144 35% 93%;
+    --success-light:        148 35% 16%;
 
-    --warning:              36 54% 43%;      /* #A87932 */
-    --warning-foreground:   0 0% 100%;
-    --warning-light:        36 50% 94%;
+    --warning:              37 74% 60%;      /* #E8AE4E */
+    --warning-foreground:   240 15% 9%;
+    --warning-light:        37 40% 16%;
 
-    --destructive:          4 46% 50%;       /* #B94D45 */
+    --destructive:          0 68% 66%;       /* #E36D6D */
     --destructive-foreground: 0 0% 100%;
-    --destructive-light:    4 50% 95%;
+    --destructive-light:    0 40% 18%;
 
-    --info:                 204 40% 41%;     /* #3F7294 */
+    --info:                 217 70% 66%;     /* #6B9AE3 */
     --info-foreground:      0 0% 100%;
-    --info-light:           204 40% 94%;
+    --info-light:           217 40% 18%;
 
-    --lavender:             256 22% 48%;     /* #6E5F96 */
-    --lavender-light:       256 25% 94%;
+    --lavender:             242 84% 80%;     /* #A5A2F7 */
+    --lavender-light:       240 26% 25%;
 
-    --mint:                 144 40% 34%;     /* #347B50 */
-    --mint-light:           144 35% 93%;
+    --mint:                 173 51% 50%;
+    --mint-light:           173 35% 18%;
 
-    --warm-white:           40 8% 28%;
+    --warm-white:           240 43% 97%;
 
-    /* ── Module Identities (Light) ── */
-    --module-finance:       141 24% 34%;     /* #426B50 */
-    --module-garage:        204 34% 36%;     /* #3D647D */
-    --module-trips:         204 40% 41%;     /* #3F7294 */
-    --module-dining:        36 54% 43%;      /* #A87932 */
-    --module-watchlist:     256 22% 48%;     /* #6E5F96 */
-    --module-splits:        144 40% 34%;     /* #347B50 */
-    --module-gym:           141 24% 34%;     /* #426B50 */
+    /* ── Borders & Inputs ── */
+    --border:               240 13% 23%;     /* #343443 */
+    --border-strong:        240 13% 30%;     /* #424256 */
+    --input:                240 13% 23%;
+    --ring:                 239 79% 67%;
 
-    --border:               94 14% 89%;      /* #E3E7E0 */
-    --border-strong:        96 10% 82%;      /* #CFD5CB */
-    --input:                94 14% 89%;
-    --ring:                 141 24% 34%;
+    /* ── Gradients (Dark-adapted Indigo) ── */
+    --gradient-brand:      linear-gradient(115deg, #4346C8 0%, #5659E8 55%, #7374F0 100%);
+    --gradient-primary:    linear-gradient(115deg, #4346C8 0%, #5659E8 55%, #7374F0 100%);
+    --gradient-mint:       linear-gradient(135deg, #2D8E5B 0%, #31988B 100%);
+    --gradient-coral:      linear-gradient(135deg, #C75252 0%, #DC6666 100%);
 
-    --gradient-brand:      hsl(var(--primary));
-    --gradient-mint:       hsl(var(--success));
-    --gradient-coral:      hsl(var(--destructive));
-    --gradient-aurora:     none;
-    --gradient-card:       hsl(var(--card));
-    --gradient-card-hover: hsl(var(--surface-2));
-    --gradient-success:    hsl(var(--success));
-    --gradient-warning:    hsl(var(--warning));
-    --gradient-mesh:       none;
-    --gradient-primary:    hsl(var(--primary));
+    --glass-bg:     hsl(var(--surface-1));
+    --glass-border: hsl(var(--border));
 
-    --glass-bg:     hsl(0 0% 100%);
-    --glass-border: hsl(94 14% 89%);
+    /* ── Elevation (Dark) ── */
+    --shadow-xs:   none;
+    --shadow-sm:   0 2px 8px rgba(0, 0, 0, 0.24);
+    --shadow-md:   0 6px 20px rgba(0, 0, 0, 0.34);
+    --shadow-lg:   0 12px 32px rgba(0, 0, 0, 0.44);
+    --shadow-xl:   0 20px 48px rgba(0, 0, 0, 0.54);
+    --shadow-glow: 0 8px 24px rgba(86, 89, 232, 0.28);
 
-    --shadow-xs:   0 1px 2px rgba(32, 40, 33, 0.04);
-    --shadow-sm:   0 1px 3px rgba(32, 40, 33, 0.05);
-    --shadow-md:   0 4px 12px rgba(32, 40, 33, 0.06);
-    --shadow-lg:   0 8px 24px rgba(32, 40, 33, 0.07);
-    --shadow-xl:   0 16px 36px rgba(32, 40, 33, 0.09);
-    --shadow-glow: none;
-
-    /* ── Sidebar: #ECEEE8 ── */
-    --sidebar-background:         80 14% 92%;
-    --sidebar-foreground:         131 5% 43%;
-    --sidebar-primary:            141 24% 34%;
+    /* ── Sidebar (Dark) ── */
+    --sidebar-background:         240 15% 11%;  /* #181821 */
+    --sidebar-foreground:         240 11% 72%;
+    --sidebar-primary:            239 79% 67%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent:             141 24% 34% / 0.10;
-    --sidebar-accent-foreground:  128 11% 14%;
-    --sidebar-border:             94 14% 89%;
-    --sidebar-ring:               141 24% 34%;
+    --sidebar-accent:             240 26% 25%;
+    --sidebar-accent-foreground:  240 43% 97%;
+    --sidebar-border:             240 13% 23%;
+    --sidebar-ring:               239 79% 67%;
   }
 }
 
@@ -294,7 +306,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
     font-size: 14px;
     line-height: 1.5;
     font-feature-settings: "cv11", "ss01", "rlig" 1;
@@ -303,16 +315,12 @@
     overscroll-behavior: none;
   }
 
-  h1, h2, h3 {
-    font-family: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
-  }
-
-  h4, h5, h6 {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.22);
+    background: hsl(var(--primary) / 0.20);
   }
 
   ::-webkit-scrollbar {
@@ -338,31 +346,39 @@
   .surface-3 { background-color: hsl(var(--surface-3)); }
   .surface-4 { background-color: hsl(var(--surface-4)); }
 
-  /* ── Midnight Atelier Type Scale ── */
-  .text-display {
-    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
-    font-size: 32px;
+  /* ── Indigo Flow Type Scale ── */
+  .text-hero-number {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-size: 38px;
     font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+  }
+  .text-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-size: 32px;
+    font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.025em;
   }
   .text-page-heading {
-    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     font-size: 28px;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
   }
   .text-section-heading {
-    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
-    font-size: 21px;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-size: 19px;
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.015em;
   }
   .text-card-heading {
-    font-family: 'Inter', system-ui, sans-serif;
-    font-size: 16px;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1.35;
   }
@@ -378,11 +394,16 @@
   }
   .text-label {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.3;
   }
 
-  /* ── Clean Hairline Surfaces ── */
+  /* ── Tabular Figures ── */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Indigo Flow Surfaces ── */
   .glass {
     background-color: hsl(var(--surface-1));
     border: 1px solid hsl(var(--border));
@@ -390,49 +411,92 @@
   .glass-card {
     background-color: hsl(var(--card));
     border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-sm);
   }
   .glass-strong {
     background-color: hsl(var(--surface-1));
     border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-md);
   }
 
-  /* ── Solid Text & Backgrounds (no hue-to-hue gradients) ── */
+  /* ── Garage Frosted Glass Surfaces (Light & Dark) ── */
+  .garage-glass {
+    background-color: hsl(var(--card) / 0.72);
+    backdrop-filter: blur(18px) saturate(1.25);
+    -webkit-backdrop-filter: blur(18px) saturate(1.25);
+    border: 1px solid hsl(var(--border) / 0.85);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 hsl(0 0% 100% / 0.65);
+  }
+  .dark .garage-glass {
+    background-color: hsl(var(--card) / 0.62);
+    border: 1px solid hsl(240 20% 95% / 0.09);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 hsl(240 20% 95% / 0.07);
+  }
+  .garage-glass-pill {
+    background-color: hsl(var(--surface-2) / 0.72);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    border: 1px solid hsl(var(--border) / 0.8);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.5);
+  }
+  .dark .garage-glass-pill {
+    background-color: hsl(var(--surface-2) / 0.65);
+    border: 1px solid hsl(240 20% 95% / 0.08);
+    box-shadow: inset 0 1px 0 hsl(240 20% 95% / 0.05);
+  }
+
+  /* ── Indigo Gradient Header Surface (Reserved for financial hero & banners) ── */
+  .bg-indigo-gradient {
+    background-image: var(--gradient-brand);
+    color: #FFFFFF;
+  }
+  .bg-gradient-brand {
+    background-image: var(--gradient-brand);
+  }
+  .bg-gradient-primary {
+    background-image: var(--gradient-brand);
+  }
+  .bg-gradient-mint {
+    background-image: var(--gradient-mint);
+  }
+  .bg-gradient-coral {
+    background-image: var(--gradient-coral);
+  }
+  .bg-gradient-card {
+    background-color: hsl(var(--card));
+  }
   .text-gradient { color: hsl(var(--foreground)); }
   .text-gradient-mint { color: hsl(var(--success)); }
   .bg-aurora { background-image: none; }
-  .bg-gradient-brand { background-color: hsl(var(--primary)); }
-  .bg-gradient-mint { background-color: hsl(var(--success)); }
-  .bg-gradient-coral { background-color: hsl(var(--destructive)); }
-  .bg-gradient-primary { background-color: hsl(var(--primary)); }
-  .bg-gradient-card { background-color: hsl(var(--card)); }
 
-  /* ── No Glows ── */
-  .shadow-glow         { box-shadow: none; }
+  /* ── Shadows ── */
+  .shadow-glow         { box-shadow: var(--shadow-glow); }
   .shadow-glow-mint    { box-shadow: none; }
   .shadow-glow-coral   { box-shadow: none; }
   .shadow-glow-success { box-shadow: none; }
   .glow-border { border: 1px solid hsl(var(--border)); }
 
-  /* ── Clean Card ── */
+  /* ── Indigo Flow Floating Card ── */
   .card-premium {
     background-color: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-sm);
-    transition: border-color var(--duration-fast) var(--ease-smooth), background-color var(--duration-fast) var(--ease-smooth);
+    transition: border-color var(--duration-fast) var(--ease-smooth), box-shadow var(--duration-fast) var(--ease-smooth), background-color var(--duration-fast) var(--ease-smooth);
   }
   .card-premium:hover {
     border-color: hsl(var(--border-strong));
+    box-shadow: var(--shadow-md);
   }
   .card-premium:active {
     transform: scale(0.99);
   }
 
   .card-interactive {
-    transition: transform var(--duration-fast) var(--ease-smooth), background-color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth);
+    transition: transform var(--duration-fast) var(--ease-smooth), background-color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth), box-shadow var(--duration-fast) var(--ease-smooth);
   }
   .card-interactive:hover {
-    border-color: hsl(var(--border-strong));
+    border-color: hsl(var(--primary) / 0.25);
   }
   .card-interactive:active {
     transform: scale(0.985);
@@ -453,41 +517,41 @@
     background: hsl(var(--surface-1));
   }
 
-  /* ── Status Pills (with accessible contrast) ── */
+  /* ── Status Pills ── */
   .status-pending {
     background-color: hsl(var(--warning) / 0.14);
     color: hsl(var(--warning));
     border: 1px solid hsl(var(--warning) / 0.25);
-    border-radius: var(--radius-xs);
+    border-radius: 8px;
   }
   .status-approved {
     background-color: hsl(var(--success) / 0.14);
     color: hsl(var(--success));
     border: 1px solid hsl(var(--success) / 0.25);
-    border-radius: var(--radius-xs);
+    border-radius: 8px;
   }
   .status-reimbursed {
-    background-color: hsl(var(--primary) / 0.14);
+    background-color: hsl(var(--primary) / 0.12);
     color: hsl(var(--primary));
     border: 1px solid hsl(var(--primary) / 0.25);
-    border-radius: var(--radius-xs);
+    border-radius: 8px;
   }
   .status-rejected {
     background-color: hsl(var(--destructive) / 0.14);
     color: hsl(var(--destructive));
     border: 1px solid hsl(var(--destructive) / 0.25);
-    border-radius: var(--radius-xs);
+    border-radius: 8px;
   }
 
   /* ── Nav States ── */
   .nav-active {
-    background-color: hsl(var(--sidebar-accent));
-    color: hsl(var(--foreground));
+    background-color: hsl(var(--selected-surface));
+    color: hsl(var(--primary));
   }
 
-  /* ── Typography ── */
+  /* ── Typography Helpers ── */
   .font-display {
-    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     font-weight: 600;
   }
   .font-mono {
@@ -495,14 +559,14 @@
     font-variant-numeric: tabular-nums;
   }
   .number-lg {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-weight: 500;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
   .label-caps {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 16px;
     color: hsl(var(--muted-foreground));
   }
@@ -568,13 +632,13 @@
    ───────────────────────────────────────────── */
 .mobile-nav-bar {
   background-color: hsl(var(--surface-1));
-  border: 1px solid hsl(var(--border-strong));
-  border-radius: var(--radius-xl);
+  border: 1px solid hsl(var(--border));
+  border-radius: 22px;
   box-shadow: var(--shadow-lg);
 }
 
 /* ─────────────────────────────────────────────
-   KEYFRAME ANIMATIONS (Restrained)
+   KEYFRAME ANIMATIONS (Restrained & Crisp)
    ───────────────────────────────────────────── */
 @keyframes fade-in {
   from { opacity: 0; }
@@ -615,7 +679,7 @@
 .animate-scale-in      { animation: scale-in     0.18s var(--ease-smooth) both; }
 .animate-scale-bounce  { animation: scale-in     0.18s var(--ease-smooth) both; }
 .animate-slide-right   { animation: slide-in-right 0.20s var(--ease-smooth) both; }
-.animate-sheet-up      { animation: sheet-up     0.22s var(--ease-smooth) both; }
+.animate-sheet-up      { animation: sheet-up     0.28s var(--ease-smooth) both; }
 .animate-pulse-glow    { /* disabled */ }
 .animate-pulse-success { /* disabled */ }
 .animate-spin-slow     { animation: spin-slow    2.4s linear infinite; }
@@ -633,12 +697,12 @@
 .stagger > *:nth-child(6) { animation-delay: 175ms; }
 
 /* ─────────────────────────────────────────────
-   RECHARTS OVERRIDES
+   RECHARTS OVERRIDES (Indigo Flow)
    ───────────────────────────────────────────── */
 .recharts-tooltip-wrapper .recharts-default-tooltip {
   background: hsl(var(--popover)) !important;
-  border: 1px solid hsl(var(--border-strong)) !important;
-  border-radius: 10px !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 12px !important;
   box-shadow: var(--shadow-md) !important;
   padding: 8px 12px !important;
   color: hsl(var(--foreground)) !important;
@@ -648,8 +712,9 @@
 }
 .recharts-text {
   fill: hsl(var(--subtle-foreground)) !important;
-  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
   font-size: 11px !important;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ─────────────────────────────────────────────

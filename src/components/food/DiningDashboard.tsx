@@ -214,7 +214,10 @@ export function DiningDashboard() {
       {/* Header & Stats */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">Dining</h1>
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-module-dining" />
+            <h1 className="text-page-heading text-foreground">Dining</h1>
+          </div>
           <p className="text-sm text-muted-foreground mt-0.5">Meals, restaurant notes, and places to try</p>
         </div>
         
@@ -262,7 +265,7 @@ export function DiningDashboard() {
       </div>
 
       {/* Top Section Toggle Control */}
-      <div className="flex bg-surface-2 border border-border p-1 rounded-[10px] gap-1 w-full sm:w-fit self-start">
+      <div className="flex bg-surface-2 border border-border p-1 rounded-[12px] gap-1 w-full sm:w-fit self-start">
         {[
           { id: 'journal', label: 'Culinary Journal', icon: Utensils },
           { id: 'recommendations', label: 'Wishlist & Recs', icon: Sparkles }
@@ -274,17 +277,17 @@ export function DiningDashboard() {
               key={sec.id}
               onClick={() => { haptics.light(); setActiveSection(sec.id as any); setSelectedCuisine(null); }}
               className={cn(
-                "flex-1 sm:flex-none px-6 py-3 rounded-[1.5rem] font-black text-[10px] uppercase tracking-[0.2em] flex items-center justify-center gap-2.5 transition-all relative z-10",
-                isActive ? "text-white" : "text-muted-foreground/60 hover:text-white"
+                "flex-1 sm:flex-none px-4 py-2 rounded-[9px] text-xs font-medium flex items-center justify-center gap-2 transition-[color,background-color] relative z-10",
+                isActive ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Icon className={cn("h-4 w-4", isActive ? "text-primary scale-110" : "opacity-45")} />
+              <Icon className={cn("h-3.5 w-3.5", isActive ? "text-primary" : "text-muted-foreground")} />
               <span>{sec.label}</span>
               {isActive && (
                 <motion.div
                   layoutId="dining-section-active"
-                  className="absolute inset-0 bg-white/10 rounded-[1.5rem] -z-10 border border-white/15 shadow-inner"
-                  transition={{ type: "spring", bounce: 0.1, duration: 0.5 }}
+                  className="absolute inset-0 bg-card rounded-[9px] -z-10 shadow-xs border border-border/50"
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 />
               )}
             </button>
@@ -294,7 +297,7 @@ export function DiningDashboard() {
 
       {/* Primary Module Sub-Navigation Framework for Journal */}
       {activeSection === 'journal' && (
-        <div className="flex bg-black/40 backdrop-blur-3xl border border-white/10 p-2 rounded-[2.5rem] gap-2 overflow-x-auto no-scrollbar shadow-2xl snap-x snap-mandatory animate-in slide-in-from-top-4 duration-300">
+        <div className="flex bg-surface-2 border border-border p-1 rounded-[14px] gap-1 overflow-x-auto no-scrollbar snap-x snap-mandatory">
           {[
             { id: 'overview', label: 'Overview', icon: Utensils },
             { id: 'highlights', label: 'Highlights', icon: Sparkles },
@@ -309,17 +312,17 @@ export function DiningDashboard() {
                 key={tab.id}
                 onClick={() => { haptics.light(); setViewMode(tab.id as any); }}
                 className={cn(
-                  "shrink-0 px-6 py-4 rounded-[1.8rem] font-black text-[10px] uppercase tracking-[0.2em] flex items-center justify-center gap-3 transition-all relative z-10 snap-center",
-                  isActive ? "text-white" : "text-muted-foreground/60 hover:text-white hover:bg-white/5"
+                  "shrink-0 px-3.5 py-2 rounded-[10px] text-xs font-medium flex items-center justify-center gap-2 transition-colors relative z-10 snap-center",
+                  isActive ? "text-white font-semibold" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className={cn("h-4 w-4 shrink-0 transition-transform", isActive ? "text-primary scale-110" : "opacity-40")} />
+                <Icon className={cn("h-3.5 w-3.5 shrink-0", isActive ? "text-white" : "text-muted-foreground")} />
                 <span>{tab.label}</span>
                 {isActive && (
                   <motion.div
                     layoutId="dining-nav-active"
-                    className="absolute inset-0 bg-primary rounded-[1.8rem] -z-10 shadow-[0_0_20px_rgba(var(--primary-rgb),0.3)]"
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                    className="absolute inset-0 bg-primary rounded-[10px] -z-10 shadow-xs"
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   />
                 )}
               </button>
@@ -329,14 +332,14 @@ export function DiningDashboard() {
       )}
 
       {/* Filters Overlay */}
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <div className="relative group">
-          <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground/20 group-focus-within:text-primary transition-all duration-300" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <Input 
-            placeholder={activeSection === 'journal' ? "Search by restaurant, cuisine, dish, or location..." : "Search wishlist by restaurant, cuisine, recommender..."}
+            placeholder={activeSection === 'journal' ? "Search restaurants, cuisines, dishes, or locations" : "Search wishlist by restaurant, cuisine, or recommender"}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-20 pl-16 rounded-[2.5rem] bg-black/30 backdrop-blur-3xl border-white/5 shadow-2xl focus:border-primary/30 transition-all text-lg placeholder:text-muted-foreground/20 font-medium"
+            className="h-11 pl-10 rounded-[14px] bg-card border-border text-sm shadow-xs"
           />
         </div>
 

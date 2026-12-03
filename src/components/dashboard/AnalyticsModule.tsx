@@ -27,31 +27,23 @@ interface AnalyticsModuleProps {
   onNavigate: (tab: any) => void;
 }
 
-type TimeFilter = 'week' | 'month' | '3m' | '6m' | '1y' | 'all';
+type TimeFilter = 'month' | 'quarter' | 'year' | 'all';
 
 const TIME_FILTERS: { id: TimeFilter; label: string }[] = [
-  { id: 'week',  label: 'Week' },
-  { id: 'month', label: 'Month' },
-  { id: '3m',    label: '3M' },
-  { id: '6m',    label: '6M' },
-  { id: '1y',    label: '1Y' },
-  { id: 'all',   label: 'All' },
+  { id: 'month',   label: 'Month' },
+  { id: 'quarter', label: 'Quarter' },
+  { id: 'year',    label: 'Year' },
+  { id: 'all',     label: 'All' },
 ];
 
 function filterExpenses(expenses: Expense[], filter: TimeFilter): Expense[] {
   const now = new Date();
   switch (filter) {
-    case 'week': {
-      const start = startOfWeek(now, { weekStartsOn: 1 });
-      return expenses.filter(e => isAfter(new Date(e.date), start));
-    }
     case 'month':
       return expenses.filter(e => isSameMonth(new Date(e.date), now));
-    case '3m':
+    case 'quarter':
       return expenses.filter(e => isAfter(new Date(e.date), subMonths(now, 3)));
-    case '6m':
-      return expenses.filter(e => isAfter(new Date(e.date), subMonths(now, 6)));
-    case '1y':
+    case 'year':
       return expenses.filter(e => isAfter(new Date(e.date), subYears(now, 1)));
     case 'all':
     default:
@@ -83,12 +75,12 @@ function ChartCard({ title, subtitle, icon: Icon, children, className }: {
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-xl border border-border bg-card p-4 sm:p-5", className)}>
+    <div className={cn("rounded-[20px] border border-border bg-card p-5 shadow-sm", className)}>
       <div className="flex items-start justify-between mb-4">
         <div>
           <div className="flex items-center gap-2">
-            {Icon && <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} />}
-            <h3 className="text-sm font-medium text-foreground">{title}</h3>
+            {Icon && <Icon className="h-4 w-4 text-primary" strokeWidth={1.75} />}
+            <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
           </div>
           {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
         </div>
@@ -100,7 +92,7 @@ function ChartCard({ title, subtitle, icon: Icon, children, className }: {
 
 /* ─── Main Module ──────────────────────────────────────────────── */
 export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) {
-  const [timeFilter, setTimeFilter] = useState<TimeFilter>('6m');
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('quarter');
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
   const filteredExpenses = useMemo(() => filterExpenses(expenses, timeFilter), [expenses, timeFilter]);
 
@@ -174,15 +166,15 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
       </div>
 
       {/* ── Time Filter Bar ── */}
-      <div className="flex gap-1 p-1 bg-surface-2 rounded-lg border border-border overflow-x-auto">
+      <div className="flex gap-1 p-1 bg-surface-2 rounded-[14px] border border-border overflow-x-auto">
         {TIME_FILTERS.map(f => (
           <button
             key={f.id}
-            onClick={() => setTimeFilter(f.id)}
+            onClick={() => { haptics.selection(); setTimeFilter(f.id); }}
             className={cn(
-              'flex-1 min-w-[44px] text-xs font-medium py-1.5 px-3 rounded-md whitespace-nowrap transition-colors',
+              'flex-1 min-w-[64px] text-xs font-medium py-2 px-3 rounded-[10px] whitespace-nowrap transition-[color,background-color,box-shadow] duration-[200ms] ease-smooth',
               timeFilter === f.id
-                ? 'bg-card text-foreground border border-border'
+                ? 'bg-card text-primary font-semibold shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
@@ -201,21 +193,21 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
 
       {/* ── Month-over-Month Summary ── */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm">
           <p className="text-xs font-medium text-muted-foreground mb-1">This month</p>
-          <p className="text-2xl font-medium tracking-tight tabular-nums text-foreground">{formatCompactCurrency(thisMonthSpend)}</p>
+          <p className="font-display text-2xl font-semibold tracking-tight tabular-nums text-foreground">{formatCompactCurrency(thisMonthSpend)}</p>
           <div className={cn(
             "flex items-center gap-1 text-xs font-medium mt-1.5 tabular-nums",
             momDelta > 0 ? "text-destructive" : "text-success"
           )}>
-            {momDelta > 0 ? <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.6} /> : <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.6} />}
+            {momDelta > 0 ? <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.75} /> : <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.75} />}
             <span>{Math.abs(momDelta).toFixed(1)}% vs last month</span>
           </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-[20px] border border-border bg-card p-5 shadow-sm">
           <p className="text-xs font-medium text-muted-foreground mb-1">Last month</p>
-          <p className="text-2xl font-medium tracking-tight tabular-nums text-foreground">{formatCompactCurrency(lastMonthSpend)}</p>
-          <p className="text-xs text-muted-foreground mt-1.5 font-mono tabular-nums">{expenses.length} total records</p>
+          <p className="font-display text-2xl font-semibold tracking-tight tabular-nums text-foreground">{formatCompactCurrency(lastMonthSpend)}</p>
+          <p className="text-xs text-muted-foreground mt-1.5 tabular-nums">{expenses.length} total records</p>
         </div>
       </div>
 

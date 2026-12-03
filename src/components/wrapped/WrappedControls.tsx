@@ -20,13 +20,13 @@ export const WrappedControls: React.FC<WrappedControlsProps> = ({
   return (
     <div className="flex items-center justify-between px-1 pt-2">
       <div className="flex items-center gap-2">
-        <span className="px-2.5 py-1 rounded-md bg-[#232325] border border-white/10 text-xs font-medium text-[#ededed]">
+        <span className="px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-white">
           {monthName}
         </span>
 
         {isPaused && (
-          <span className="text-xs font-medium text-[#e89c2e] bg-[#232325] border border-white/10 px-2 py-0.5 rounded-md flex items-center gap-1">
-            <Pause className="w-3 h-3" strokeWidth={1.6} /> Paused
+          <span className="text-xs font-medium text-white bg-[#E3A440]/25 border border-[#E3A440]/40 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+            <Pause className="w-3 h-3" strokeWidth={1.75} /> Paused
           </span>
         )}
       </div>
@@ -39,12 +39,12 @@ export const WrappedControls: React.FC<WrappedControlsProps> = ({
             onToggleMute();
           }}
           aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
-          className="w-8 h-8 rounded-lg bg-[#232325] hover:bg-[#2d2d30] border border-white/10 flex items-center justify-center text-[#a1a1a6] hover:text-[#ededed] transition-colors"
+          className="w-8 h-8 rounded-[10px] bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white transition-colors"
         >
           {isMuted ? (
-            <VolumeX className="w-4 h-4" strokeWidth={1.6} />
+            <VolumeX className="w-4 h-4" strokeWidth={1.75} />
           ) : (
-            <Volume2 className="w-4 h-4" strokeWidth={1.6} />
+            <Volume2 className="w-4 h-4" strokeWidth={1.75} />
           )}
         </button>
 
@@ -55,9 +55,9 @@ export const WrappedControls: React.FC<WrappedControlsProps> = ({
             onClose();
           }}
           aria-label="Close recap"
-          className="w-8 h-8 rounded-lg bg-[#232325] hover:bg-[#2d2d30] border border-white/10 flex items-center justify-center text-[#a1a1a6] hover:text-[#ededed] transition-colors"
+          className="w-8 h-8 rounded-[10px] bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white transition-colors"
         >
-          <X className="w-4 h-4" strokeWidth={1.6} />
+          <X className="w-4 h-4" strokeWidth={1.75} />
         </button>
       </div>
     </div>

@@ -313,9 +313,9 @@ export const GymDashboard: React.FC = () => {
             setEditingLog(null);
             setIsGymFormOpen(true);
           }}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl h-12 flex items-center justify-center gap-1.5 font-bold shadow-lg shadow-emerald-500/20 text-xs"
+          className="rounded-[14px] h-11 flex items-center justify-center gap-1.5 font-semibold text-xs"
         >
-          <Plus className="w-4.5 h-4.5" /> Quick Log Session
+          <Plus className="w-4 h-4" /> Quick log session
         </Button>
 
         <Button
@@ -324,14 +324,14 @@ export const GymDashboard: React.FC = () => {
             setIsWeightModalOpen(true);
           }}
           variant="outline"
-          className="border-border/60 hover:bg-muted/50 text-foreground rounded-2xl h-12 flex items-center justify-center gap-1.5 font-bold text-xs"
+          className="rounded-[14px] h-11 flex items-center justify-center gap-1.5 font-semibold text-xs"
         >
-          <Scale className="w-4.5 h-4.5 text-emerald-400" /> Weight Goal
+          <Scale className="w-4 h-4 text-primary" /> Weight goal
         </Button>
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex gap-2 border-b border-border/50 pb-2 overflow-x-auto scrollbar-none">
+      <div className="flex bg-surface-2 p-1 rounded-[12px] border border-border gap-1 overflow-x-auto scrollbar-none">
         {[
           { id: 'workouts', label: 'Workout History' },
           { id: 'routines', label: 'Routines' },
@@ -341,10 +341,10 @@ export const GymDashboard: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`flex-1 px-3.5 py-2 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms] whitespace-nowrap ${
               activeTab === tab.id
-                ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                ? 'bg-card text-primary font-semibold shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             {tab.label}

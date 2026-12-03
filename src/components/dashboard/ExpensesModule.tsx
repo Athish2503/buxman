@@ -40,19 +40,19 @@ export function ExpensesModule({
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event('trigger-sms-scan'))}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-3 border border-border text-foreground text-xs font-medium transition-colors shrink-0"
+          className="flex items-center gap-2 px-3.5 py-2 rounded-[12px] bg-card hover:bg-selected border border-border text-foreground hover:text-primary text-xs font-medium transition-colors shrink-0 shadow-xs"
         >
-          <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.6} />
+          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
           <span>Sync SMS</span>
         </button>
       </div>
 
-      <div className="flex bg-surface-2 p-1 rounded-lg border border-border w-full sm:w-fit">
+      <div className="flex bg-surface-2 p-1 rounded-[12px] border border-border w-full sm:w-fit">
         <button
           onClick={() => setSubTab('all')}
           className={cn(
-            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
-            subTab === 'all' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms]',
+            subTab === 'all' ? 'bg-card text-primary font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
           )}
         >
           Log
@@ -60,8 +60,8 @@ export function ExpensesModule({
         <button
           onClick={() => setSubTab('wallet')}
           className={cn(
-            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
-            subTab === 'wallet' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms]',
+            subTab === 'wallet' ? 'bg-card text-primary font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
           )}
         >
           Receipt wallet
@@ -70,7 +70,7 @@ export function ExpensesModule({
 
       {subTab === 'all' && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-card p-4">
+          <div className="rounded-[20px] border border-border bg-card p-4 sm:p-5 shadow-sm">
             <RecurringManager onAddExpense={onAddExpense} />
           </div>
           <ExpenseList
@@ -88,7 +88,7 @@ export function ExpensesModule({
       )}
 
       {subTab === 'wallet' && (
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-[20px] border border-border bg-card p-4 sm:p-5 shadow-sm">
           <ReceiptWallet expenses={expenses} onAddExpense={onAddExpense} />
         </div>
       )}

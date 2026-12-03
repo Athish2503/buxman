@@ -15,13 +15,13 @@ interface SecurityModuleProps {
   onBack: () => void;
 }
 
-const ATELIER_SWATCHES = [
-  { label: 'Atelier Emerald (Default)', value: '' },
-  { label: 'Deep Pine', value: '#426B50' },
-  { label: 'Steel Blue', value: '#5B8BA8' },
-  { label: 'Warm Amber', value: '#D9AD68' },
-  { label: 'Muted Lavender', value: '#A99BCB' },
-  { label: 'Coral Clay', value: '#D98278' },
+const INDIGO_SWATCHES = [
+  { label: 'Indigo Flow (Default)', value: '' },
+  { label: 'Primary Indigo', value: '#5659E8' },
+  { label: 'Deep Indigo', value: '#383BB5' },
+  { label: 'Periwinkle', value: '#8585F5' },
+  { label: 'Travel Blue', value: '#479BCB' },
+  { label: 'Mint Health', value: '#39AFA1' },
 ];
 
 export function SecurityModule({
@@ -44,7 +44,7 @@ export function SecurityModule({
 
       <div className="space-y-4">
         {bioAvailable && (
-          <div className="flex items-center justify-between p-4 sm:p-5 rounded-[14px] bg-card border border-border">
+          <div className="flex items-center justify-between p-4 sm:p-5 rounded-[20px] bg-card border border-border shadow-sm">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-[10px] bg-primary/12 border border-primary/20 flex items-center justify-center shrink-0">
                 <Shield className="h-4 w-4 text-primary" strokeWidth={1.6} />
@@ -86,7 +86,7 @@ export function SecurityModule({
         )}
 
         {/* Theme Mode: Dark / Light / System */}
-        <div className="p-4 sm:p-5 rounded-[14px] bg-card border border-border space-y-4">
+        <div className="p-4 sm:p-5 rounded-[20px] bg-card border border-border shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-[10px] bg-surface-2 border border-border flex items-center justify-center shrink-0">
               {preference === 'light' ? (
@@ -192,7 +192,7 @@ export function SecurityModule({
           </div>
 
           <div className="grid grid-cols-6 gap-2">
-            {ATELIER_SWATCHES.map((swatch) => {
+            {INDIGO_SWATCHES.map((swatch) => {
               const isSelected = (settings.accentColor || '') === swatch.value;
               return (
                 <button

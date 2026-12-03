@@ -1,64 +1,43 @@
 /**
- * Design tokens for Buxman Monthly Recap
+ * Design tokens for Buxman Monthly Recap — Indigo Flow
  */
 
 export interface SlideAtmosphere {
   id: string;
-  background: string;
-  surface: string;
   accent: string;
-  textColor: string;
   highlightColor: string;
 }
 
 export const SLIDE_ATMOSPHERES: SlideAtmosphere[] = [
   {
     id: 'cover',
-    background: '#141415',
-    surface: '#19191b',
-    accent: '#3b82f6',
-    textColor: '#ededed',
-    highlightColor: '#3b82f6',
+    accent: '#5659E8',
+    highlightColor: '#6869ED',
   },
   {
     id: 'spending',
-    background: '#141415',
-    surface: '#19191b',
-    accent: '#3b82f6',
-    textColor: '#ededed',
-    highlightColor: '#3b82f6',
+    accent: '#5659E8',
+    highlightColor: '#6869ED',
   },
   {
     id: 'fitness',
-    background: '#141415',
-    surface: '#19191b',
-    accent: '#4cc38a',
-    textColor: '#ededed',
-    highlightColor: '#4cc38a',
+    accent: '#39AFA1',
+    highlightColor: '#36A66B',
   },
   {
     id: 'food',
-    background: '#141415',
-    surface: '#19191b',
-    accent: '#e89c2e',
-    textColor: '#ededed',
-    highlightColor: '#e89c2e',
+    accent: '#E9A13B',
+    highlightColor: '#E3A440',
   },
   {
     id: 'lifestyle',
-    background: '#141415',
-    surface: '#19191b',
-    accent: '#3b82f6',
-    textColor: '#ededed',
-    highlightColor: '#3b82f6',
+    accent: '#9255D8',
+    highlightColor: '#657FAD',
   },
   {
     id: 'score',
-    background: '#141415',
-    surface: '#19191b',
-    accent: '#4cc38a',
-    textColor: '#ededed',
-    highlightColor: '#4cc38a',
+    accent: '#5659E8',
+    highlightColor: '#36A66B',
   },
 ];
 

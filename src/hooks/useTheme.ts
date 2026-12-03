@@ -6,7 +6,7 @@ export type ResolvedTheme = 'dark' | 'light';
 const STORAGE_KEY = 'reimburse_theme';
 
 function getSystemTheme(): ResolvedTheme {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
@@ -16,28 +16,28 @@ function resolveTheme(pref: ThemePreference): ResolvedTheme {
 
 function applyThemeToDom(resolved: ResolvedTheme) {
   const root = document.documentElement;
-  if (resolved === 'light') {
-    root.classList.add('light');
-    root.classList.remove('dark');
-  } else {
-    root.classList.remove('light');
+  if (resolved === 'dark') {
     root.classList.add('dark');
+    root.classList.remove('light');
+  } else {
+    root.classList.remove('dark');
+    root.classList.add('light');
   }
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', resolved === 'light' ? '#F5F5F0' : '#101311');
+    meta.setAttribute('content', resolved === 'dark' ? '#14141B' : '#F5F5F8');
   }
 }
 
 export function useTheme() {
   const [preference, setPreferenceState] = useState<ThemePreference>(() => {
-    if (typeof window === 'undefined') return 'dark';
+    if (typeof window === 'undefined') return 'light';
     const stored = localStorage.getItem(STORAGE_KEY) as ThemePreference | null;
     if (stored === 'dark' || stored === 'light' || stored === 'system') {
       return stored;
     }
-    return 'dark';
+    return 'light';
   });
 
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>

@@ -184,17 +184,54 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 select-none"
           >
-            {/* Main Story Container: 9:16 aspect viewport on desktop, fullscreen on mobile */}
-            <div
-              className="relative w-full max-w-md h-full sm:h-[88vh] sm:max-h-[780px] sm:rounded-2xl overflow-hidden shadow-2xl border-0 sm:border sm:border-white/10 flex flex-col justify-between"
-              style={{ backgroundColor: atmosphere.background }}
+            {/* Main Story Container: Full-page Indigo Flow gradient with opening animation */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-full max-w-md h-full sm:h-[88vh] sm:max-h-[780px] sm:rounded-[24px] overflow-hidden shadow-xl border-0 sm:border sm:border-white/20 bg-indigo-gradient text-white flex flex-col justify-between"
               onMouseDown={handlePointerDown}
               onMouseUp={handlePointerUp}
               onTouchStart={handlePointerDown}
               onTouchEnd={handlePointerUp}
             >
+              {/* Animated opening gradient bloom & light sweep */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.75 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute inset-0 bg-indigo-gradient"
+              />
+              <motion.div
+                initial={{ x: '-110%', opacity: 0.55 }}
+                animate={{ x: '130%', opacity: 0 }}
+                transition={{ duration: 0.85, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute inset-y-0 w-2/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+              />
+
+              {/* Subtle geometric ring accents */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/15 bg-white/[0.04]"
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 rounded-full border border-white/10"
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute -left-20 -bottom-20 h-60 w-60 rounded-full border border-white/10 bg-white/[0.03]"
+              />
+
               {/* Header: Progress Bar & Controls */}
-              <div className="relative z-30 p-4 pt-5 space-y-2 border-b border-white/10">
+              <div className="relative z-30 p-4 pt-5 space-y-2 border-b border-white/15 bg-black/10 backdrop-blur-sm">
                 <WrappedProgress
                   totalSlides={TOTAL_SLIDES}
                   currentSlide={currentSlide}
@@ -266,19 +303,19 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
               </div>
 
               {/* Minimal Bottom Bar Controls */}
-              <div className="relative z-30 p-4 flex items-center justify-between border-t border-white/10 bg-[#19191b]">
+              <div className="relative z-30 p-4 flex items-center justify-between border-t border-white/15 bg-black/15 backdrop-blur-sm">
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     prevSlide();
                   }}
                   disabled={currentSlide === 0}
-                  className="h-9 px-3 rounded-lg bg-[#232325] hover:bg-[#2d2d30] border border-white/10 disabled:opacity-30 disabled:pointer-events-none text-[#ededed] font-medium text-xs flex items-center gap-1 transition-colors"
+                  className="h-9 px-3.5 rounded-[12px] bg-white/15 hover:bg-white/25 border border-white/20 disabled:opacity-35 disabled:pointer-events-none text-white font-medium text-xs flex items-center gap-1 transition-colors"
                 >
-                  <ChevronLeft className="w-4 h-4" strokeWidth={1.6} /> Prev
+                  <ChevronLeft className="w-4 h-4" strokeWidth={1.75} /> Prev
                 </button>
 
-                <div className="text-xs font-mono text-[#85858b] tabular-nums">
+                <div className="text-xs font-medium text-white/80 tabular-nums">
                   {currentSlide + 1} / {TOTAL_SLIDES}
                 </div>
 
@@ -288,12 +325,12 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
                     nextSlide();
                   }}
                   disabled={currentSlide === TOTAL_SLIDES - 1}
-                  className="h-9 px-3 rounded-lg bg-[#232325] hover:bg-[#2d2d30] border border-white/10 disabled:opacity-30 disabled:pointer-events-none text-[#ededed] font-medium text-xs flex items-center gap-1 transition-colors"
+                  className="h-9 px-3.5 rounded-[12px] bg-white hover:bg-white/95 disabled:opacity-35 disabled:pointer-events-none text-[#383BB5] font-semibold text-xs flex items-center gap-1 transition-colors shadow-xs"
                 >
-                  Next <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
+                  Next <ChevronRight className="w-4 h-4" strokeWidth={2} />
                 </button>
               </div>
-            </div>
+            </motion.div>
           </motion.div>
         </AnimatePresence>,
         document.body

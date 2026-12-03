@@ -75,96 +75,35 @@ export const RoadwayView: React.FC<RoadwayViewProps> = ({
 
   return (
     <div
-      className={`min-h-screen bg-slate-950 text-slate-100 transition-all duration-300 relative ${
-        isFullscreen ? 'fixed inset-0 z-[9999] overflow-y-auto p-4 md:p-8 bg-slate-950' : 'pb-12'
+      className={`rounded-2xl bg-slate-950 text-slate-100 border border-border/60 transition-all duration-300 relative p-4 md:p-5 ${
+        isFullscreen ? 'fixed inset-0 z-[9999] rounded-none overflow-y-auto p-4 md:p-8 bg-slate-950' : ''
       }`}
     >
-      {/* Fleet Vehicle Switcher (if multiple vehicles exist) */}
-      {vehicles.length > 1 && onSelectVehicle && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 pt-1 no-scrollbar px-1 mb-2">
-          <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 mr-1 shrink-0">
-            FLEET:
-          </span>
-          {vehicles.map(v => {
-            const isActive = v.id === vehicle.id;
-            return (
-              <button
-                key={v.id}
-                onClick={() => {
-                  haptics.selection();
-                  onSelectVehicle(v.id);
-                }}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shrink-0 ${
-                  isActive
-                    ? 'bg-sky-500/20 border-sky-500/50 text-sky-300 shadow-lg shadow-sky-500/10'
-                    : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {v.icon === 'car' ? <Car className="h-3.5 w-3.5" /> : <Bike className="h-3.5 w-3.5 text-emerald-400" />}
-                <span>{v.name}</span>
-              </button>
-            );
-          })}
+      {/* Compact Header when in Fullscreen */}
+      {isFullscreen && (
+        <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 shrink-0">
+              {vehicle.icon === 'car' ? <Car className="h-4 w-4 text-sky-400" /> : <Bike className="h-4 w-4 text-emerald-400" />}
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100 leading-tight">{vehicle.name}</h2>
+              <p className="text-[11px] font-mono text-slate-400">{vehicle.licensePlate || 'Fleet vehicle'}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              haptics.selection();
+              setIsFullscreen(false);
+            }}
+            className="h-9 px-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
+          >
+            <Minimize2 className="h-4 w-4" />
+            <span>Exit fullscreen</span>
+          </button>
         </div>
       )}
-
-      {/* Top Mobile-First Header Bar */}
-      <div className="flex items-center justify-between gap-2 py-3 px-1 mb-3">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onManageVehicle}
-            className="h-10 w-10 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-white transition-colors active:scale-95 shrink-0"
-            aria-label="Manage Vehicle Settings"
-          >
-            {vehicle.icon === 'car' ? <Car className="h-5 w-5 text-sky-400" /> : <Bike className="h-5 w-5 text-emerald-400" />}
-          </button>
-          <div>
-            <h1 className="text-base font-black tracking-tight text-slate-100 leading-tight">
-              {vehicle.name}
-            </h1>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              {vehicle.licensePlate || 'Fleet Vehicle'}
-            </p>
-          </div>
-        </div>
-
-        {/* View Mode Segmented Switcher */}
-        <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 shadow-inner shrink-0">
-          <button
-            onClick={() => {
-              haptics.selection();
-              onViewModeChange('roadway');
-            }}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
-              viewMode === 'roadway' ? 'bg-sky-500 text-slate-950 shadow-md font-extrabold' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Roadway
-          </button>
-          <button
-            onClick={() => {
-              haptics.selection();
-              onViewModeChange('garage');
-            }}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
-              viewMode === 'garage' ? 'bg-sky-500 text-slate-950 shadow-md font-extrabold' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Garage
-          </button>
-          <button
-            onClick={() => {
-              haptics.selection();
-              onViewModeChange('simple');
-            }}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
-              viewMode === 'simple' ? 'bg-sky-500 text-slate-950 shadow-md font-extrabold' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Logs
-          </button>
-        </div>
-      </div>
 
       {/* Primary Layout Container (Responsive Desktop 3-Column Progressive Grid) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
