@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard, Receipt, BarChart3, Settings,
   Car, Briefcase, Utensils, Plane, Terminal,
@@ -447,61 +447,65 @@ const Index = () => {
             </main>
           </div>
 
-          {/* ── Mobile Bottom Nav ── */}
-          <nav
-            className="sm:hidden fixed z-40"
+          {/* ── Mobile Bottom Nav — Liquid Glass Dock ── */}
+          <div
+            className="sm:hidden fixed inset-x-0 z-40 flex justify-center px-3 pointer-events-none"
             style={{
-              bottom: 'max(16px, env(safe-area-inset-bottom, 16px))',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              width: 'calc(100vw - 24px)',
-              maxWidth: '420px',
+              bottom: 'max(14px, env(safe-area-inset-bottom, 14px))',
             }}
           >
-            <div
-              className={cn(
-                'mobile-nav-bar relative h-16 flex items-center px-1 transition-opacity duration-150',
-                isFabOpen && 'opacity-30 pointer-events-none'
-              )}
+            <motion.nav
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              aria-label="Mobile navigation"
+              className="w-full max-w-[420px] pointer-events-auto"
             >
-              {/* Left Nav Items */}
-              {leftNav.map(item => (
-                <NavItem
-                  key={item.id}
-                  item={item}
-                  active={activeTab === item.id}
-                  onClick={() => navigate(item.id)}
-                />
-              ))}
+              <div
+                className={cn(
+                  'mobile-nav-bar relative h-[70px] flex items-center px-2 sm:px-3 transition-opacity duration-150',
+                  isFabOpen && 'opacity-30 pointer-events-none'
+                )}
+              >
+                {/* Left Nav Items */}
+                {leftNav.map(item => (
+                  <NavItem
+                    key={item.id}
+                    item={item}
+                    active={activeTab === item.id}
+                    onClick={() => navigate(item.id)}
+                  />
+                ))}
 
-              {/* FAB Center Slot */}
-              <div className="flex-1 flex justify-center items-center">
-                <FloatingAddMenu
-                  onAddExpense={handleAddExpense}
-                  onFuelSuccess={() => setLogs(fuelService.getLogs())}
-                  onOpenChange={setIsFabOpen}
+                {/* FAB Center Slot */}
+                <div className="flex-1 flex justify-center items-center">
+                  <FloatingAddMenu
+                    onAddExpense={handleAddExpense}
+                    onFuelSuccess={() => setLogs(fuelService.getLogs())}
+                    onOpenChange={setIsFabOpen}
+                    onNavigate={navigate}
+                  />
+                </div>
+
+                {/* Right Nav Items */}
+                {rightNav.map(item => (
+                  <NavItem
+                    key={item.id}
+                    item={item}
+                    active={activeTab === item.id}
+                    onClick={() => navigate(item.id)}
+                  />
+                ))}
+
+                {/* More overflow — swipe hint if needed */}
+                <MoreNavButton
+                  items={moreNav}
+                  activeTab={activeTab}
                   onNavigate={navigate}
                 />
               </div>
-
-              {/* Right Nav Items */}
-              {rightNav.map(item => (
-                <NavItem
-                  key={item.id}
-                  item={item}
-                  active={activeTab === item.id}
-                  onClick={() => navigate(item.id)}
-                />
-              ))}
-
-              {/* More overflow — swipe hint if needed */}
-              <MoreNavButton
-                items={moreNav}
-                activeTab={activeTab}
-                onNavigate={navigate}
-              />
-            </div>
-          </nav>
+            </motion.nav>
+          </div>
 
           {/* Delete Confirmation Dialog */}
           <AlertDialog open={!!expenseToDelete} onOpenChange={(open) => !open && setExpenseToDelete(null)}>
@@ -555,26 +559,46 @@ function NavItem({
   item, active, onClick
 }: { item: { id: Tab; label: string; icon: any }; active: boolean; onClick: () => void }) {
   const Icon = item.icon;
+  const reduceMotion = useReducedMotion();
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="flex-1 flex flex-col items-center justify-center gap-1 h-full relative transition-colors duration-150 press-scale"
+      className="flex-1 flex flex-col items-center justify-center gap-1 h-[54px] rounded-[18px] relative transition-transform duration-100 active:scale-[0.95] cursor-pointer"
       aria-label={item.label}
+      aria-current={active ? 'page' : undefined}
     >
       {active && (
-        <span className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-[2px] bg-primary rounded-full" />
+        <motion.span
+          layoutId="liquid-dock-active-pill"
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }
+          }
+          className="absolute inset-0.5 rounded-[16px] bg-[#5659E8]/[0.10] dark:bg-white/[0.11] border border-[#5659E8]/[0.14] dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+        />
+      )}
+      {active && (
+        <span className="absolute top-1 left-1/2 -translate-x-1/2 w-5 h-[2.5px] bg-[#5659E8] dark:bg-[#A5A2F7] rounded-full z-10" />
       )}
       <Icon
         className={cn(
-          'h-[18px] w-[18px] transition-colors duration-150',
-          active ? 'text-primary' : 'text-muted-foreground'
+          'relative z-10 h-[18px] w-[18px] transition-colors duration-200',
+          active
+            ? 'text-[#5659E8] dark:text-[#A5A2F7]'
+            : 'text-[#858591] dark:text-white/65'
         )}
-        strokeWidth={1.6}
+        strokeWidth={active ? 1.9 : 1.6}
       />
-      <span className={cn(
-        'text-[11px] font-medium leading-none transition-colors duration-150',
-        active ? 'text-foreground' : 'text-muted-foreground'
-      )}>
+      <span
+        className={cn(
+          'relative z-10 text-[11px] font-medium leading-none transition-colors duration-200',
+          active
+            ? 'text-[#5659E8] dark:text-white'
+            : 'text-[#777783] dark:text-white/65'
+        )}
+      >
         {item.label}
       </span>
     </button>
@@ -586,33 +610,53 @@ function MoreNavButton({
   items, activeTab, onNavigate
 }: { items: { id: Tab | 'diagnostics'; label: string; icon: any }[]; activeTab: Tab; onNavigate: (t: Tab | 'diagnostics') => void }) {
   const [open, setOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
   const hasActive = items.some(i => i.id === activeTab);
+  const isHighlighted = open || hasActive;
 
   return (
     <>
       <button
+        type="button"
         onClick={() => { haptics.selection(); setOpen(o => !o); }}
-        className="flex-1 flex flex-col items-center justify-center gap-1 h-full relative press-scale"
+        className="flex-1 flex flex-col items-center justify-center gap-1 h-[54px] rounded-[18px] relative transition-transform duration-100 active:scale-[0.95] cursor-pointer"
         aria-label="More"
       >
-        {hasActive && (
-          <span className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-[2px] bg-primary rounded-full" />
+        {isHighlighted && (
+          <motion.span
+            layoutId={hasActive ? 'liquid-dock-active-pill' : undefined}
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }
+            }
+            className="absolute inset-0.5 rounded-[16px] bg-[#5659E8]/[0.10] dark:bg-white/[0.11] border border-[#5659E8]/[0.14] dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+          />
         )}
-        <div className="flex flex-col items-center justify-center gap-[3px] h-[18px] w-[18px]">
+        {isHighlighted && (
+          <span className="absolute top-1 left-1/2 -translate-x-1/2 w-5 h-[2.5px] bg-[#5659E8] dark:bg-[#A5A2F7] rounded-full z-10" />
+        )}
+        <div className="relative z-10 flex flex-col items-center justify-center gap-[3px] h-[18px] w-[18px]">
           {[0, 1, 2].map(i => (
             <span
               key={i}
               className={cn(
-                'block h-[1.5px] w-3.5 rounded-full transition-colors duration-150',
-                (open || hasActive) ? 'bg-primary' : 'bg-muted-foreground'
+                'block h-[1.5px] w-3.5 rounded-full transition-colors duration-200',
+                isHighlighted
+                  ? 'bg-[#5659E8] dark:bg-[#A5A2F7]'
+                  : 'bg-[#858591] dark:bg-white/65'
               )}
             />
           ))}
         </div>
-        <span className={cn(
-          'text-[11px] font-medium leading-none transition-colors duration-150',
-          (open || hasActive) ? 'text-foreground' : 'text-muted-foreground'
-        )}>
+        <span
+          className={cn(
+            'relative z-10 text-[11px] font-medium leading-none transition-colors duration-200',
+            isHighlighted
+              ? 'text-[#5659E8] dark:text-white'
+              : 'text-[#777783] dark:text-white/65'
+          )}
+        >
           More
         </span>
       </button>

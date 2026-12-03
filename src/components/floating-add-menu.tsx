@@ -1,5 +1,5 @@
 import { useState, useRef, useLayoutEffect, useEffect, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { Plus, Receipt, Camera, Utensils, Fuel, Clapperboard, Dumbbell } from 'lucide-react';
 import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import { Expense } from '@/types/expense';
 import { walletService } from '@/lib/modules-storage';
+import { mediaService } from '@/lib/media-service';
 import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
@@ -29,18 +30,83 @@ export interface FabActionDef {
   icon: any;
   accentClass: string;
   activeBgClass: string;
+  glassStyle: {
+    background: string;
+    boxShadow: string;
+  };
 }
 
 export const ALL_FAB_ACTIONS: FabActionDef[] = [
-  { id: 'watchlist', label: 'Watchlist', icon: Clapperboard, accentClass: 'text-module-watchlist', activeBgClass: 'bg-module-watchlist/20 border-module-watchlist' },
-  { id: 'dining',    label: 'Dining',    icon: Utensils,     accentClass: 'text-module-dining',    activeBgClass: 'bg-module-dining/20 border-module-dining' },
-  { id: 'fuel',      label: 'Fuel',      icon: Fuel,         accentClass: 'text-module-garage',    activeBgClass: 'bg-module-garage/20 border-module-garage' },
-  { id: 'snap',      label: 'Wallet',    icon: Camera,       accentClass: 'text-primary',          activeBgClass: 'bg-primary/20 border-primary' },
-  { id: 'gym',       label: 'Workout',   icon: Dumbbell,     accentClass: 'text-module-gym',       activeBgClass: 'bg-module-gym/20 border-module-gym' },
-  { id: 'expense',   label: 'Expense',   icon: Receipt,      accentClass: 'text-module-finance',   activeBgClass: 'bg-module-finance/20 border-module-finance' },
+  {
+    id: 'watchlist',
+    label: 'Watchlist',
+    icon: Clapperboard,
+    accentClass: 'text-module-watchlist',
+    activeBgClass: 'bg-module-watchlist/20 border-module-watchlist',
+    glassStyle: {
+      background: 'linear-gradient(135deg, rgba(146, 85, 216, 0.86) 0%, rgba(173, 124, 232, 0.74) 100%)',
+      boxShadow: '0 8px 20px rgba(146, 85, 216, 0.34), 0 2px 6px rgba(146, 85, 216, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.44)',
+    },
+  },
+  {
+    id: 'dining',
+    label: 'Dining',
+    icon: Utensils,
+    accentClass: 'text-module-dining',
+    activeBgClass: 'bg-module-dining/20 border-module-dining',
+    glassStyle: {
+      background: 'linear-gradient(135deg, rgba(227, 148, 42, 0.88) 0%, rgba(242, 180, 82, 0.76) 100%)',
+      boxShadow: '0 8px 20px rgba(233, 161, 59, 0.34), 0 2px 6px rgba(233, 161, 59, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.46)',
+    },
+  },
+  {
+    id: 'fuel',
+    label: 'Fuel',
+    icon: Fuel,
+    accentClass: 'text-module-garage',
+    activeBgClass: 'bg-module-garage/20 border-module-garage',
+    glassStyle: {
+      background: 'linear-gradient(135deg, rgba(78, 108, 164, 0.88) 0%, rgba(110, 142, 198, 0.76) 100%)',
+      boxShadow: '0 8px 20px rgba(82, 112, 168, 0.34), 0 2px 6px rgba(82, 112, 168, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.44)',
+    },
+  },
+  {
+    id: 'snap',
+    label: 'Wallet',
+    icon: Camera,
+    accentClass: 'text-primary',
+    activeBgClass: 'bg-primary/20 border-primary',
+    glassStyle: {
+      background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.88) 0%, rgba(96, 165, 250, 0.76) 100%)',
+      boxShadow: '0 8px 20px rgba(59, 130, 246, 0.34), 0 2px 6px rgba(59, 130, 246, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.44)',
+    },
+  },
+  {
+    id: 'gym',
+    label: 'Workout',
+    icon: Dumbbell,
+    accentClass: 'text-module-gym',
+    activeBgClass: 'bg-module-gym/20 border-module-gym',
+    glassStyle: {
+      background: 'linear-gradient(135deg, rgba(54, 166, 107, 0.88) 0%, rgba(57, 175, 161, 0.76) 100%)',
+      boxShadow: '0 8px 20px rgba(54, 166, 107, 0.34), 0 2px 6px rgba(54, 166, 107, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.44)',
+    },
+  },
+  {
+    id: 'expense',
+    label: 'Expense',
+    icon: Receipt,
+    accentClass: 'text-module-finance',
+    activeBgClass: 'bg-module-finance/20 border-module-finance',
+    glassStyle: {
+      background: 'linear-gradient(135deg, rgba(86, 89, 232, 0.88) 0%, rgba(133, 133, 245, 0.76) 100%)',
+      boxShadow: '0 8px 20px rgba(86, 89, 232, 0.36), 0 2px 6px rgba(86, 89, 232, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.44)',
+    },
+  },
 ];
 
 export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onNavigate }: FloatingAddMenuProps) {
+  const reduceMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
@@ -257,7 +323,7 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
   const handleClick = () => {
     // If opened via long-press/swipe, pointerup already handled it
     if (openedByGestureRef.current) return;
-    haptics.selection();
+    haptics.medium();
     if (isOpen) {
       closeMenu();
     } else {
@@ -298,7 +364,7 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
               className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
               style={{ left: 0, top: -54 }}
             >
-              <div className="px-3 py-1 rounded-full bg-card border border-border-strong shadow-md whitespace-nowrap">
+              <div className="px-3.5 py-1.5 rounded-full garage-glass whitespace-nowrap">
                 <span className={cn(
                   'text-xs font-medium transition-colors duration-100',
                   highlightedAction ? 'text-foreground' : 'text-muted-foreground'
@@ -336,15 +402,16 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
                 >
                   <div
                     className={cn(
-                      'w-12 h-12 rounded-[14px] border flex items-center justify-center shadow-md transition-colors duration-100',
+                      'w-12 h-12 rounded-[16px] border flex items-center justify-center backdrop-blur-xl transition-all duration-150',
                       isHighlighted
-                        ? cn(action.activeBgClass, 'ring-2 ring-ring/40')
-                        : 'bg-card border-border-strong hover:bg-surface-2'
+                        ? 'border-white/60 ring-2 ring-white/40 brightness-110'
+                        : 'border-white/30'
                     )}
+                    style={action.glassStyle}
                   >
                     <Icon
-                      className={cn('h-5 w-5 transition-colors', action.accentClass)}
-                      strokeWidth={1.7}
+                      className="h-5 w-5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]"
+                      strokeWidth={1.9}
                     />
                   </div>
                 </motion.button>
@@ -359,24 +426,28 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
   return (
     <>
       {/* FAB Core */}
-      <div ref={fabRef} className="relative flex items-center justify-center w-12 h-12">
+      <div ref={fabRef} className="relative flex items-center justify-center w-[50px] h-[50px] -translate-y-1">
         <motion.button
           type="button"
           onPointerDown={handlePointerDown}
           onClick={handleClick}
           animate={{ rotate: isOpen ? 45 : 0 }}
-          whileTap={{ scale: 0.95 }}
-          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 420, damping: 24 }
+          }
           className={cn(
-            'relative z-[110] w-12 h-12 rounded-[16px] flex items-center justify-center transition-colors shadow-glow border select-none',
+            'relative z-[110] w-[50px] h-[50px] rounded-[16px] flex items-center justify-center transition-colors select-none cursor-pointer',
             isOpen
-              ? 'bg-destructive border-destructive text-destructive-foreground'
-              : 'bg-indigo-gradient border-primary/20 text-white'
+              ? 'bg-destructive border border-destructive text-destructive-foreground shadow-lg'
+              : 'liquid-glass-fab text-white'
           )}
           style={{ touchAction: 'none' }}
           aria-label={isOpen ? 'Close quick add' : 'Hold and swipe or tap to add'}
         >
-          <Plus className="h-5 w-5" strokeWidth={2} />
+          <Plus className="h-[22px] w-[22px]" strokeWidth={2.1} />
         </motion.button>
       </div>
 
@@ -409,10 +480,10 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
       <MediaEntryForm
         open={showMediaForm}
         onOpenChange={setShowMediaForm}
-        onSave={() => {
+        onSubmit={(item) => {
+          mediaService.addMedia(item);
           window.dispatchEvent(new CustomEvent('media-updated'));
         }}
-        trigger={<div className="hidden" />}
       />
       <GymEntryForm
         open={showGymForm}
