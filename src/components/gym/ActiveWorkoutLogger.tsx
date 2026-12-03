@@ -13,7 +13,7 @@ import { WorkoutLog, LoggedExercise, ExerciseSet, Exercise } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
 import { SpotifyGymWidget } from './SpotifyGymWidget';
 import {

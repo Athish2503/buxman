@@ -7,7 +7,7 @@ import {
   PanelLeftClose, PanelLeftOpen, Sun, Moon, RotateCcw
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 import { Expense, ExpenseStatus } from '@/types/expense';
 import { storageService } from '@/lib/storage';

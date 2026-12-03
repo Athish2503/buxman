@@ -779,6 +779,20 @@
 }
 
 /* ─────────────────────────────────────────────
+   DYNAURA DYNAMIC ISLAND TOAST THEME BLENDING
+   ───────────────────────────────────────────── */
+.dynaura-root {
+  --dynaura-font: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --dynaura-duration: 420ms;
+  z-index: 10050 !important;
+}
+
+/* Dark-mode map tiles for free OpenStreetMap layer */
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
+}
+
+/* ─────────────────────────────────────────────
    REDUCED MOTION SUPPORT
    ───────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

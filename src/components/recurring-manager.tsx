@@ -7,7 +7,7 @@ import { recurringService } from '@/lib/recurring';
 import { categoryService, iconMap } from '@/lib/category-service';
 import { haptics } from '@/lib/haptics';
 import { formatCurrency, cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Switch } from '@/components/ui/switch';
 import { RefreshCw } from 'lucide-react';
 

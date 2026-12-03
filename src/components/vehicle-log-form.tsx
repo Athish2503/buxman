@@ -12,7 +12,7 @@ import { storageService } from '@/lib/storage';
 import { Expense } from '@/types/expense';
 import { haptics } from '@/lib/haptics';
 import { cn, formatCurrency } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { format } from 'date-fns';
 
 interface VehicleLogFormProps {

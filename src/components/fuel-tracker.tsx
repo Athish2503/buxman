@@ -24,7 +24,7 @@ import { storageService } from '@/lib/storage';
 import { Expense } from '@/types/expense';
 import { haptics } from '@/lib/haptics';
 import { formatCurrency, cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { VehicleLogForm } from './vehicle-log-form';
 import { VehicleForm } from './vehicle-form';

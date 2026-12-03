@@ -19,7 +19,7 @@ import { foodService } from '@/lib/food-service';
 import { DishEditor } from './DishEditor';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { geocoder } from '@/lib/geocoder';
 import { LocationPicker } from './LocationPicker';
 

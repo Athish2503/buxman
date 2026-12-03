@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { permissions } from '@/lib/permissions';
 import { haptics } from '@/lib/haptics';
 import { App } from '@capacitor/app';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 export function FinancialPermissionGuidance({ onComplete }: { onComplete: () => void }) {
   const [status, setStatus] = useState({ notifications: false, overlay: false });

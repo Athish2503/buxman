@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface FriendSearchSelectorProps {
   mode?: 'single' | 'multi';

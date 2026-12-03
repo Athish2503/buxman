@@ -1,5 +1,5 @@
 import { haptics } from './haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 export interface UpiPaymentDetails {
   payeeVpa: string;

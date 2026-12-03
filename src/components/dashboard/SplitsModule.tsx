@@ -17,7 +17,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import QRCode from 'qrcode';
 import confetti from 'canvas-confetti';
 import { audio } from '@/lib/audio';

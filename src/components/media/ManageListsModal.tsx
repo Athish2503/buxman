@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { mediaService } from '@/lib/media-service';
 import { MediaRecommendation, CustomMediaList } from '@/types/media';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 const COLOR_PRESETS = [

@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { WorkoutLog } from '@/types/gym';
 import { Dumbbell, Trophy, Calendar, Clock, Share2, Copy, Check, Flame } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
 
 interface WorkoutShareCardProps {

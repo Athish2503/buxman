@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import FinancialNotification from '../lib/financial-notifications';
 import { useTransactionStore } from '../lib/useTransactionStore';
 import { categoryService } from '../lib/category-service';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { haptics } from '../lib/haptics';
 
 // Module-level cache to ensure persistent set deduplication across strict mode double mounts or component lifecycles

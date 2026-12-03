@@ -15,7 +15,7 @@ import {
 import { formatCurrency, cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import QRCode from 'qrcode';

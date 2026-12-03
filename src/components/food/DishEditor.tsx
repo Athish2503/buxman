@@ -14,7 +14,7 @@ import { RichTextToolbar } from './RichTextToolbar';
 import { FormattedText } from './FormattedText';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface DishEditorProps {
   dish: Dish;

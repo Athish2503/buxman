@@ -3,7 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { Plus, Receipt, Camera, Utensils, Fuel, Clapperboard, Dumbbell } from 'lucide-react';
 import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 import { Expense } from '@/types/expense';
 import { walletService } from '@/lib/modules-storage';

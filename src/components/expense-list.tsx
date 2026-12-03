@@ -7,7 +7,7 @@ import {
   MoreVertical, ArrowUpDown, Tag, Share2, ZoomIn, RefreshCw,
   Camera, Calendar, Users, Radio
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { ContactlessExchangeModal } from '@/components/nfc/ContactlessExchangeModal';
 
 import { Button } from '@/components/ui/button';

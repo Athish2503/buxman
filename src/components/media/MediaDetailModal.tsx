@@ -11,7 +11,7 @@ import { MediaRecommendation } from '@/types/media';
 import { PLATFORM_CONFIG } from './platformConfig';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 export interface MediaDetailModalProps {
   item: MediaRecommendation | null;

@@ -7,7 +7,7 @@ import { User, Check, X, Search, UserPlus, CheckCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface ContactSelectorProps {
   selectedIds: string[];

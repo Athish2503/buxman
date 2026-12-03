@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Bell, Phone, Zap, RotateCcw, Check, BatteryCharging, AlertTriangle, Bug, Terminal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { SubModuleHeader } from './Common';
 import FinancialNotification from '@/lib/financial-notifications';

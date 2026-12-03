@@ -13,7 +13,7 @@ import { VehicleRate, FuelLog } from '@/types/modules';
 import { formatCurrency, cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
 import { mileageService } from '@/lib/modules-storage';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   AreaChart,
   Area,

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 // Import Leaflet styles
 import 'leaflet/dist/leaflet.css';
@@ -80,12 +80,10 @@ export function LocationPicker({
       // Add Zoom Control at bottom right
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-      // Add premium Dark Maps tile layer
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 20,
+      // Free OpenStreetMap tiles (no API key / subscription required)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 19,
       }).addTo(map);
 
       // Register map click listener to place pin
@@ -96,6 +94,11 @@ export function LocationPicker({
 
       mapInstanceRef.current = map;
       setMapLoaded(true);
+
+      // Ensure Leaflet recalculates size inside animated sheets/modals
+      setTimeout(() => {
+        map?.invalidateSize();
+      }, 250);
     };
 
     initMap();
@@ -124,13 +127,11 @@ export function LocationPicker({
     }
 
     if (lat !== undefined && lng !== undefined) {
-      // Define custom green/purple glowing pin matching style
       const customPin = L.divIcon({
         className: 'custom-leaflet-marker',
         html: `
           <div class="relative flex items-center justify-center w-8 h-8">
-            <div class="absolute w-6 h-6 rounded-full opacity-35 animate-ping bg-primary"></div>
-            <div class="relative w-6 h-6 rounded-full border border-white/20 shadow-glow flex items-center justify-center bg-primary" style="box-shadow: 0 0 12px var(--primary);">
+            <div class="relative w-7 h-7 rounded-full border-2 border-white shadow-md flex items-center justify-center bg-primary">
               <svg class="h-3.5 w-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                 <circle cx="12" cy="10" r="3" />
@@ -228,20 +229,15 @@ export function LocationPicker({
       return;
     }
 
-    // Debounce autocompleting queries from OpenStreetMap
+    // Debounce autocompleting queries via Photon + Nominatim fallback
     autocompleteTimeoutRef.current = setTimeout(() => {
-      fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(val)}&limit=5`, {
-        headers: { 'User-Agent': 'Buxman-Dining-Map-Geocoder' }
-      })
-        .then((res) => (res.ok ? res.json() : []))
+      geocoder.searchSuggestions(val)
         .then((data) => {
-          if (Array.isArray(data)) {
-            setSuggestions(data);
-            setShowSuggestions(data.length > 0);
-          }
+          setSuggestions(data);
+          setShowSuggestions(data.length > 0);
         })
         .catch((err) => console.warn('Autocomplete fetch failed', err));
-    }, 500);
+    }, 350);
   };
 
   // Resolve typed coords or Google Maps link immediately
@@ -340,7 +336,7 @@ export function LocationPicker({
               }
             }}
             placeholder="Type address, search query or paste Google Maps URL"
-            className="h-11 bg-background/50 border-white/10 text-sm font-medium rounded-2xl pl-10 pr-10 focus:border-primary/50 transition-all"
+            className="h-11 bg-input-bg border-border text-sm font-medium rounded-2xl pl-10 pr-10 focus:border-primary transition-colors"
             autoComplete="off"
           />
           <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-primary" />
@@ -352,7 +348,7 @@ export function LocationPicker({
               <button
                 type="button"
                 onClick={triggerManualSearch}
-                className="p-1.5 hover:bg-white/5 rounded-lg text-muted-foreground hover:text-foreground transition-all"
+                className="p-1.5 hover:bg-surface-3 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
               >
                 <Search className="h-4 w-4" />
               </button>
@@ -362,19 +358,22 @@ export function LocationPicker({
 
         {/* Floating Suggestions Dropdown */}
         {showSuggestions && suggestions.length > 0 && (
-          <div className="absolute top-full left-0 right-0 z-[1050] mt-2 bg-card/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden p-1 max-h-56 overflow-y-auto no-scrollbar">
-            <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/60 px-3 py-1.5 border-b border-white/5">Suggested Addresses</p>
+          <div className="absolute top-full left-0 right-0 z-[1050] mt-2 bg-card border border-border rounded-2xl shadow-xl overflow-hidden p-1.5 max-h-56 overflow-y-auto no-scrollbar">
+            <p className="text-[11px] font-medium text-muted-foreground px-3 py-1.5 border-b border-border">Suggested addresses</p>
             {suggestions.map((item, idx) => (
               <button
                 key={idx}
                 type="button"
-                onClick={() => handleSelectSuggestion(item)}
-                className="w-full px-3 py-2 text-left hover:bg-primary/10 transition-colors flex flex-col gap-0.5 text-xs rounded-xl group"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  handleSelectSuggestion(item);
+                }}
+                className="w-full px-3 py-2 text-left hover:bg-selected transition-colors flex flex-col gap-0.5 text-xs rounded-xl group"
               >
-                <span className="font-bold text-white group-hover:text-primary transition-colors truncate w-full">
+                <span className="font-semibold text-foreground group-hover:text-primary transition-colors truncate w-full">
                   {item.display_name.split(',')[0]}
                 </span>
-                <span className="text-[10px] text-muted-foreground/60 truncate w-full">
+                <span className="text-[11px] text-muted-foreground truncate w-full">
                   {item.display_name.split(',').slice(1).join(',').trim()}
                 </span>
               </button>
@@ -384,29 +383,29 @@ export function LocationPicker({
       </div>
 
       {/* Mini Leaflet Map Container */}
-      <div className="relative rounded-[2rem] overflow-hidden border border-white/10 shadow-xl bg-black/45">
+      <div className="relative rounded-2xl overflow-hidden border border-border shadow-sm bg-surface-2">
         <div
           ref={mapContainerRef}
-          className="w-full h-48 rounded-[2rem]"
+          className="w-full h-48 rounded-2xl"
           style={{ zIndex: 1 }}
         />
 
         {/* Map Overlays for verification */}
         <div className="absolute bottom-2 left-2 z-[999] flex flex-wrap gap-1.5 pointer-events-none">
           {hasCoords ? (
-            <Badge className="bg-emerald-500/80 border-transparent text-white text-[9px] font-bold py-1 px-2.5 backdrop-blur-md flex items-center gap-1 shadow-md">
+            <Badge className="bg-success text-success-foreground border-transparent text-[10px] font-medium py-0.5 px-2.5 flex items-center gap-1 shadow-sm">
               <CheckCircle2 className="h-3 w-3" />
-              VERIFIED PIN
+              Verified pin
             </Badge>
           ) : (
-            <Badge className="bg-rose-500/80 border-transparent text-white text-[9px] font-bold py-1 px-2.5 backdrop-blur-md flex items-center gap-1 shadow-md animate-pulse">
+            <Badge className="bg-destructive text-destructive-foreground border-transparent text-[10px] font-medium py-0.5 px-2.5 flex items-center gap-1 shadow-sm">
               <AlertTriangle className="h-3 w-3" />
-              COORDINATES MISSING
+              Tap map or search to pin
             </Badge>
           )}
 
           {hasCoords && (
-            <Badge className="bg-black/75 border-white/10 text-white/70 text-[9px] font-medium py-1 px-2.5 backdrop-blur-md shadow-md">
+            <Badge className="bg-card/90 border-border text-foreground text-[10px] font-mono py-0.5 px-2 backdrop-blur-md shadow-sm tabular-nums">
               {lat!.toFixed(4)}, {lng!.toFixed(4)}
             </Badge>
           )}
@@ -417,7 +416,7 @@ export function LocationPicker({
           <button
             type="button"
             onClick={handleRecenter}
-            className="absolute top-2 right-2 z-[999] p-2 bg-black/75 hover:bg-black border border-white/10 rounded-xl text-white/80 hover:text-white transition-all shadow-md cursor-pointer"
+            className="absolute top-2 right-2 z-[999] p-2 bg-card/90 hover:bg-card border border-border rounded-xl text-foreground transition-colors shadow-sm cursor-pointer"
             title="Recenter pin"
           >
             <Crosshair className="h-3.5 w-3.5" />
@@ -425,9 +424,9 @@ export function LocationPicker({
         )}
       </div>
 
-      <p className="text-[9px] text-muted-foreground/50 font-medium px-1.5 flex items-center gap-1 leading-normal">
-        <Compass className="h-3 w-3 shrink-0 text-primary" />
-        Address not exact? Paste a Google Maps link or drag the map pin to manually correct the restaurant location.
+      <p className="text-[11px] text-muted-foreground px-1 flex items-center gap-1.5 leading-normal">
+        <Compass className="h-3.5 w-3.5 shrink-0 text-primary" />
+        Search an address, paste a Google Maps link, or tap/drag the map pin.
       </p>
     </div>
   );

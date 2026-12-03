@@ -14,7 +14,7 @@ import { FriendSearchSelector } from '@/components/split/FriendSearchSelector';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
 import { cn, rewardBurst } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { omdbService, MediaSearchSuggestion } from '@/lib/omdb-service';
 import { PLATFORM_LIST, PLATFORM_CONFIG } from './platformConfig';
 

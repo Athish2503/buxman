@@ -11,7 +11,7 @@ import { SplitBillSection } from '@/components/split';
 import { ExpenseSplit } from '@/types/split';
 import { settingsService } from '@/lib/settings';
 import QRCode from 'qrcode';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface PendingTransactionsModalProps {
   onAddExpense: (expense: Expense) => void;

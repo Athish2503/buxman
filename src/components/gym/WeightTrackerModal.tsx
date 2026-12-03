@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BodyMetricLog } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
 
 interface WeightTrackerModalProps {

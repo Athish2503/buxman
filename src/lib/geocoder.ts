@@ -215,17 +215,55 @@ export const geocoder = {
   },
 
   /**
-   * Reverse-geocodes coordinates via OpenStreetMap Nominatim to return a clean street address.
+   * Search autocomplete suggestions via Photon (CORS-friendly OSM) with Nominatim fallback.
+   */
+  async searchSuggestions(query: string): Promise<Array<{ display_name: string; lat: string; lon: string }>> {
+    const q = query.trim();
+    if (!q) return [];
+
+    // 1. Photon (Komoot) - fast, free, no API key, built for autocomplete
+    try {
+      const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.features?.length > 0) {
+          return data.features.map((f: any) => {
+            const p = f.properties || {};
+            const parts = [p.name, p.street, p.district, p.city || p.town || p.village, p.state, p.country].filter(Boolean);
+            const uniqueParts = Array.from(new Set(parts));
+            return {
+              display_name: uniqueParts.join(', ') || q,
+              lat: String(f.geometry.coordinates[1]),
+              lon: String(f.geometry.coordinates[0]),
+            };
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Photon autocomplete failed, falling back to Nominatim', e);
+    }
+
+    // 2. Nominatim fallback (no custom User-Agent header to avoid CORS preflight)
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=5`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) return data;
+      }
+    } catch (e) {
+      console.warn('Nominatim autocomplete failed', e);
+    }
+
+    return [];
+  },
+
+  /**
+   * Reverse-geocodes coordinates via OpenStreetMap Nominatim (with Photon fallback).
    */
   async reverseGeocode(lat: number, lng: number): Promise<string | null> {
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
-        {
-          headers: {
-            'User-Agent': 'Buxman-Dining-Map-Geocoder'
-          }
-        }
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
       );
       if (response.ok) {
         const data = await response.json();
@@ -234,7 +272,21 @@ export const geocoder = {
         }
       }
     } catch (e) {
-      console.warn('Reverse geocoding failed', e);
+      console.warn('Nominatim reverse geocoding failed, trying Photon', e);
+    }
+
+    try {
+      const res = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`);
+      if (res.ok) {
+        const data = await res.json();
+        const p = data?.features?.[0]?.properties;
+        if (p) {
+          const parts = [p.name, p.street, p.city || p.town, p.state, p.country].filter(Boolean);
+          if (parts.length > 0) return Array.from(new Set(parts)).join(', ');
+        }
+      }
+    } catch (e) {
+      console.warn('Photon reverse geocoding failed', e);
     }
     return null;
   },
@@ -285,28 +337,18 @@ export const geocoder = {
       }
     }
 
-    // 4. Normal text address geocoding: try online Nominatim API search first
+    // 4. Normal text address geocoding: try Photon first, then Nominatim
     try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1`,
-        {
-          headers: {
-            'User-Agent': 'Buxman-Dining-Map-Geocoder'
-          }
-        }
-      );
-      if (response.ok) {
-        const data = await response.json();
-        if (data && data.length > 0) {
-          const lat = parseFloat(data[0].lat);
-          const lng = parseFloat(data[0].lon);
-          if (!isNaN(lat) && !isNaN(lng)) {
-            return { 
-              lat, 
-              lng, 
-              address: data[0].display_name || searchQuery 
-            };
-          }
+      const suggestions = await this.searchSuggestions(searchQuery);
+      if (suggestions.length > 0) {
+        const lat = parseFloat(suggestions[0].lat);
+        const lng = parseFloat(suggestions[0].lon);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          return {
+            lat,
+            lng,
+            address: suggestions[0].display_name || searchQuery,
+          };
         }
       }
     } catch (e) {

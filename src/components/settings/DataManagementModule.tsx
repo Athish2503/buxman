@@ -5,7 +5,7 @@ import {
   X, RefreshCw, Clapperboard, ExternalLink, Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { storageEngine } from '@/lib/storage-engine';
 import { SubModuleHeader } from './Common';

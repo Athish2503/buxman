@@ -7,7 +7,7 @@ import { smsInboxScanner, ScanResult, ScannedExpenseItem } from '@/lib/sms-inbox
 import { storageService } from '@/lib/storage';
 import { permissions } from '@/lib/permissions';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Capacitor } from '@capacitor/core';
 
 interface SmsInboxScannerModalProps {

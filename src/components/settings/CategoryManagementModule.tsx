@@ -1,6 +1,6 @@
 import { Plus, Edit3, Eye, EyeOff, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { CategoryDefinition, categoryService, iconMap } from '@/lib/category-service';
 import { SubModuleHeader } from './Common';

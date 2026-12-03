@@ -1,13 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Plus, Dumbbell, Check, Activity, Sparkles, Filter } from 'lucide-react';
+import { Search, Plus, Dumbbell, Check, Activity, Zap, Trophy, Heart, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Exercise, MuscleGroup, EquipmentType } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
+import { cn } from '@/lib/utils';
 
 interface ExerciseLibraryModalProps {
   isOpen: boolean;
@@ -24,15 +24,15 @@ const EQUIPMENT_TYPES: EquipmentType[] = [
 ];
 
 const MUSCLE_COLORS: Record<string, string> = {
-  Chest: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40',
-  Back: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/40',
-  Legs: 'bg-purple-500/20 text-purple-400 border-purple-500/40',
-  Shoulders: 'bg-amber-500/20 text-amber-400 border-amber-500/40',
-  Biceps: 'bg-pink-500/20 text-pink-400 border-pink-500/40',
-  Triceps: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/40',
-  Abs: 'bg-teal-500/20 text-teal-400 border-teal-500/40',
-  Cardio: 'bg-rose-500/20 text-rose-400 border-rose-500/40',
-  'Full Body': 'bg-blue-500/20 text-blue-400 border-blue-500/40',
+  Chest: 'bg-success/12 text-success border-success/25',
+  Back: 'bg-info/12 text-info border-info/25',
+  Legs: 'bg-primary/12 text-primary border-primary/25',
+  Shoulders: 'bg-warning/15 text-warning border-warning/30',
+  Biceps: 'bg-primary/12 text-primary border-primary/25',
+  Triceps: 'bg-info/12 text-info border-info/25',
+  Abs: 'bg-mint/12 text-mint border-mint/25',
+  Cardio: 'bg-destructive/12 text-destructive border-destructive/25',
+  'Full Body': 'bg-primary/12 text-primary border-primary/25',
 };
 
 export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
@@ -64,11 +64,11 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
   }, [exercises, search, selectedMuscle, selectedCategory]);
 
   const CATEGORY_CHIPS = [
-    { label: 'All Activities', value: 'ALL', icon: '⚡' },
-    { label: 'Gym Strength', value: 'Gym Strength', icon: '🏋️' },
-    { label: 'Racket & Sports', value: 'Racket & Ball Sports', icon: '🎾' },
-    { label: 'Outdoor & Cardio', value: 'Outdoor & Cardio', icon: '🏃' },
-    { label: 'Mind & Mobility', value: 'Mind & Mobility', icon: '🧘' },
+    { label: 'All activities', value: 'ALL', icon: Zap },
+    { label: 'Gym strength', value: 'Gym Strength', icon: Dumbbell },
+    { label: 'Racket & sports', value: 'Racket & Ball Sports', icon: Trophy },
+    { label: 'Outdoor & cardio', value: 'Outdoor & Cardio', icon: Activity },
+    { label: 'Mind & mobility', value: 'Mind & Mobility', icon: Heart },
   ];
 
   const handleCreateCustom = (e: React.FormEvent) => {
@@ -83,7 +83,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
       equipment: newExEquipment,
     });
     haptics.success();
-    toast.success('Custom exercise created!');
+    toast.success('Custom exercise created');
     onSelectExercise(created);
     setIsCreatingCustom(false);
     setNewExName('');
@@ -92,13 +92,13 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col bg-background/95 backdrop-blur-xl border-border/60 p-5 rounded-3xl overflow-hidden shadow-2xl">
+      <DialogContent className="max-w-lg max-h-[88dvh] flex flex-col bg-card border-border p-5 rounded-[24px] overflow-hidden shadow-xl">
         <DialogHeader className="pb-2 shrink-0">
-          <DialogTitle className="text-xl font-black text-foreground flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-              <Dumbbell className="w-4.5 h-4.5" />
+          <DialogTitle className="text-lg font-semibold text-foreground flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-primary/12 text-primary flex items-center justify-center">
+              <Dumbbell className="w-4 h-4" />
             </div>
-            Exercise Library
+            Exercise library
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             Select an exercise or filter by muscle group to add to your session.
@@ -109,72 +109,115 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
           <div className="flex flex-col flex-1 min-h-0 space-y-3">
             {/* Search Input */}
             <div className="relative shrink-0">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
               <Input
-                placeholder="Search exercise, muscle, or equipment..."
+                placeholder="Search exercise, muscle, or equipment"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 h-10 bg-muted/40 border-border/50 rounded-2xl text-xs font-bold"
+                className="pl-10 pr-9 h-10 bg-input-bg border-border rounded-xl text-xs font-medium"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-surface-3 hover:bg-surface-4 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
             {/* Activity Category Filter Scroll Bar */}
-            <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1 shrink-0 no-scrollbar">
-              {CATEGORY_CHIPS.map((cat) => (
-                <button
-                  key={cat.value}
-                  type="button"
-                  onClick={() => { haptics.selection(); setSelectedCategory(cat.value); }}
-                  className={`px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all border flex items-center gap-1 ${
-                    selectedCategory === cat.value
-                      ? 'bg-sky-500 text-white border-sky-400 shadow-sm shadow-sky-500/20'
-                      : 'bg-muted/30 text-muted-foreground border-border/40 hover:bg-muted/60'
-                  }`}
-                >
-                  <span>{cat.icon}</span>
-                  {cat.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 shrink-0 no-scrollbar">
+              {CATEGORY_CHIPS.map((cat) => {
+                const Icon = cat.icon;
+                const active = selectedCategory === cat.value;
+                return (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    onClick={() => { haptics.selection(); setSelectedCategory(cat.value); }}
+                    className={cn(
+                      'px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors border flex items-center gap-1.5',
+                      active
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-surface-2 text-muted-foreground border-border hover:text-foreground hover:bg-surface-3'
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    {cat.label}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Muscle Filter Scroll Bar - FIXED HEIGHT & SPACING */}
-            <div className="flex items-center gap-2 overflow-x-auto py-1 px-1 shrink-0 no-scrollbar">
+            {/* Muscle Filter Scroll Bar */}
+            <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 shrink-0 no-scrollbar">
               <button
                 type="button"
                 onClick={() => { haptics.selection(); setSelectedMuscle('ALL'); }}
-                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all border ${
+                className={cn(
+                  'px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors border',
                   selectedMuscle === 'ALL'
-                    ? 'bg-emerald-500 text-white border-emerald-400 shadow-md shadow-emerald-500/20'
-                    : 'bg-muted/40 text-muted-foreground border-border/40 hover:bg-muted/70'
-                }`}
+                    ? 'bg-selected text-primary border-primary/30 font-semibold'
+                    : 'bg-surface-2/60 text-muted-foreground border-border hover:text-foreground'
+                )}
               >
-                All Muscles
+                All muscles
               </button>
               {MUSCLE_GROUPS.map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => { haptics.selection(); setSelectedMuscle(m); }}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all border ${
+                  className={cn(
+                    'px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors border',
                     selectedMuscle === m
-                      ? 'bg-emerald-500 text-white border-emerald-400 shadow-md shadow-emerald-500/20'
-                      : 'bg-muted/40 text-muted-foreground border-border/40 hover:bg-muted/70'
-                  }`}
+                      ? 'bg-selected text-primary border-primary/30 font-semibold'
+                      : 'bg-surface-2/60 text-muted-foreground border-border hover:text-foreground'
+                  )}
                 >
                   {m}
                 </button>
               ))}
             </div>
 
+            {/* Count meta */}
+            <div className="flex items-center justify-between px-0.5 text-[11px] text-muted-foreground font-medium shrink-0">
+              <span className="tabular-nums">{filteredExercises.length} {filteredExercises.length === 1 ? 'exercise' : 'exercises'}</span>
+              {(selectedCategory !== 'ALL' || selectedMuscle !== 'ALL' || search) && (
+                <button
+                  type="button"
+                  onClick={() => { setSearch(''); setSelectedCategory('ALL'); setSelectedMuscle('ALL'); }}
+                  className="text-primary hover:underline"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+
             {/* Exercise List */}
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[260px] pb-2">
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[220px] pb-1 no-scrollbar">
               {filteredExercises.length === 0 ? (
-                <div className="text-center py-10 text-muted-foreground text-xs bg-muted/10 rounded-2xl border border-dashed border-border/40 p-4">
-                  No exercises matching "{search}".
+                <div className="text-center py-10 text-muted-foreground text-xs bg-surface-2/50 rounded-2xl border border-dashed border-border p-4 space-y-3">
+                  <p>No exercises matching "{search}".</p>
+                  {search.trim() && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => { setNewExName(search.trim()); setIsCreatingCustom(true); }}
+                      className="rounded-xl text-xs font-medium border-primary/30 text-primary hover:bg-selected"
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1.5" />
+                      Create "{search.trim()}"
+                    </Button>
+                  )}
                 </div>
               ) : (
                 filteredExercises.map((ex) => {
-                  const muscleBadgeStyle = MUSCLE_COLORS[ex.primaryMuscle] || 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
+                  const muscleBadgeStyle = MUSCLE_COLORS[ex.primaryMuscle] || 'bg-primary/12 text-primary border-primary/25';
                   return (
                     <button
                       key={ex.id}
@@ -183,32 +226,32 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                         onSelectExercise(ex);
                         onClose();
                       }}
-                      className="w-full text-left p-3.5 rounded-2xl bg-card/70 hover:bg-card border border-border/50 hover:border-emerald-500/50 transition-all flex items-center justify-between group shadow-sm"
+                      className="w-full text-left p-3.5 rounded-2xl bg-surface-2/50 hover:bg-surface-2 border border-border hover:border-primary/35 transition-colors flex items-center justify-between group active:scale-[0.99]"
                     >
-                      <div className="space-y-1.5">
-                        <div className="font-extrabold text-sm text-foreground group-hover:text-emerald-400 transition-colors flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                          {ex.name}
+                      <div className="space-y-1.5 min-w-0 pr-2">
+                        <div className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors flex items-center gap-2 truncate">
+                          <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                          <span className="truncate">{ex.name}</span>
                         </div>
                         
-                        {/* High-Contrast Badges */}
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg border ${muscleBadgeStyle}`}>
+                        {/* Badges */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${muscleBadgeStyle}`}>
                             {ex.primaryMuscle}
                           </span>
-                          <span className="text-[11px] font-bold text-cyan-300 bg-cyan-500/15 px-2.5 py-0.5 rounded-lg border border-cyan-500/30">
+                          <span className="text-[11px] font-medium text-muted-foreground bg-card px-2 py-0.5 rounded-md border border-border">
                             {ex.equipment}
                           </span>
                           {ex.isCustom && (
-                            <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                            <span className="text-[11px] font-medium text-warning bg-warning/10 px-2 py-0.5 rounded-md border border-warning/25">
                               Custom
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Plus className="w-4.5 h-4.5 text-emerald-400" />
+                      <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 opacity-80 group-hover:opacity-100 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                        <Plus className="w-4 h-4" />
                       </div>
                     </button>
                   );
@@ -221,33 +264,33 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               type="button"
               variant="outline"
               onClick={() => setIsCreatingCustom(true)}
-              className="w-full border-dashed border-emerald-500/40 hover:border-emerald-500 text-emerald-400 hover:bg-emerald-500/10 rounded-2xl py-3 text-xs font-bold shrink-0"
+              className="w-full border-dashed border-primary/35 hover:border-primary text-primary hover:bg-selected rounded-2xl h-10 text-xs font-medium shrink-0"
             >
-              <Plus className="w-4 h-4 mr-2" />
-              Create Custom Exercise
+              <Plus className="w-4 h-4 mr-1.5" />
+              Create custom exercise
             </Button>
           </div>
         ) : (
           /* Custom Exercise Form */
           <form onSubmit={handleCreateCustom} className="space-y-4 py-2">
             <div>
-              <label className="text-xs font-bold text-muted-foreground">Exercise Name</label>
+              <label className="text-xs font-medium text-muted-foreground">Exercise name</label>
               <Input
                 placeholder="e.g., Cable Face Pull"
                 value={newExName}
                 onChange={(e) => setNewExName(e.target.value)}
-                className="mt-1 h-10 bg-muted/40 rounded-xl font-bold text-xs"
+                className="mt-1.5 h-10 bg-input-bg border-border rounded-xl font-medium text-xs"
                 autoFocus
                 required
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-muted-foreground">Primary Muscle Group</label>
+              <label className="text-xs font-medium text-muted-foreground">Primary muscle group</label>
               <select
                 value={newExMuscle}
                 onChange={(e) => setNewExMuscle(e.target.value as MuscleGroup)}
-                className="w-full mt-1 p-2.5 rounded-xl bg-muted/60 border border-border/50 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full mt-1.5 p-2.5 rounded-xl bg-input-bg border border-border text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 {MUSCLE_GROUPS.map((m) => (
                   <option key={m} value={m}>{m}</option>
@@ -256,11 +299,11 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-muted-foreground">Equipment Type</label>
+              <label className="text-xs font-medium text-muted-foreground">Equipment type</label>
               <select
                 value={newExEquipment}
                 onChange={(e) => setNewExEquipment(e.target.value as EquipmentType)}
-                className="w-full mt-1 p-2.5 rounded-xl bg-muted/60 border border-border/50 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full mt-1.5 p-2.5 rounded-xl bg-input-bg border border-border text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 {EQUIPMENT_TYPES.map((eq) => (
                   <option key={eq} value={eq}>{eq}</option>
@@ -273,16 +316,16 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 type="button"
                 variant="ghost"
                 onClick={() => setIsCreatingCustom(false)}
-                className="flex-1 rounded-xl text-xs"
+                className="flex-1 rounded-xl text-xs font-medium"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold"
+                className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl text-xs font-medium"
               >
                 <Check className="w-4 h-4 mr-1.5" />
-                Save Exercise
+                Save exercise
               </Button>
             </div>
           </form>

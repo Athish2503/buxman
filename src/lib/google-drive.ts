@@ -1,4 +1,4 @@
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { settingsService } from './settings';

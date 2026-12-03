@@ -6,7 +6,7 @@ import { Expense } from '@/types/expense';
 import { mileageService } from '@/lib/modules-storage';
 import { haptics } from '@/lib/haptics';
 import { formatCurrency, cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface MileageTrackerProps {
   onAddExpense: (e: Expense) => void;

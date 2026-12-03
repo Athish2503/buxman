@@ -10,7 +10,7 @@ import { VehicleRate } from '@/types/modules';
 import { mileageService } from '@/lib/modules-storage';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface VehicleFormProps {
   onSuccess: () => void;

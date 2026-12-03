@@ -18,7 +18,7 @@ import { PLATFORM_CONFIG, PLATFORM_LIST } from './platformConfig';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import confetti from 'canvas-confetti';
 import {
   AlertDialog,

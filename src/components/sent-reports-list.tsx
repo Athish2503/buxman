@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { FileText, CheckCircle2, Share2, Trash2, ChevronDown, ChevronUp, Clock, Calendar, Check } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 import { ReimbursementReport, Expense } from '@/types/expense';
 import { reimbursementService } from '@/lib/reimbursement-service';

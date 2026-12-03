@@ -1,7 +1,7 @@
 import html2canvas from 'html2canvas';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { jsPDF } from 'jspdf';
 
 export const shareService = {

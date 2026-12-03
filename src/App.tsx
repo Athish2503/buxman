@@ -1,7 +1,8 @@
-import { Toaster } from "@/components/ui/toaster";
+import { Toaster as DynauraToaster } from "dynaura";
+import "dynaura/styles-no-font.css";
 import { Capacitor } from "@capacitor/core";
-import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useTheme } from "@/hooks/useTheme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
@@ -25,6 +26,7 @@ import { App as CapApp } from "@capacitor/app";
 const queryClient = new QueryClient();
 
 const App = () => {
+  const { theme } = useTheme();
   const [isReady, setIsReady]   = useState(false);
   const [showSplash, setShowSplash] = useState(true); // always show splash on mount
   const [onboardingDone, setOnboardingDone] = useState(true);
@@ -109,16 +111,41 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <ThemeEngine />
-        <Toaster />
-        <Sonner
-          position="top-center"
-          toastOptions={{
-            classNames: {
-              toast: 'bg-card border border-border shadow-md text-foreground rounded-xl',
-              success: '!text-success',
-              error: '!text-destructive',
-            }
-          }}
+        <DynauraToaster
+          position="top"
+          offset={14}
+          swipe="edge"
+          timer={true}
+          haptics={true}
+          theme={
+            theme === 'dark'
+              ? {
+                  background: '#1C1C28',
+                  foreground: '#F4F4FA',
+                  muted: '#B0B0BF',
+                  ring: '#343443',
+                  button: '#6869ED',
+                  success: '#3CB878',
+                  error: '#E36D6D',
+                  warning: '#E8AE4E',
+                  info: '#6869ED',
+                  loading: '#8585F5',
+                  live: '#3CB878',
+                }
+              : {
+                  background: '#24242D',
+                  foreground: '#FFFFFF',
+                  muted: '#C8C8D4',
+                  ring: '#343443',
+                  button: '#5659E8',
+                  success: '#36A66B',
+                  error: '#DC6666',
+                  warning: '#E3A440',
+                  info: '#8585F5',
+                  loading: '#8585F5',
+                  live: '#36A66B',
+                }
+          }
         />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>

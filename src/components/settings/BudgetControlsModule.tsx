@@ -2,7 +2,7 @@ import { Plus, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn, formatCurrency } from '@/lib/utils';
 import { AppSettings, BudgetGoal, ExpenseCategory } from '@/types/expense';
 import { CategoryDefinition, categoryService, iconMap } from '@/lib/category-service';

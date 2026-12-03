@@ -4,7 +4,7 @@ import { SubModuleHeader, Field } from './Common';
 import { User, Sparkles, Check, AtSign, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { AVATAR_ICON_OPTIONS, UserAvatarIcon, getAvatarOption } from '@/lib/avatar-icons.tsx';
 

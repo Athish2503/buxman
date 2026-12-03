@@ -7,7 +7,7 @@ import { NAV_ITEMS_CONFIG, Tab } from '@/lib/nav-config';
 import { ALL_FAB_ACTIONS } from '@/components/floating-add-menu';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 interface NavigationSettingsModuleProps {
   onBack: () => void;

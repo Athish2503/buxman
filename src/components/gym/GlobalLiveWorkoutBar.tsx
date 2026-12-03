@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { WorkoutLog, Exercise, LoggedExercise } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
 import { haptics } from '@/lib/haptics';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { ActiveWorkoutLogger } from './ActiveWorkoutLogger';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
 import {

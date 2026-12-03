@@ -17,7 +17,7 @@ import { RoutineManager } from './RoutineManager';
 import { ActiveWorkoutLogger } from './ActiveWorkoutLogger';
 import { MuscleHeatmap } from './MuscleHeatmap';
 import { WorkoutShareCard } from './WorkoutShareCard';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 

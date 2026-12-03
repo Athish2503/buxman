@@ -1,5 +1,5 @@
 import { Shield, Moon, Sun, Monitor, Palette, Volume2, RotateCcw } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { AppSettings } from '@/types/expense';
 import { biometrics } from '@/lib/biometrics';

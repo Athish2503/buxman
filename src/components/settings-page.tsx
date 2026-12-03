@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { 
   Settings, Trash2, ShieldAlert, ChevronLeft, RotateCcw, X, Palette, MoreHorizontal
 } from 'lucide-react';

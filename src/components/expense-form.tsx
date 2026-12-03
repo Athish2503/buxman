@@ -29,7 +29,7 @@ import { storageService } from '@/lib/storage';
 import { vendorService } from '@/lib/recurring';
 import { haptics } from '@/lib/haptics';
 import { cn, rewardBurst } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { VoiceInput } from './voice-input';
 import { localIntelligence } from '@/lib/intelligence';
 import { contactService } from '@/lib/contact-service';
@@ -103,9 +103,11 @@ function FormBody({
   const [split, setSplit] = useState<ExpenseSplit | undefined>(initialData?.split);
   const [paidBy, setPaidBy] = useState<string | undefined>(initialData?.paidBy);
   const [splitKey, setSplitKey] = useState(0);
-  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting }, reset } =
+  const { register, handleSubmit, setValue, watch, clearErrors, formState: { errors, isSubmitting, isSubmitted }, reset } =
     useForm<FormData>({
       resolver: zodResolver(expenseSchema),
+      mode: 'onSubmit',
+      reValidateMode: 'onChange',
       defaultValues: initialData
         ? {
             vendor:      initialData.vendor,
@@ -292,16 +294,6 @@ function FormBody({
       if (!isEdit) {
         haptics.success();
         rewardBurst();
-        reset({
-          vendor: '',
-          amount: undefined as any,
-          date: format(new Date(), 'yyyy-MM-dd'),
-          category: '',
-          description: '',
-          status: 'pending',
-          projectCode: '',
-          isReimbursement: false,
-        }); 
         setReceiptPreview(null); 
         setTags([]); 
         setTagInput('');
@@ -310,7 +302,30 @@ function FormBody({
         setSplitKey(prev => prev + 1);
         setManualCategorySet(false);
         setSuccess(false);
-        toast.success('Expense saved! Form fully reset for a new entry.');
+        // Reset on next tick so react-hook-form's handleSubmit finishes before clearing isSubmitted & errors
+        setTimeout(() => {
+          reset(
+            {
+              vendor: '',
+              amount: undefined as any,
+              date: format(new Date(), 'yyyy-MM-dd'),
+              category: '',
+              description: '',
+              status: 'pending',
+              projectCode: '',
+              isReimbursement: false,
+            },
+            {
+              keepErrors: false,
+              keepDirty: false,
+              keepIsSubmitted: false,
+              keepTouched: false,
+              keepSubmitCount: false,
+            }
+          );
+          clearErrors();
+        }, 0);
+        toast.success('Expense saved! Ready for next entry.');
       } else {
         setSuccess(false);
         onDone?.();
@@ -343,7 +358,7 @@ function FormBody({
             value={amount !== undefined && amount !== null && !isNaN(amount) ? amount : ''}
             onChange={(e) => {
               const val = e.target.value;
-              setValue('amount', val === '' ? (undefined as any) : parseFloat(val), { shouldValidate: true });
+              setValue('amount', val === '' ? (undefined as any) : parseFloat(val), { shouldValidate: isSubmitted });
             }}
             placeholder="0.00"
             className={cn(
@@ -363,7 +378,7 @@ function FormBody({
             </div>
             <Input
               value={watch('vendor') || ''}
-              onChange={(e) => setValue('vendor', e.target.value, { shouldValidate: true })}
+              onChange={(e) => setValue('vendor', e.target.value, { shouldValidate: isSubmitted })}
               onFocus={() => setShowVendors(true)}
               onBlur={() => setTimeout(() => setShowVendors(false), 200)}
               placeholder="e.g. Swiggy"
@@ -376,7 +391,7 @@ function FormBody({
                   <button
                     key={v}
                     type="button"
-                    onClick={() => { setValue('vendor', v, { shouldValidate: true }); setShowVendors(false); }}
+                    onClick={() => { setValue('vendor', v, { shouldValidate: isSubmitted }); setShowVendors(false); }}
                     className="w-full px-4 py-2.5 text-left text-sm hover:bg-selected/60 transition-colors border-b border-border/50 last:border-0 flex items-center gap-2"
                   >
                     <div className="h-1.5 w-1.5 rounded-full bg-primary" />
@@ -415,7 +430,7 @@ function FormBody({
                 type="button"
                 onClick={() => {
                   haptics.light();
-                  setValue('category', key, { shouldValidate: true });
+                  setValue('category', key, { shouldValidate: isSubmitted });
                   setManualCategorySet(true);
                 }}
                 className={cn(

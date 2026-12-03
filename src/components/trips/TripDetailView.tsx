@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Plus, Receipt, User, Wallet, CheckCircle2, AlertCircle, Trash2, Zap } from 'lucide-react';
 import { ExpenseForm } from '../expense-form';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Edit2, Settings2, Share2, Copy, Download, ExternalLink, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { ContactSelector } from '../split/ContactSelector';

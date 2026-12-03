@@ -12,7 +12,7 @@ import { haptics } from '@/lib/haptics';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import confetti from 'canvas-confetti';
 import { AVATAR_ICON_OPTIONS, UserAvatarIcon } from '@/lib/avatar-icons.tsx';

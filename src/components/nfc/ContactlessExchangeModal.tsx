@@ -16,7 +16,7 @@ import {
   Share2
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';

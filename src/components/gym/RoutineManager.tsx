@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { WorkoutRoutine, MuscleGroup, Exercise } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
 
 interface RoutineManagerProps {

@@ -9,7 +9,7 @@ import { Expense } from '@/types/expense';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays } from 'date-fns';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useLongPress } from '@/hooks/useLongPress';
 import { notificationService } from '@/lib/notifications';
 import { ImageViewer } from './image-viewer';

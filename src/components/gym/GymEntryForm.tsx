@@ -14,7 +14,7 @@ import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
 import { createPortal } from 'react-dom';
 import { cn, rewardBurst } from '@/lib/utils';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 export interface GymEntryFormProps {
   open: boolean;

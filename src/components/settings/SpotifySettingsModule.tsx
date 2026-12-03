@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Music, Key, LogOut, CheckCircle2, ChevronLeft, ExternalLink, Sparkles, RefreshCw, ShieldCheck, Radio, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
 import { spotifyService, SpotifyUserProfile } from '@/lib/spotify-service';
 
