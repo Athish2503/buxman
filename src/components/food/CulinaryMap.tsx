@@ -87,13 +87,12 @@ export function CulinaryMap({ experiences, onSelectExperience }: CulinaryMapProp
         const hasDisliked = exp.dishes.some((d) => d.status === 'not-recommended');
         const glowColor = hasLiked ? '#10B981' : hasDisliked ? '#F43F5E' : '#7C3AED';
 
-        // Custom Neon glowing Marker
+        // Custom Marker
         const customMarkerIcon = L.divIcon({
           className: 'custom-leaflet-marker',
           html: `
             <div class="relative flex items-center justify-center w-8 h-8">
-              <div class="absolute w-6 h-6 rounded-full opacity-35 animate-ping" style="background-color: ${glowColor};"></div>
-              <div class="relative w-5.5 h-5.5 rounded-full border border-white/20 shadow-glow flex items-center justify-center transition-all duration-300 hover:scale-110" style="background-color: ${glowColor}; box-shadow: 0 0 10px ${glowColor};">
+              <div class="relative w-6 h-6 rounded-full border border-white/30 shadow-md flex items-center justify-center" style="background-color: ${glowColor};">
                 <svg class="h-3 w-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v4M21 2v20M17 2v10h4"/>
                 </svg>
@@ -106,24 +105,21 @@ export function CulinaryMap({ experiences, onSelectExperience }: CulinaryMapProp
 
         // Popup Container Element
         const popupContainer = document.createElement('div');
-        popupContainer.className = 'custom-leaflet-popup-content p-4 rounded-[1.8rem] bg-black/85 border border-white/10 text-white font-sans text-xs w-48 shadow-2xl relative overflow-hidden backdrop-blur-md';
+        popupContainer.className = 'custom-leaflet-popup-content p-4 rounded-2xl bg-card border border-border text-foreground font-sans text-xs w-48 shadow-lg relative overflow-hidden';
         
-        // Add decorative glow
         popupContainer.innerHTML = `
-          <div class="absolute -right-4 -top-4 w-12 h-12 rounded-full blur-xl opacity-30" style="background-color: ${glowColor};"></div>
           <div class="space-y-2 relative z-10">
-            <div class="flex items-center justify-between text-[8px] font-black uppercase tracking-widest text-muted-foreground/60">
+            <div class="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
               <span style="color: ${glowColor};">${exp.cuisine || 'Dining'}</span>
               <span>${exp.visitDate ? new Date(exp.visitDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Undated'}</span>
             </div>
-            <h4 class="font-black text-[13px] text-white tracking-tight leading-tight">${exp.restaurantName}</h4>
-            <div class="flex items-center gap-1 text-[9px] text-white/50">
-              <span>📍</span>
-              <span class="truncate max-w-[120px] font-medium">${exp.location?.address.split(',')[0] || 'Unknown address'}</span>
+            <h4 class="font-semibold text-sm text-foreground tracking-tight leading-tight">${exp.restaurantName}</h4>
+            <div class="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <span class="truncate max-w-[140px]">${exp.location?.address.split(',')[0] || 'Unknown address'}</span>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-white/5">
-              <span class="text-[8px] font-black uppercase text-white/40 tracking-wider">${exp.dishes.length} Items</span>
-              <button id="popup-btn-${exp.id}" class="px-3 py-1 bg-primary text-white text-[9px] font-black uppercase tracking-wider rounded-xl hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border-none shadow-glow-sm">
+            <div class="flex items-center justify-between pt-2 border-t border-border">
+              <span class="text-[11px] font-medium text-muted-foreground">${exp.dishes.length} items</span>
+              <button id="popup-btn-${exp.id}" class="px-3 py-1 bg-primary text-primary-foreground text-[11px] font-medium rounded-lg hover:opacity-90 transition-opacity cursor-pointer border-none">
                 Open
               </button>
             </div>
@@ -216,17 +212,17 @@ export function CulinaryMap({ experiences, onSelectExperience }: CulinaryMapProp
         {/* Map Container */}
         <div
           ref={mapContainerRef}
-          className="w-full h-[55vh] md:h-[60vh] rounded-[2.5rem] overflow-hidden border border-white/10 shadow-2xl relative"
+          className="w-full h-[55vh] md:h-[60vh] rounded-[20px] overflow-hidden border border-border shadow-sm relative"
         />
 
         {/* Empty state overlay if no pins available */}
         {experiencesWithCoords.length === 0 && (
-          <div className="absolute inset-0 z-[1000] flex flex-col items-center justify-center text-center p-6 bg-black/60 backdrop-blur-sm rounded-[2.5rem]">
-            <div className="h-16 w-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
-              <ChefHat className="h-8 w-8 text-muted-foreground/30 animate-pulse" />
+          <div className="absolute inset-0 z-[1000] flex flex-col items-center justify-center text-center p-6 bg-background/80 backdrop-blur-sm rounded-[20px]">
+            <div className="h-14 w-14 rounded-2xl bg-surface-2 border border-border flex items-center justify-center mb-4">
+              <ChefHat className="h-7 w-7 text-muted-foreground" />
             </div>
-            <h3 className="font-bold text-sm">No Pinned Locations Yet</h3>
-            <p className="text-xs text-muted-foreground/60 max-w-xs mt-1">
+            <h3 className="font-semibold text-sm text-foreground">No pinned locations yet</h3>
+            <p className="text-xs text-muted-foreground max-w-xs mt-1">
               Add addresses with valid locations in your entries to see pins populated on this map.
             </p>
           </div>

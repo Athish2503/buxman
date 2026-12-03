@@ -246,8 +246,8 @@ export const GymDashboard: React.FC = () => {
             <Flame className="w-4 h-4 text-orange-400" />
           </div>
           <div className="mt-2">
-            <div className="text-xl font-black text-foreground">{thisWeekLogs.length} Sessions</div>
-            <span className="text-[10px] text-emerald-400 font-medium">Goal: 4/week</span>
+            <div className="text-xl font-semibold text-foreground tabular-nums">{thisWeekLogs.length} Sessions</div>
+            <span className="text-[11px] text-success font-medium">Goal: 4/week</span>
           </div>
         </div>
 
@@ -258,15 +258,15 @@ export const GymDashboard: React.FC = () => {
             <Scale className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="mt-2">
-            <div className="text-xl font-black text-foreground">
+            <div className="text-xl font-semibold text-foreground tabular-nums">
               {latestMetric ? `${latestMetric.weightKg} kg` : '--'}
             </div>
             {targetWeight ? (
-              <span className="text-[10px] text-emerald-400 font-medium flex items-center gap-0.5">
+              <span className="text-[11px] text-success font-medium flex items-center gap-0.5">
                 <Target className="w-3 h-3 inline" /> Goal: {targetWeight} kg
               </span>
             ) : weightDelta !== 0 ? (
-              <span className={`text-[10px] font-medium flex items-center gap-0.5 ${weightDelta < 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+              <span className={`text-[11px] font-medium flex items-center gap-0.5 ${weightDelta < 0 ? 'text-success' : 'text-warning'}`}>
                 {weightDelta < 0 ? <ArrowDownRight className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
                 {Math.abs(weightDelta).toFixed(1)} kg delta
               </span>
@@ -281,10 +281,10 @@ export const GymDashboard: React.FC = () => {
             <Trophy className="w-4 h-4 text-amber-400" />
           </div>
           <div className="mt-2">
-            <div className="text-xl font-black text-foreground">
+            <div className="text-xl font-semibold text-foreground tabular-nums">
               {(totalVolumeThisWeek / 1000).toFixed(1)}k kg
             </div>
-            <span className="text-[10px] text-muted-foreground font-medium">This week total</span>
+            <span className="text-[11px] text-muted-foreground font-medium">This week total</span>
           </div>
         </div>
 
@@ -295,10 +295,10 @@ export const GymDashboard: React.FC = () => {
             <Sparkles className="w-4 h-4 text-cyan-400" />
           </div>
           <div className="mt-2">
-            <div className="text-xl font-black text-foreground">
+            <div className="text-xl font-semibold text-foreground tabular-nums">
               {topLiftWeight > 0 ? `${topLiftWeight} kg` : '--'}
             </div>
-            <span className="text-[10px] text-muted-foreground font-medium truncate block">
+            <span className="text-[11px] text-muted-foreground font-medium truncate block">
               {topLiftName || 'All time max'}
             </span>
           </div>

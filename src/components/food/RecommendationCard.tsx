@@ -167,35 +167,33 @@ export const RecommendationCard = forwardRef<HTMLDivElement, RecommendationCardP
       <motion.div
         layoutId={`card-${recommendation.id}`}
         onClick={() => { haptics.selection(); onClose?.(); }}
-        className="relative group min-h-[128px] rounded-[2rem] overflow-hidden border border-white/10 shadow-2xl cursor-pointer bg-card/30 backdrop-blur-md transition-all duration-300 hover:border-primary/30 hover:shadow-primary/5 active:scale-[0.98]"
+        className="relative group min-h-[128px] rounded-[20px] overflow-hidden border border-border shadow-sm cursor-pointer bg-card transition-colors duration-150 hover:border-border-strong active:scale-[0.99]"
       >
-        <div className="absolute inset-0 z-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 group-hover:from-primary/10 group-hover:to-secondary/8 transition-all duration-500" />
-        
-        <div className="relative z-10 h-full flex items-center p-5 gap-5">
+        <div className="relative z-10 h-full flex items-center p-5 gap-4">
           {/* Wishlist Avatar Badge */}
-          <div className="relative z-10 flex flex-col items-center justify-center shrink-0 w-16 h-20 rounded-2xl bg-white/5 border border-white/5 group-hover:bg-primary/10 group-hover:border-primary/20 transition-all duration-300 shadow-sm">
-            <Heart className="h-7 w-7 text-primary animate-pulse opacity-80" />
-            <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest leading-none mt-1">
-              WISHLIST
+          <div className="relative z-10 flex flex-col items-center justify-center shrink-0 w-16 h-20 rounded-2xl bg-surface-2 border border-border group-hover:bg-selected group-hover:border-primary/25 transition-colors duration-150">
+            <Heart className="h-6 w-6 text-primary" />
+            <span className="text-[11px] font-medium text-muted-foreground leading-none mt-1.5">
+              Wishlist
             </span>
           </div>
           
-          <div className="flex-1 min-w-0 flex flex-col justify-center py-1">
-             <div className="flex flex-wrap items-center gap-2 mb-1.5">
+          <div className="flex-1 min-w-0 flex flex-col justify-center py-0.5">
+             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                 {cuisine && (
-                  <span className="text-[8px] font-black text-primary uppercase tracking-[0.2em] bg-primary/10 px-2 py-0.5 rounded-md border border-primary/15 shadow-sm">
+                  <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/15">
                     {cuisine}
                   </span>
                 )}
-                <span className="text-[8px] font-black text-muted-foreground/75 uppercase tracking-wider bg-white/5 px-2 py-0.5 rounded-md border border-white/5 flex items-center gap-0.5 shadow-sm">
+                <span className="text-[11px] font-medium text-muted-foreground bg-surface-2 px-2 py-0.5 rounded-md border border-border flex items-center gap-0.5">
                   {[...Array(4)].map((_, i) => (
                     <span 
                       key={i} 
                       className={cn(
-                        "text-[8px] font-black leading-none",
+                        "text-[11px] font-semibold leading-none",
                         i < (priceRange === 'budget' ? 1 : priceRange === 'mid' ? 2 : priceRange === 'premium' ? 3 : 4) 
                           ? "text-primary" 
-                          : "text-muted-foreground/20"
+                          : "text-muted-foreground/30"
                       )}
                     >
                       ₹
@@ -203,36 +201,36 @@ export const RecommendationCard = forwardRef<HTMLDivElement, RecommendationCardP
                   ))}
                 </span>
                 {recommendedBy && (
-                  <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest bg-white/5 px-2 py-0.5 rounded-md border border-white/5 shadow-sm truncate max-w-[120px]">
+                  <span className="text-[11px] font-medium text-muted-foreground bg-surface-2 px-2 py-0.5 rounded-md border border-border truncate max-w-[140px]">
                     via {recommendedBy}
                   </span>
                 )}
              </div>
              
-             <h3 className="text-xl font-black tracking-tight text-foreground group-hover:text-primary transition-colors duration-300 break-words whitespace-normal leading-snug">
+             <h3 className="text-lg font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors duration-150 break-words whitespace-normal leading-snug">
                {restaurantName}
              </h3>
              
              {location?.address && (
-               <div className="flex items-center gap-1 mt-1 text-muted-foreground/50 text-[10px] font-semibold">
-                 <MapPin className="h-3 w-3 shrink-0 text-rose-400/70" />
+               <div className="flex items-center gap-1 mt-1 text-muted-foreground text-xs">
+                 <MapPin className="h-3 w-3 shrink-0 text-destructive/80" />
                  <span className="truncate">{location.address}</span>
                </div>
              )}
              
              {dishes.length > 0 && (
-               <div className="flex flex-wrap items-center gap-1.5 mt-3">
+               <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                  {dishes.slice(0, 3).map((dish, idx) => (
                    <span 
                      key={dish.id || idx}
-                     className="text-[8px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider border bg-white/5 text-muted-foreground/60 border-white/5"
+                     className="text-[11px] font-medium px-2 py-0.5 rounded-full border bg-surface-2 text-muted-foreground border-border"
                    >
                      {dish.name}
                    </span>
                  ))}
                  {dishes.length > 3 && (
-                   <span className="text-[8px] font-black text-muted-foreground/45 uppercase tracking-widest pl-0.5">
-                     +{dishes.length - 3} MORE
+                   <span className="text-[11px] font-medium text-muted-foreground pl-0.5">
+                     +{dishes.length - 3} more
                    </span>
                  )}
                </div>
@@ -240,8 +238,8 @@ export const RecommendationCard = forwardRef<HTMLDivElement, RecommendationCardP
           </div>
           
           <div className="flex items-center justify-center shrink-0 pl-1">
-            <div className="h-10 w-10 rounded-full bg-white/5 border border-white/5 text-muted-foreground/50 flex items-center justify-center transition-all duration-300 group-hover:bg-primary/20 group-hover:border-primary/30 group-hover:text-primary group-hover:scale-105 active:scale-95 shadow-sm">
-              <ChevronRight className="h-4.5 w-4.5 group-hover:translate-x-0.5 transition-transform duration-300" />
+            <div className="h-9 w-9 rounded-full bg-surface-2 border border-border text-muted-foreground flex items-center justify-center transition-colors duration-150 group-hover:bg-selected group-hover:border-primary/30 group-hover:text-primary">
+              <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
             </div>
           </div>
         </div>

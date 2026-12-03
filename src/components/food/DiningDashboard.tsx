@@ -375,20 +375,20 @@ export function DiningDashboard() {
       {/* Dynamic Content Area */}
       {activeSection === 'recommendations' ? (
         filteredRecommendations.length === 0 ? (
-          <div className="py-32 flex flex-col items-center justify-center text-center space-y-6 animate-in fade-in zoom-in duration-500">
-            <div className="h-24 w-24 rounded-[3rem] bg-white/5 border border-white/10 flex items-center justify-center shadow-2xl">
-              <Sparkles className="h-10 w-10 text-primary animate-pulse" />
+          <div className="py-24 flex flex-col items-center justify-center text-center space-y-5">
+            <div className="h-20 w-20 rounded-2xl bg-surface-2 border border-border flex items-center justify-center shadow-sm">
+              <Sparkles className="h-9 w-9 text-primary" strokeWidth={1.6} />
             </div>
-            <div className="max-w-xs space-y-2">
-              <h3 className="text-2xl font-black tracking-tight">Wishlist is empty</h3>
-              <p className="text-muted-foreground/60 text-sm font-medium">Save restaurant recommendations, what to try there, and who recommended them to try later!</p>
+            <div className="max-w-xs space-y-1.5">
+              <h3 className="text-xl font-semibold tracking-tight text-foreground">Wishlist is empty</h3>
+              <p className="text-muted-foreground text-sm">Save restaurant recommendations, what to try there, and who recommended them to try later.</p>
             </div>
             <Button 
               variant="outline" 
               onClick={() => setIsRecEntryFormOpen(true)}
-              className="h-12 px-8 rounded-2xl border-primary/20 text-primary hover:bg-primary/5 font-bold uppercase tracking-widest text-[10px]"
+              className="h-10 px-6 rounded-xl border-border text-primary hover:bg-selected font-medium text-xs"
             >
-              Add Recommendation
+              Add recommendation
             </Button>
           </div>
         ) : (
@@ -414,79 +414,76 @@ export function DiningDashboard() {
         /* Journal Viewport Rendering Logic */
         <>
           {viewMode === 'highlights' && bestExperience && (
-            <div className="space-y-6 animate-in fade-in-50 duration-700">
-              <div className="flex items-center justify-between px-2">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-xl bg-amber-500/20 flex items-center justify-center">
-                    <Sparkles className="h-4.5 w-4.5 text-amber-500 animate-pulse" />
+                  <div className="h-8 w-8 rounded-xl bg-warning/15 flex items-center justify-center">
+                    <Sparkles className="h-4 w-4 text-warning" />
                   </div>
-                  <h2 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground/80">Highest Rated Highlight</h2>
+                  <h2 className="text-sm font-semibold text-foreground">Highest rated highlight</h2>
                 </div>
-                <Badge variant="outline" className="border-amber-500/20 text-amber-500/80 bg-amber-500/5 text-[9px] font-black tracking-[0.1em] px-3">
-                  PREMIUM SELECTION
+                <Badge variant="outline" className="border-warning/30 text-warning bg-warning/10 text-[11px] font-medium px-2.5">
+                  Top pick
                 </Badge>
               </div>
 
-              <div className="relative rounded-[3rem] overflow-hidden bg-card/30 backdrop-blur-3xl border border-white/10 p-8 sm:p-12 shadow-3xl flex flex-col gap-8 justify-center text-left animate-in fade-in zoom-in duration-500">
-                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] -z-10 pointer-events-none opacity-50" />
-                <div className="absolute bottom-0 left-0 w-80 h-80 bg-amber-500/10 rounded-full blur-[100px] -z-10 pointer-events-none" />
-                
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3 text-[10px] font-black text-primary uppercase tracking-[0.25em]">
-                    <div className="h-px w-8 bg-primary/30" />
-                    Premium Highlight
+              <div className="relative rounded-[20px] overflow-hidden bg-card border border-border p-6 sm:p-8 shadow-sm flex flex-col gap-6 justify-center text-left">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2.5 text-xs font-medium text-primary">
+                    <div className="h-px w-6 bg-primary/40" />
+                    Highlight
                   </div>
 
-                  <h3 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-[0.9] text-foreground">
+                  <h3 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight text-foreground">
                     {bestExperience.restaurantName}
                   </h3>
                   
-                  <div className="flex flex-wrap items-center gap-4 text-xs font-black text-muted-foreground/60 uppercase tracking-widest pt-1">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-primary/60" /> 
-                      {bestExperience.visitDate ? format(new Date(bestExperience.visitDate), 'MMMM d, yyyy') : 'Undated Visit'}
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-muted-foreground pt-1">
+                    <div className="flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5 text-primary" /> 
+                      {bestExperience.visitDate ? format(new Date(bestExperience.visitDate), 'MMMM d, yyyy') : 'Undated visit'}
                     </div>
                     {bestExperience.cuisine && (
                       <>
-                        <div className="h-1.5 w-1.5 rounded-full bg-white/10" />
-                        <div className="flex items-center gap-2">
-                          <ChefHat className="h-4 w-4 text-primary/60" /> 
+                        <span className="text-border-strong">•</span>
+                        <div className="flex items-center gap-1.5">
+                          <ChefHat className="h-3.5 w-3.5 text-primary" /> 
                           {bestExperience.cuisine}
                         </div>
                       </>
                     )}
-                    <div className="h-1.5 w-1.5 rounded-full bg-white/10" />
-                    <span className="text-[10px] font-black text-primary uppercase tracking-widest bg-primary/10 px-3 py-1 rounded-full border border-primary/20">
-                      {bestExperience.dishes.length} Items Logged
+                    <span className="text-border-strong">•</span>
+                    <span className="text-xs font-medium text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
+                      {bestExperience.dishes.length} items logged
                     </span>
                   </div>
                 </div>
                 
-                <div className="relative py-2 pl-6 border-l-2 border-primary/30">
-                  <p className="text-lg sm:text-xl text-muted-foreground/90 leading-relaxed font-semibold italic">
-                    "{bestExperience.overallNotes || `Outstanding experience with highly recommended dishes. A truly premium addition to our logged dining timeline.`}"
+                <div className="relative py-1 pl-4 border-l-2 border-primary/30">
+                  <p className="text-base text-muted-foreground leading-relaxed">
+                    "{bestExperience.overallNotes || `Outstanding experience with highly recommended dishes.`}"
                   </p>
                 </div>
 
-                <div className="space-y-3">
-                  <h4 className="text-[10px] font-black text-muted-foreground/45 uppercase tracking-[0.2em]">Featured Dishes</h4>
-                  <div className="flex flex-wrap gap-2.5">
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-medium text-muted-foreground">Featured dishes</h4>
+                  <div className="flex flex-wrap gap-2">
                     {bestExperience.dishes.map((d, i) => (
                       <div 
                         key={i} 
                         className={cn(
-                          "flex items-center gap-2 px-4 py-2 rounded-2xl border shadow-sm transition-all duration-300 hover:scale-105 cursor-default",
-                          d.status === 'liked' ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" :
-                          d.status === 'not-recommended' ? "bg-rose-500/10 border-rose-500/20 text-rose-400" :
-                          "bg-white/5 border-white/10 text-muted-foreground"
+                          "flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium",
+                          d.status === 'liked' ? "bg-success/10 border-success/25 text-success" :
+                          d.status === 'not-recommended' ? "bg-destructive/10 border-destructive/25 text-destructive" :
+                          "bg-surface-2 border-border text-muted-foreground"
                         )}
                       >
                         {d.status === 'liked' ? (
-                          <Star className="h-3 w-3 fill-emerald-400 text-emerald-400" />
+                          <Star className="h-3 w-3 fill-current" />
                         ) : (
-                          <Utensils className="h-3 w-3 opacity-60" />
+                          <Utensils className="h-3 w-3 opacity-70" />
                         )}
-                        <span className="text-[11px] font-black uppercase tracking-widest">
+                        <span>
                           {d.name} {d.price && `(₹${d.price})`}
                         </span>
                       </div>
@@ -534,42 +531,42 @@ export function DiningDashboard() {
                         </span>
                       </div>
                       {exp.cuisine && (
-                        <span className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-[0.2em]">{exp.cuisine}</span>
+                        <span className="text-xs font-medium text-muted-foreground">{exp.cuisine}</span>
                       )}
                       
-                      <h3 className="text-2xl font-black tracking-tight text-foreground group-hover:text-primary transition-colors">{exp.restaurantName}</h3>
+                      <h3 className="text-xl font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">{exp.restaurantName}</h3>
                       
-                      <div className="flex items-center gap-5 pt-1">
-                        <div className="flex items-center gap-2">
-                          <Utensils className="h-3.5 w-3.5 text-muted-foreground/40" />
-                          <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest">
-                            {exp.dishes.length} Items
+                      <div className="flex items-center gap-4 pt-1">
+                        <div className="flex items-center gap-1.5">
+                          <Utensils className="h-3.5 w-3.5 text-muted-foreground" />
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {exp.dishes.length} items
                           </span>
                         </div>
                         {exp.dishes.some(d => d.status === 'liked') && (
-                          <div className="flex items-center gap-2">
-                            <Star className="h-3.5 w-3.5 text-emerald-400/60 fill-emerald-400/20" />
-                            <span className="text-[10px] font-bold text-emerald-400/60 uppercase tracking-widest">
-                              {exp.dishes.filter(d => d.status === 'liked').length} Favorites
+                          <div className="flex items-center gap-1.5">
+                            <Star className="h-3.5 w-3.5 text-success fill-success/20" />
+                            <span className="text-xs font-medium text-success">
+                              {exp.dishes.filter(d => d.status === 'liked').length} favorites
                             </span>
                           </div>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0 w-full sm:w-auto">
+                    <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
                       <Button 
                         variant="outline"
                         onClick={() => { setExpandedId(exp.id); }}
-                        className="flex-1 sm:flex-none h-12 rounded-2xl text-[10px] font-black uppercase tracking-widest bg-white/5 border-white/10 hover:bg-white/10 transition-all"
+                        className="flex-1 sm:flex-none h-10 rounded-xl text-xs font-medium bg-surface-2 border-border hover:bg-surface-3 transition-colors"
                       >
                         Details
                       </Button>
                       <Button 
                         onClick={() => triggerShare(exp)}
-                        className="flex-1 sm:flex-none h-12 rounded-2xl bg-primary text-white text-[10px] font-black uppercase tracking-widest gap-2 shadow-lg border-none hover:opacity-90 transition-all active:scale-95"
+                        className="flex-1 sm:flex-none h-10 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-medium gap-2 border-none transition-colors press-scale"
                       >
-                        <Share2 className="h-4 w-4" /> Share
+                        <Share2 className="h-3.5 w-3.5" /> Share
                       </Button>
                     </div>
                   </div>
@@ -593,20 +590,20 @@ export function DiningDashboard() {
           )}
 
           {filtered.length === 0 && (
-            <div className="py-32 flex flex-col items-center justify-center text-center space-y-6 animate-in fade-in zoom-in duration-500">
-              <div className="h-24 w-24 rounded-[3rem] bg-white/5 border border-white/10 flex items-center justify-center shadow-2xl">
-                <ChefHat className="h-10 w-10 text-muted-foreground/20" />
+            <div className="py-24 flex flex-col items-center justify-center text-center space-y-5">
+              <div className="h-20 w-20 rounded-2xl bg-surface-2 border border-border flex items-center justify-center shadow-sm">
+                <ChefHat className="h-9 w-9 text-muted-foreground" strokeWidth={1.6} />
               </div>
-              <div className="max-w-xs space-y-2">
-                <h3 className="text-2xl font-black tracking-tight">No experiences found</h3>
-                <p className="text-muted-foreground/60 text-sm font-medium">Try adjusting your filters or search terms to find what you're looking for.</p>
+              <div className="max-w-xs space-y-1.5">
+                <h3 className="text-xl font-semibold tracking-tight text-foreground">No experiences found</h3>
+                <p className="text-muted-foreground text-sm">Try adjusting your filters or search terms to find what you're looking for.</p>
               </div>
               <Button 
                 variant="outline" 
                 onClick={() => setIsEntryFormOpen(true)}
-                className="h-12 px-8 rounded-2xl border-primary/20 text-primary hover:bg-primary/5 font-bold uppercase tracking-widest text-[10px]"
+                className="h-10 px-6 rounded-xl border-border text-primary hover:bg-selected font-medium text-xs"
               >
-                Log New Visit
+                Log new visit
               </Button>
             </div>
           )}

@@ -374,34 +374,33 @@ export function MediaDashboard() {
 
       {/* ── Bento Stats ───────────────────────────────────────────────── */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="glass rounded-3xl p-4 border border-border/30 flex flex-col justify-between h-24">
-          <div className="h-8 w-8 rounded-xl bg-muted/40 flex items-center justify-center text-muted-foreground shrink-0">
-            <Tv className="h-4.5 w-4.5" />
+        <div className="bg-card rounded-[20px] p-4 border border-border shadow-sm flex flex-col justify-between h-24">
+          <div className="h-8 w-8 rounded-xl bg-surface-2 flex items-center justify-center text-muted-foreground shrink-0">
+            <Tv className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">To Watch</p>
-            <h3 className="text-xl font-display font-black text-foreground mt-0.5">{stats.toWatch}</h3>
+            <p className="text-xs font-medium text-muted-foreground">To watch</p>
+            <h3 className="text-xl font-display font-semibold text-foreground tabular-nums mt-0.5">{stats.toWatch}</h3>
           </div>
         </div>
 
-        <div className="glass rounded-3xl p-4 border border-border/30 flex flex-col justify-between h-24 relative overflow-hidden">
-          <div className="absolute right-0 top-0 h-10 w-10 bg-primary/10 rounded-full blur-xl animate-pulse" />
+        <div className="bg-card rounded-[20px] p-4 border border-border shadow-sm flex flex-col justify-between h-24">
           <div className="h-8 w-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-            <Play className="h-4.5 w-4.5 fill-primary/25" />
+            <Play className="h-4 w-4 fill-primary/25" />
           </div>
           <div>
-            <p className="text-[9px] font-black uppercase tracking-wider text-primary">Watching</p>
-            <h3 className="text-xl font-display font-black text-primary mt-0.5">{stats.watching}</h3>
+            <p className="text-xs font-medium text-primary">Watching</p>
+            <h3 className="text-xl font-display font-semibold text-primary tabular-nums mt-0.5">{stats.watching}</h3>
           </div>
         </div>
 
-        <div className="glass rounded-3xl p-4 border border-border/30 flex flex-col justify-between h-24">
-          <div className="h-8 w-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
-            <Check className="h-4.5 w-4.5" />
+        <div className="bg-card rounded-[20px] p-4 border border-border shadow-sm flex flex-col justify-between h-24">
+          <div className="h-8 w-8 rounded-xl bg-success/10 flex items-center justify-center text-success shrink-0">
+            <Check className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-[9px] font-black uppercase tracking-wider text-emerald-400">Completed</p>
-            <h3 className="text-xl font-display font-black text-emerald-400 mt-0.5">{stats.watched}</h3>
+            <p className="text-xs font-medium text-success">Completed</p>
+            <h3 className="text-xl font-display font-semibold text-success tabular-nums mt-0.5">{stats.watched}</h3>
           </div>
         </div>
       </div>
@@ -417,7 +416,7 @@ export function MediaDashboard() {
           (selectedFriendId !== 'all' ? 1 : 0);
 
         return (
-          <div className="glass rounded-3xl border border-border/30 overflow-hidden">
+          <div className="bg-card rounded-[20px] border border-border shadow-sm overflow-hidden">
 
             {/* ── Top row: search + friend + type + filter toggle ── */}
             <div className="flex flex-col md:flex-row gap-3 p-4 sm:p-5">
@@ -427,8 +426,8 @@ export function MediaDashboard() {
                 <Input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  placeholder="Search title, notes..."
-                  className="pl-10 pr-9 h-10 rounded-xl bg-background/50 border-border/40 text-xs font-bold"
+                  placeholder="Search title, notes"
+                  className="pl-10 pr-9 h-10 rounded-xl bg-input-bg border-border text-xs font-medium"
                 />
                 <AnimatePresence>
                   {search && (
@@ -438,7 +437,7 @@ export function MediaDashboard() {
                       exit={{ opacity: 0, scale: 0.6 }}
                       transition={{ duration: 0.15 }}
                       onClick={() => { haptics.light(); setSearch(''); }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-surface-3 hover:bg-surface-4 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <X className="h-3 w-3" />
                     </motion.button>
@@ -451,24 +450,24 @@ export function MediaDashboard() {
                 <select
                   value={selectedFriendId}
                   onChange={e => setSelectedFriendId(e.target.value)}
-                  className="bg-background/50 border border-border/40 hover:bg-muted/60 transition-colors text-xs font-bold rounded-xl px-3 py-2.5 outline-none cursor-pointer text-foreground flex-1 sm:flex-initial"
+                  className="bg-input-bg border border-border hover:bg-surface-2 transition-colors text-xs font-medium rounded-xl px-3 py-2 outline-none cursor-pointer text-foreground flex-1 sm:flex-initial"
                 >
-                  <option value="all">All Friends</option>
-                  <option value="self">Self Logged</option>
+                  <option value="all">All friends</option>
+                  <option value="self">Self logged</option>
                   {contacts.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
 
                 {/* Media Type Tabs */}
-                <div className="flex bg-muted/30 p-1 rounded-xl border border-border/10 shrink-0">
+                <div className="flex bg-surface-2 p-1 rounded-xl border border-border shrink-0">
                   {(['all', 'movie', 'series'] as const).map(type => (
                     <button
                       key={type}
                       onClick={() => { haptics.light(); setActiveType(type); }}
                       className={cn(
-                        "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
-                        activeType === type ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                        "px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors",
+                        activeType === type ? "bg-card text-primary font-semibold shadow-xs" : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {type}
@@ -477,12 +476,12 @@ export function MediaDashboard() {
                 </div>
 
                 {/* View Mode (Grid vs Kanban) */}
-                <div className="flex bg-muted/30 p-1 rounded-xl border border-border/10 shrink-0">
+                <div className="flex bg-surface-2 p-1 rounded-xl border border-border shrink-0">
                   <button
                     onClick={() => { haptics.light(); setViewMode('grid'); }}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
-                      viewMode === 'grid' ? "bg-card text-foreground shadow-sm font-bold" : "text-muted-foreground hover:text-foreground"
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                      viewMode === 'grid' ? "bg-card text-primary font-semibold shadow-xs" : "text-muted-foreground hover:text-foreground"
                     )}
                     title="Grid View"
                   >
@@ -492,8 +491,8 @@ export function MediaDashboard() {
                   <button
                     onClick={() => { haptics.light(); setViewMode('kanban'); }}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
-                      viewMode === 'kanban' ? "bg-primary text-white shadow-sm font-bold" : "text-muted-foreground hover:text-foreground"
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                      viewMode === 'kanban' ? "bg-primary text-primary-foreground shadow-xs font-semibold" : "text-muted-foreground hover:text-foreground"
                     )}
                     title="Kanban View"
                   >
@@ -506,16 +505,16 @@ export function MediaDashboard() {
                 <button
                   onClick={() => { haptics.light(); setFiltersOpen(o => !o); }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all shrink-0",
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors shrink-0",
                     filtersOpen
-                      ? "bg-primary/10 border-primary/20 text-primary"
-                      : "bg-background/20 border-border/30 text-muted-foreground hover:text-foreground hover:bg-muted/30"
+                      ? "bg-selected border-primary/25 text-primary"
+                      : "bg-surface-2 border-border text-muted-foreground hover:text-foreground hover:bg-surface-3"
                   )}
                 >
-                  <SlidersHorizontal className="h-3 w-3" />
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Filters</span>
                   {activeFilterCount > 0 && (
-                    <span className="h-4 min-w-[16px] px-1 rounded-full bg-primary text-white text-[9px] font-black flex items-center justify-center">
+                    <span className="h-4 min-w-[16px] px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold flex items-center justify-center tabular-nums">
                       {activeFilterCount}
                     </span>
                   )}
@@ -1373,8 +1372,8 @@ export function MediaDashboard() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="py-2 space-y-4 text-left">
-            <div className="space-y-1.5 text-center py-2 bg-black/10 border border-white/5 rounded-2xl">
-              <label className="text-[9px] font-black uppercase tracking-wider text-muted-foreground block mb-2">How was it?</label>
+            <div className="space-y-1.5 text-center py-3 bg-surface-2 border border-border rounded-2xl">
+              <label className="text-xs font-medium text-muted-foreground block mb-2">How was it?</label>
               <div className="flex justify-center gap-2">
                 {[1, 2, 3, 4, 5].map(stars => (
                   <button
@@ -1383,25 +1382,25 @@ export function MediaDashboard() {
                     onClick={() => { haptics.light(); setRateStars(stars); }}
                     className="p-1 hover:scale-110 transition-transform"
                   >
-                    <Star className={cn("h-8 w-8 transition-colors", stars <= rateStars ? "text-amber-400 fill-amber-400 drop-shadow-[0_0_5px_rgba(251,191,36,0.3)]" : "text-muted-foreground/30")} />
+                    <Star className={cn("h-8 w-8 transition-colors", stars <= rateStars ? "text-warning fill-warning" : "text-muted-foreground/30")} />
                   </button>
                 ))}
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Notes / Final Thoughts</Label>
+              <Label className="text-xs font-medium text-muted-foreground">Notes / final thoughts</Label>
               <Textarea
                 value={rateNotes}
                 onChange={e => setRateNotes(e.target.value)}
-                placeholder="Write your review here (optional)..."
-                className="bg-background/50 border-border/40 focus:border-primary/50 text-xs min-h-[90px] rounded-xl resize-none font-bold"
+                placeholder="Write your review here (optional)"
+                className="bg-input-bg border-border focus:border-primary text-xs min-h-[90px] rounded-xl resize-none"
               />
             </div>
           </div>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5">Cancel</AlertDialogCancel>
-            <Button onClick={handleSaveRate} className="rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white border-none text-xs font-bold px-4">
-              Complete Watch
+            <AlertDialogCancel className="rounded-xl border-border hover:bg-surface-2">Cancel</AlertDialogCancel>
+            <Button onClick={handleSaveRate} className="rounded-xl bg-success hover:bg-success/90 text-success-foreground border-none text-xs font-medium px-4">
+              Complete watch
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1409,19 +1408,19 @@ export function MediaDashboard() {
 
       {/* ── Confirm Delete Dialog ─────────────────────────────────────── */}
       <AlertDialog open={deletingItem !== null} onOpenChange={open => !open && setDeletingItem(null)}>
-        <AlertDialogContent className="rounded-3xl border-border/40 glass max-w-[90vw] sm:max-w-sm">
+        <AlertDialogContent className="rounded-3xl border-border bg-card max-w-[90vw] sm:max-w-sm">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5.5 w-5.5" />
-              <span>Delete Recommendation?</span>
+            <AlertDialogTitle className="text-lg font-semibold flex items-center gap-2 text-destructive">
+              <AlertCircle className="h-5 w-5" />
+              <span>Delete recommendation?</span>
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-xs leading-relaxed text-left">
               Are you sure you want to remove <strong>"{deletingItem?.title}"</strong> from your watchlist? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteItem} className="rounded-xl bg-destructive hover:bg-destructive/90 text-white border-none text-xs font-bold px-4">
+            <AlertDialogCancel className="rounded-xl border-border hover:bg-surface-2">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteItem} className="rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground border-none text-xs font-medium px-4">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -1436,25 +1435,21 @@ export function MediaDashboard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/80 backdrop-blur-md"
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm"
               onClick={() => setIsSurpriseOpen(false)}
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 15 }}
-              transition={{ type: 'spring', damping: 24, stiffness: 340 }}
-              className="relative z-10 glass rounded-3xl border border-border/40 p-4 sm:p-5 w-[88vw] max-w-[310px] max-h-[85vh] overflow-y-auto no-scrollbar shadow-2xl text-center flex flex-col items-center"
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 bg-card rounded-3xl border border-border p-4 sm:p-5 w-[88vw] max-w-[310px] max-h-[85vh] overflow-y-auto no-scrollbar shadow-xl text-center flex flex-col items-center"
             >
-              {/* Glow ambient background orbs */}
-              <div className="absolute -top-10 -right-10 h-32 w-32 bg-amber-500/20 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-10 -left-10 h-32 w-32 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
-
               {/* Close Button */}
               <button
                 type="button"
                 onClick={() => setIsSurpriseOpen(false)}
-                className="absolute top-3 right-3 h-6 w-6 rounded-full bg-muted/40 hover:bg-muted/70 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors z-20"
+                className="absolute top-3 right-3 h-7 w-7 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors z-20"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1462,14 +1457,14 @@ export function MediaDashboard() {
               <div className="relative z-10 flex flex-col items-center w-full">
                 {/* Animated 3D Rolling Dice */}
                 <motion.div
-                  animate={isShuffling ? { rotate: [0, -180, 360], scale: [1, 1.3, 0.9, 1] } : { rotate: 0, scale: 1 }}
+                  animate={isShuffling ? { rotate: [0, -180, 360], scale: [1, 1.2, 0.95, 1] } : { rotate: 0, scale: 1 }}
                   transition={{ duration: 0.35, ease: "easeInOut" }}
-                  className="text-2xl mb-0.5 flex items-center justify-center"
+                  className="text-2xl mb-1 flex items-center justify-center"
                 >
                   🎲
                 </motion.div>
 
-                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-400 mb-1.5">Tonight's Pick</span>
+                <span className="text-xs font-semibold text-warning mb-2">Tonight's pick</span>
 
                 {/* Animated Card Content (Smooth Card Swap) */}
                 <AnimatePresence mode="wait">

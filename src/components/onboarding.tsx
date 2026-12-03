@@ -378,11 +378,11 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
       {/* Progress Indicator Header */}
       <div className="safe-area-top w-full px-6 pt-12 z-10 flex flex-col gap-3">
-        <div className="flex justify-between items-center text-[10px] uppercase font-black tracking-widest text-muted-foreground">
-          <span>Onboarding Progress</span>
-          <span>Step {currentStepIdx + 1} of {STEPS.length}</span>
+        <div className="flex justify-between items-center text-xs font-medium text-muted-foreground">
+          <span>Setup progress</span>
+          <span className="tabular-nums">Step {currentStepIdx + 1} of {STEPS.length}</span>
         </div>
-        <div className="flex gap-1.5 h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+        <div className="flex gap-1.5 h-1.5 w-full bg-surface-3 rounded-full overflow-hidden">
           {STEPS.map((step, idx) => {
             const isCompleted = idx < currentStepIdx;
             const isActive = idx === currentStepIdx;
@@ -390,8 +390,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               <div 
                 key={step.id} 
                 className={cn(
-                  "h-full rounded-full transition-all duration-500 flex-1",
-                  isCompleted ? "bg-emerald-500" : isActive ? "bg-primary animate-pulse-glow" : "bg-white/10"
+                  "h-full rounded-full transition-all duration-300 flex-1",
+                  isCompleted ? "bg-success" : isActive ? "bg-primary" : "bg-surface-4"
                 )}
               />
             );
@@ -415,23 +415,18 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               {/* Render step welcome */}
               {currentStep.id === 'welcome' && (
                 <div className="space-y-6 text-center">
-                  <div className="relative mx-auto w-24 h-24 flex items-center justify-center">
-                    <motion.div 
-                      animate={{ scale: [1, 1.1, 1], rotate: [0, 180, 360] }}
-                      transition={{ duration: 15, repeat: Infinity, ease: 'linear' }}
-                      className="absolute inset-0 bg-primary/20 blur-xl rounded-full" 
-                    />
-                    <div className="relative h-20 w-20 rounded-[28px] bg-gradient-brand flex items-center justify-center shadow-glow">
-                      <img src="/logo.png" alt="Buxman" className="h-12 w-12 object-contain animate-float-y" />
+                  <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+                    <div className="relative h-20 w-20 rounded-[24px] bg-gradient-brand flex items-center justify-center shadow-md">
+                      <img src="/logo.png" alt="Buxman" className="h-11 w-11 object-contain brightness-0 invert" />
                     </div>
                   </div>
 
                   <div className="space-y-3">
-                    <h1 className="text-[34px] font-display font-black leading-tight tracking-tight">
-                      Welcome to <span className="text-gradient">Buxman</span>
+                    <h1 className="text-[32px] font-display font-semibold leading-tight tracking-tight text-foreground">
+                      Welcome to Buxman
                     </h1>
                     <p className="text-sm text-muted-foreground leading-relaxed px-4">
-                      The ultra-premium, local-first finance manager that respects your privacy. No cloud. No accounts. 100% Offline.
+                      A local-first finance manager that respects your privacy. No cloud, no accounts, 100% offline.
                     </p>
                   </div>
 

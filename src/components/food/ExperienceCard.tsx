@@ -71,52 +71,49 @@ export const ExperienceCard = forwardRef<HTMLDivElement, ExperienceCardProps>(({
       <motion.div
         layoutId={`card-${experience.id}`}
         onClick={() => { haptics.selection(); onClose?.(); }}
-        className="relative group min-h-[128px] rounded-[2rem] overflow-hidden border border-white/10 shadow-2xl cursor-pointer bg-card/30 backdrop-blur-md transition-all duration-300 hover:border-primary/30 hover:shadow-primary/5 active:scale-[0.98]"
+        className="relative group min-h-[128px] rounded-[20px] overflow-hidden border border-border shadow-sm cursor-pointer bg-card transition-colors duration-150 hover:border-border-strong active:scale-[0.99]"
       >
-        {/* Subtle Backdrop Glow Layer */}
-        <div className="absolute inset-0 z-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 group-hover:from-primary/10 group-hover:to-secondary/8 transition-all duration-500" />
-        
-        <div className="relative z-10 h-full flex items-center p-5 gap-5">
+        <div className="relative z-10 h-full flex items-center p-5 gap-4">
           {/* Vertical Calendar Date Badge */}
-          <div className="relative z-10 flex flex-col items-center justify-center shrink-0 w-16 h-20 rounded-2xl bg-white/5 border border-white/5 group-hover:bg-primary/10 group-hover:border-primary/20 transition-all duration-300 shadow-sm">
+          <div className="relative z-10 flex flex-col items-center justify-center shrink-0 w-16 h-20 rounded-2xl bg-surface-2 border border-border group-hover:bg-selected group-hover:border-primary/25 transition-colors duration-150">
             {visitDate ? (
               <>
-                <span className="text-[9px] font-black text-muted-foreground/60 uppercase tracking-widest leading-none mb-1">
+                <span className="text-[11px] font-medium text-muted-foreground leading-none mb-1">
                   {format(new Date(visitDate), 'MMM')}
                 </span>
-                <span className="text-2xl font-black text-foreground tracking-tighter leading-none">
+                <span className="text-2xl font-semibold text-foreground tabular-nums leading-none">
                   {format(new Date(visitDate), 'd')}
                 </span>
               </>
             ) : (
               <>
-                <span className="text-[9px] font-black text-primary uppercase tracking-widest leading-none mb-1 animate-pulse">
+                <span className="text-[11px] font-medium text-primary leading-none mb-1">
                   TBD
                 </span>
-                <span className="text-sm font-black text-muted-foreground tracking-tighter leading-none mt-1">
+                <span className="text-xs font-medium text-muted-foreground leading-none mt-1">
                   Undated
                 </span>
               </>
             )}
           </div>
           
-          <div className="flex-1 min-w-0 flex flex-col justify-center py-1">
+          <div className="flex-1 min-w-0 flex flex-col justify-center py-0.5">
              {/* Styled Meta Pill Badges */}
-             <div className="flex flex-wrap items-center gap-2 mb-1.5">
+             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                 {cuisine && (
-                  <span className="text-[8px] font-black text-primary uppercase tracking-[0.2em] bg-primary/10 px-2 py-0.5 rounded-md border border-primary/15 shadow-sm">
+                  <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/15">
                     {cuisine}
                   </span>
                 )}
-                <span className="text-[8px] font-black text-muted-foreground/75 uppercase tracking-wider bg-white/5 px-2 py-0.5 rounded-md border border-white/5 flex items-center gap-0.5 shadow-sm">
+                <span className="text-[11px] font-medium text-muted-foreground bg-surface-2 px-2 py-0.5 rounded-md border border-border flex items-center gap-0.5">
                   {[...Array(4)].map((_, i) => (
                     <span 
                       key={i} 
                       className={cn(
-                        "text-[8px] font-black leading-none",
+                        "text-[11px] font-semibold leading-none",
                         i < (priceRange === 'budget' ? 1 : priceRange === 'mid' ? 2 : priceRange === 'premium' ? 3 : 4) 
                           ? "text-primary" 
-                          : "text-muted-foreground/20"
+                          : "text-muted-foreground/30"
                       )}
                     >
                       ₹
@@ -124,35 +121,35 @@ export const ExperienceCard = forwardRef<HTMLDivElement, ExperienceCardProps>(({
                   ))}
                 </span>
                 {experience._visitCount && experience._visitCount > 1 && (
-                  <span className="text-[8px] font-black text-muted-foreground/75 uppercase tracking-wider bg-white/5 px-2 py-0.5 rounded-md border border-white/5 shadow-sm">
-                    {experience._visitCount} Visits
+                  <span className="text-[11px] font-medium text-muted-foreground bg-surface-2 px-2 py-0.5 rounded-md border border-border">
+                    {experience._visitCount} visits
                   </span>
                 )}
              </div>
              
-             {/* Restaurant Name in Full (Wrapped properly, no truncation) */}
-             <h3 className="text-xl font-black tracking-tight text-foreground group-hover:text-primary transition-colors duration-300 break-words whitespace-normal leading-snug">
+             {/* Restaurant Name in Full */}
+             <h3 className="text-lg font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors duration-150 break-words whitespace-normal leading-snug">
                {restaurantName}
              </h3>
              
              {location?.address && (
-               <div className="flex items-center gap-1 mt-1 text-muted-foreground/50 text-[10px] font-semibold">
-                 <MapPin className="h-3 w-3 shrink-0 text-rose-400/70" />
+               <div className="flex items-center gap-1 mt-1 text-muted-foreground text-xs">
+                 <MapPin className="h-3 w-3 shrink-0 text-destructive/80" />
                  <span className="truncate">{location.address}</span>
                </div>
              )}
              
              {/* Dynamic Status-Colored Inline Dish Pills */}
              {dishes.length > 0 && (
-               <div className="flex flex-wrap items-center gap-1.5 mt-3">
+               <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                  {dishes.slice(0, 3).map((dish, idx) => (
                    <span 
                      key={dish.id || idx}
                      className={cn(
-                       "text-[8px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider border transition-all duration-300 shadow-sm",
-                       dish.status === 'liked' ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" :
-                       dish.status === 'not-recommended' ? "bg-rose-500/10 text-rose-400 border-rose-500/20" :
-                       "bg-white/5 text-muted-foreground/60 border-white/5"
+                       "text-[11px] font-medium px-2 py-0.5 rounded-full border",
+                       dish.status === 'liked' ? "bg-success/10 text-success border-success/20" :
+                       dish.status === 'not-recommended' ? "bg-destructive/10 text-destructive border-destructive/20" :
+                       "bg-surface-2 text-muted-foreground border-border"
                      )}
                    >
                      {dish.name}

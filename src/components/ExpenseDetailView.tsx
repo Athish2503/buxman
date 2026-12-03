@@ -63,7 +63,7 @@ export function ExpenseDetailView({ expense, onClose, onEdit, onDelete, onUpdate
         {isMobile && (
           <button 
             onClick={onClose}
-            className="absolute top-6 left-6 h-10 w-10 rounded-2xl bg-black/20 backdrop-blur-xl border border-white/10 flex items-center justify-center text-white active:scale-90 transition-all z-20"
+            className="absolute top-6 left-6 h-10 w-10 rounded-2xl bg-surface-2 border border-border flex items-center justify-center text-foreground active:scale-95 transition-transform z-20"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
@@ -71,10 +71,10 @@ export function ExpenseDetailView({ expense, onClose, onEdit, onDelete, onUpdate
 
         <div className="relative z-10">
           <motion.div 
-            initial={{ scale: 0.8, opacity: 0 }}
+            initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             className={cn(
-              "h-20 w-20 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-2xl border border-white/10",
+              "h-20 w-20 rounded-[24px] flex items-center justify-center mx-auto mb-5 shadow-sm border border-border",
               cfg.bgColor
             )}
           >
@@ -82,46 +82,46 @@ export function ExpenseDetailView({ expense, onClose, onEdit, onDelete, onUpdate
           </motion.div>
 
           <motion.h2 
-            initial={{ y: 10, opacity: 0 }}
+            initial={{ y: 8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.1 }}
-            className="text-2xl font-black tracking-tight mb-2"
+            transition={{ delay: 0.08 }}
+            className="text-2xl font-semibold tracking-tight mb-2 text-foreground"
           >
             {expense.vendor}
           </motion.h2>
 
           <motion.div 
-            initial={{ y: 10, opacity: 0 }}
+            initial={{ y: 8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.15 }}
-            className="flex items-center justify-center gap-1.5 text-4xl font-black font-mono tracking-tighter text-foreground mb-4"
+            transition={{ delay: 0.12 }}
+            className="flex items-center justify-center gap-1.5 text-4xl font-semibold font-mono tabular-nums tracking-tight text-foreground mb-4"
           >
-            <span className="text-2xl text-muted-foreground/40 font-black">₹</span>
+            <span className="text-2xl text-muted-foreground font-medium">₹</span>
             {expense.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </motion.div>
 
           <motion.div
-            initial={{ y: 10, opacity: 0 }}
+            initial={{ y: 8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.2 }}
+            transition={{ delay: 0.16 }}
             className="flex items-center justify-center gap-2"
           >
             {expense.isReimbursement ? (
               <Badge className={cn(
-                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.1em] border",
+                "px-3 py-1 rounded-full text-xs font-medium border",
                 status.bg,
                 status.color
               )}>
                 {status.icon} {status.label}
               </Badge>
             ) : (
-              <Badge className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.1em] border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
-                ⭐ Personal
+              <Badge className="px-3 py-1 rounded-full text-xs font-medium border border-success/25 bg-success/10 text-success">
+                Personal
               </Badge>
             )}
             {expense.projectCode && (
-              <Badge variant="outline" className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.1em] border-white/10 text-muted-foreground">
-                <Briefcase className="h-3 w-3 mr-1.5 opacity-60" /> {expense.projectCode}
+              <Badge variant="outline" className="px-3 py-1 rounded-full text-xs font-medium border-border text-muted-foreground">
+                <Briefcase className="h-3 w-3 mr-1.5 opacity-70" /> {expense.projectCode}
               </Badge>
             )}
           </motion.div>
@@ -129,23 +129,23 @@ export function ExpenseDetailView({ expense, onClose, onEdit, onDelete, onUpdate
       </div>
 
       {/* Details List */}
-      <div className="flex-1 overflow-y-auto no-scrollbar p-6 space-y-6">
+      <div className="flex-1 overflow-y-auto no-scrollbar p-6 space-y-5">
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-card/40 backdrop-blur-xl p-4 rounded-[1.5rem] border border-white/5">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 mb-2 flex items-center gap-2">
-              <Calendar className="h-3 w-3" /> Date
+          <div className="bg-card p-4 rounded-2xl border border-border">
+            <p className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5" /> Date
             </p>
-            <p className="text-sm font-bold">{format(new Date(expense.date), 'EEEE, MMM do')}</p>
-            <p className="text-[10px] text-muted-foreground/60 mt-1">{format(new Date(expense.date), 'yyyy')}</p>
+            <p className="text-sm font-semibold text-foreground">{format(new Date(expense.date), 'EEEE, MMM do')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{format(new Date(expense.date), 'yyyy')}</p>
           </div>
-          <div className="bg-card/40 backdrop-blur-xl p-4 rounded-[1.5rem] border border-white/5">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/40 mb-2 flex items-center gap-2">
-              <Tag className="h-3 w-3" /> Category
+          <div className="bg-card p-4 rounded-2xl border border-border">
+            <p className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1.5">
+              <Tag className="h-3.5 w-3.5" /> Category
             </p>
-            <p className="text-sm font-bold">{cfg.label}</p>
-            <div className="flex gap-1 mt-2">
+            <p className="text-sm font-semibold text-foreground">{cfg.label}</p>
+            <div className="flex flex-wrap gap-1 mt-2">
               {expense.tags?.map(t => (
-                <span key={t} className="text-[8px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-black uppercase tracking-tighter">#{t}</span>
+                <span key={t} className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-medium">#{t}</span>
               ))}
             </div>
           </div>
@@ -153,13 +153,13 @@ export function ExpenseDetailView({ expense, onClose, onEdit, onDelete, onUpdate
 
         {/* Split Details Section */}
         {(expense.split || expense.paidBy) && (
-          <div className="bg-card/40 backdrop-blur-xl p-5 rounded-[2rem] border border-white/5 space-y-5">
+          <div className="bg-card p-5 rounded-[20px] border border-border space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                <Users className="h-3.5 w-3.5" /> Shared Expense
+              <h3 className="text-xs font-semibold text-primary flex items-center gap-2">
+                <Users className="h-3.5 w-3.5" /> Shared expense
               </h3>
               {expense.paidBy && (
-                <div className="px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[8px] font-black uppercase tracking-widest">
+                <div className="px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[11px] font-medium">
                   Paid by {expense.paidBy === 'user' ? 'You' : contacts.find(c => c.id === expense.paidBy)?.name || 'Someone'}
                 </div>
               )}
@@ -174,16 +174,16 @@ export function ExpenseDetailView({ expense, onClose, onEdit, onDelete, onUpdate
                     const userShare = expense.amount - sumOthers;
                     if (userShare <= 0) return null;
                     return (
-                      <div className="flex items-center justify-between bg-white/5 p-3 rounded-2xl border border-white/5">
+                      <div className="flex items-center justify-between bg-surface-2 p-3 rounded-2xl border border-border">
                         <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-black text-primary uppercase">
-                            ME
+                          <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">
+                            Me
                           </div>
                           <div className="flex flex-col">
-                            <span className="text-xs font-bold text-foreground">You (Owner)</span>
+                            <span className="text-xs font-semibold text-foreground">You (Owner)</span>
                             <div className="flex items-center gap-1.5 mt-0.5">
                               {expense.paidBy === 'user' || !expense.paidBy ? (
-                                <span className="text-[8px] bg-primary/10 border border-primary/20 text-primary px-1.5 py-0.2 rounded-full font-bold uppercase tracking-wider">Lender</span>
+                                <span className="text-[11px] bg-primary/10 border border-primary/20 text-primary px-1.5 py-0.2 rounded-full font-medium">Lender</span>
                               ) : (
                                 <button
                                   type="button"

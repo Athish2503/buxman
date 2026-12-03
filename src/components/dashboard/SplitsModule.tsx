@@ -873,8 +873,8 @@ export function SplitsModule() {
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                       >
-                        <div className="px-4 sm:px-5 pb-5 pt-1 border-t border-border/20 bg-black/10 space-y-3">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-2">Unpaid splits & IOUs</p>
+                        <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-border bg-surface-2/50 space-y-3">
+                          <p className="text-xs font-medium text-muted-foreground mb-2">Unpaid splits & IOUs</p>
                           
                           <div className="space-y-2.5">
                             {person.unpaidExpenses.map(unpaid => {
@@ -895,7 +895,7 @@ export function SplitsModule() {
                                     </div>
                                     <div className="min-w-0">
                                       <h5 className="font-bold text-sm truncate">{unpaid.expenseVendor}</h5>
-                                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+                                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
                                         <span className="flex items-center gap-1 font-mono">
                                           <Calendar className="h-2.5 w-2.5" />
                                           {dateString}
@@ -909,16 +909,16 @@ export function SplitsModule() {
                                   <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-12 sm:pl-0">
                                     <div className="text-left sm:text-right mr-1">
                                       <p className={cn(
-                                        "font-mono font-bold text-sm",
-                                        unpaid.type === 'you_lent' ? "text-emerald-400" : "text-rose-400"
+                                        "font-mono font-semibold text-sm tabular-nums",
+                                        unpaid.type === 'you_lent' ? "text-success" : "text-destructive"
                                       )}>
                                         {unpaid.type === 'you_lent' ? '+' : '-'}{formatCurrency(unpaid.shareAmount)}
                                       </p>
                                       <span className={cn(
-                                        "text-[9px] font-bold uppercase tracking-tighter",
-                                        unpaid.type === 'you_lent' ? "text-emerald-400" : "text-rose-400"
+                                        "text-[11px] font-medium",
+                                        unpaid.type === 'you_lent' ? "text-success" : "text-destructive"
                                       )}>
-                                        {unpaid.type === 'you_lent' ? 'they owe you' : 'you owe them'}
+                                        {unpaid.type === 'you_lent' ? 'They owe you' : 'You owe them'}
                                       </span>
                                     </div>
 
@@ -939,7 +939,7 @@ export function SplitsModule() {
                                       {/* Edit Button */}
                                       <Button
                                         onClick={() => handleEditUnpaid(unpaid, person.contactId)}
-                                        className="h-8 px-2.5 rounded-xl bg-muted/40 hover:bg-muted/70 text-foreground text-[10px] font-bold gap-1 transition-all border border-border/30"
+                                        className="h-8 px-2.5 rounded-xl bg-surface-2 hover:bg-surface-3 text-foreground text-xs font-medium gap-1 transition-colors border border-border"
                                         title="Edit IOU or Split Bill"
                                       >
                                         <Pencil className="h-3 w-3 text-primary" />
@@ -949,7 +949,7 @@ export function SplitsModule() {
                                       {/* WhatsApp Reminder */}
                                       <Button
                                         onClick={() => handleWhatsAppReminder(unpaid, person.contactId)}
-                                        className="h-8 px-2.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 text-[10px] font-bold gap-1 transition-all border border-primary/20"
+                                        className="h-8 px-2.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium gap-1 transition-colors border border-primary/20"
                                         title="Send WhatsApp Reminder"
                                       >
                                         <Share2 className="h-3 w-3" />
@@ -959,17 +959,17 @@ export function SplitsModule() {
                                       {/* Mark Settled */}
                                       <Button
                                         onClick={() => handleMarkSplitPaid(unpaid, person.contactId)}
-                                        className="h-8 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-bold gap-1 transition-all border-none"
+                                        className="h-8 px-2.5 rounded-xl bg-success hover:bg-success/90 text-success-foreground text-xs font-medium gap-1 transition-colors border-none"
                                         title="Mark as paid"
                                       >
-                                        <Check className="h-3 w-3" strokeWidth={3} />
+                                        <Check className="h-3 w-3" strokeWidth={2.5} />
                                         <span>Paid</span>
                                       </Button>
 
                                       {/* Delete Button */}
                                       <Button
                                         onClick={() => setDeletingExpenseId(unpaid.expenseId)}
-                                        className="h-8 w-8 p-0 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-all border border-rose-500/20 flex items-center justify-center shrink-0"
+                                        className="h-8 w-8 p-0 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive transition-colors border border-destructive/20 flex items-center justify-center shrink-0"
                                         title="Delete IOU or Expense"
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
@@ -1017,23 +1017,23 @@ export function SplitsModule() {
           {settlePerson && (
             <div className="py-2 space-y-4">
               <div className={cn(
-                "p-4 rounded-2xl border text-center space-y-1 bg-black/10",
-                settlePerson.netBalance > 0 ? "border-emerald-500/20" : "border-rose-500/20"
+                "p-4 rounded-2xl border text-center space-y-1 bg-surface-2/60",
+                settlePerson.netBalance > 0 ? "border-success/25" : "border-destructive/25"
               )}>
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground">
                   {settlePerson.netBalance > 0 ? "They owe you" : "You owe them"}
                 </p>
                 <h4 className={cn(
-                  "text-2xl font-display font-black",
-                  settlePerson.netBalance > 0 ? "text-emerald-400" : "text-rose-400"
+                  "text-2xl font-display font-semibold tabular-nums",
+                  settlePerson.netBalance > 0 ? "text-success" : "text-destructive"
                 )}>
                   {formatCurrency(Math.abs(settlePerson.netBalance))}
                 </h4>
               </div>
 
               <div className="space-y-2 text-left px-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                  Settle Amount (INR)
+                <label className="text-xs font-medium text-muted-foreground">
+                  Settle amount (INR)
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-2 text-xs font-mono text-muted-foreground">₹</span>
@@ -1109,8 +1109,8 @@ export function SplitsModule() {
                 const upiUrl = `upi://pay?pa=${currentUpi}&pn=${encodeURIComponent(isOwed ? (settings.billedFrom.name || 'User') : settlePerson.contactName)}&am=${settleAmount.toFixed(2)}&cu=INR`;
 
                 return (
-                  <div className="p-4 rounded-2xl bg-muted/20 border border-border/20 flex flex-col items-center gap-3">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <div className="p-4 rounded-2xl bg-surface-2/60 border border-border flex flex-col items-center gap-3">
+                    <p className="text-xs font-medium text-muted-foreground">
                       {isOwed ? "Ask them to scan this QR" : "Scan to pay or tap pay button"}
                     </p>
 
@@ -1144,17 +1144,17 @@ export function SplitsModule() {
                             toast.info('UPI ID cleared. You can enter a new one.');
                             haptics.selection();
                           }}
-                          className="text-[9px] text-muted-foreground hover:underline uppercase tracking-wider font-bold"
+                          className="text-xs text-muted-foreground hover:text-foreground hover:underline font-medium"
                         >
                           Change UPI ID
                         </button>
                         
                         <button 
                           onClick={() => handleCopyLink(upiUrl)}
-                          className="text-[9px] text-muted-foreground hover:underline uppercase tracking-wider font-bold flex items-center gap-1"
+                          className="text-xs text-muted-foreground hover:text-foreground hover:underline font-medium flex items-center gap-1"
                         >
-                          {copiedUpi ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                          <span>{copiedUpi ? 'Copied' : 'Copy Link'}</span>
+                          {copiedUpi ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
+                          <span>{copiedUpi ? 'Copied' : 'Copy link'}</span>
                         </button>
                       </div>
                     </div>
@@ -1178,12 +1178,12 @@ export function SplitsModule() {
           )}
 
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl border-border hover:bg-surface-2">Cancel</AlertDialogCancel>
             <AlertDialogAction 
               onClick={confirmSettlePerson}
-              className="rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white border-none"
+              className="rounded-xl bg-success hover:bg-success/90 text-success-foreground border-none"
             >
-              Clear Balances (Mark Paid)
+              Clear balances (mark paid)
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1191,33 +1191,33 @@ export function SplitsModule() {
 
       {/* ── Quick UPI QR Code Modal ─────────────────────────── */}
       <AlertDialog open={isQuickQrOpen} onOpenChange={setIsQuickQrOpen}>
-        <AlertDialogContent className="rounded-3xl border-border/40 glass max-w-[90vw] sm:max-w-md">
+        <AlertDialogContent className="rounded-3xl border-border bg-card max-w-[90vw] sm:max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold flex items-center gap-2">
-              <QrCode className="h-6 w-6 text-primary animate-pulse" />
-              <span>Quick UPI QR Code</span>
+            <AlertDialogTitle className="text-lg font-semibold flex items-center gap-2">
+              <QrCode className="h-5 w-5 text-primary" />
+              <span>Quick UPI QR code</span>
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-xs">
-              Generate a scan-to-pay QR code for any amount using your UPI ID.
+              Generate a scan-to-pay QR code for any amount using your UPI ID
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="py-2 space-y-4 text-left">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Your UPI ID
               </label>
               <Input
                 value={quickUpiId}
                 onChange={e => setQuickUpiId(e.target.value)}
                 placeholder="yourname@upi"
-                className="h-9 text-xs rounded-xl bg-background/50 border-border/40 font-mono"
+                className="h-9 text-xs rounded-xl bg-input-bg border-border font-mono"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                Request Amount (INR)
+              <label className="text-xs font-medium text-muted-foreground">
+                Request amount (INR)
               </label>
               <div className="relative">
                 <span className="absolute left-3 top-2 text-xs font-mono text-muted-foreground">₹</span>
@@ -1257,16 +1257,16 @@ export function SplitsModule() {
                     return (
                       <button 
                         onClick={() => handleCopyLink(upiUrl)}
-                        className="text-[9px] text-muted-foreground hover:underline uppercase tracking-wider font-bold mx-auto flex items-center gap-1"
+                        className="text-xs text-muted-foreground hover:text-foreground hover:underline font-medium mx-auto flex items-center gap-1"
                       >
-                        {copiedUpi ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                        <span>{copiedUpi ? 'Copied' : 'Copy Link'}</span>
+                        {copiedUpi ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
+                        <span>{copiedUpi ? 'Copied' : 'Copy link'}</span>
                       </button>
                     );
                   })()}
                 </div>
                 {quickAmount > 0 && (
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                  <p className="text-xs font-medium text-muted-foreground tabular-nums">
                     Requesting: {formatCurrency(quickAmount)}
                   </p>
                 )}
@@ -1279,7 +1279,7 @@ export function SplitsModule() {
           </div>
 
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5">Close</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl border-border hover:bg-surface-2">Close</AlertDialogCancel>
             {quickUpiId.trim() && (
               <Button
                 onClick={() => {
@@ -1289,9 +1289,9 @@ export function SplitsModule() {
                   toast.success('Your UPI ID saved to Settings');
                   setIsQuickQrOpen(false);
                 }}
-                className="rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white border-none text-xs font-bold"
+                className="rounded-xl bg-success hover:bg-success/90 text-success-foreground border-none text-xs font-medium"
               >
-                Save UPI & Close
+                Save UPI & close
               </Button>
             )}
           </AlertDialogFooter>
@@ -1300,22 +1300,22 @@ export function SplitsModule() {
 
       {/* ── Log Direct IOU / Debt Modal ─────────────────────────── */}
       <AlertDialog open={isIouOpen} onOpenChange={setIsIouOpen}>
-        <AlertDialogContent className="rounded-3xl border-border/40 glass max-w-[90vw] sm:max-w-md">
+        <AlertDialogContent className="rounded-3xl border-border bg-card max-w-[90vw] sm:max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold flex items-center gap-2">
-              <Users className="h-6 w-6 text-primary" />
-              <span>Log Direct IOU / Debt</span>
+            <AlertDialogTitle className="text-lg font-semibold flex items-center gap-2">
+              <Users className="h-5 w-5 text-primary" />
+              <span>Log direct IOU</span>
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-xs">
-              Search for a friend and log a direct balance without splitting a bill.
+              Search for a friend and log a direct balance without splitting a bill
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="py-2 space-y-4 text-left">
             {/* Direction selector */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                Transaction Type
+              <label className="text-xs font-medium text-muted-foreground">
+                Transaction type
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <Button
@@ -1323,47 +1323,47 @@ export function SplitsModule() {
                   variant="outline"
                   onClick={() => setIouType('you_owe')}
                   className={cn(
-                    "h-10 rounded-xl text-xs font-bold transition-all border border-transparent shadow-sm flex items-center justify-center gap-1.5",
+                    "h-10 rounded-xl text-xs font-medium transition-colors border shadow-xs flex items-center justify-center gap-1.5",
                     iouType === 'you_owe' 
-                      ? "bg-rose-500 hover:bg-rose-600 text-white font-black" 
-                      : "bg-muted/40 hover:bg-muted/60 text-muted-foreground"
+                      ? "bg-destructive hover:bg-destructive/90 text-destructive-foreground border-destructive font-semibold" 
+                      : "bg-surface-2 hover:bg-surface-3 text-muted-foreground border-border"
                   )}
                 >
                   <ArrowDownLeft className="h-4 w-4" />
-                  You Owe Them
+                  You owe them
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIouType('owes_you')}
                   className={cn(
-                    "h-10 rounded-xl text-xs font-bold transition-all border border-transparent shadow-sm flex items-center justify-center gap-1.5",
+                    "h-10 rounded-xl text-xs font-medium transition-colors border shadow-xs flex items-center justify-center gap-1.5",
                     iouType === 'owes_you' 
-                      ? "bg-emerald-500 hover:bg-emerald-600 text-white font-black" 
-                      : "bg-muted/40 hover:bg-muted/60 text-muted-foreground"
+                      ? "bg-success hover:bg-success/90 text-success-foreground border-success font-semibold" 
+                      : "bg-surface-2 hover:bg-surface-3 text-muted-foreground border-border"
                   )}
                 >
                   <ArrowUpRight className="h-4 w-4" />
-                  They Owe You
+                  They owe you
                 </Button>
               </div>
             </div>
 
             {/* Friend Search Selector */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                Select Friend
+              <label className="text-xs font-medium text-muted-foreground">
+                Select friend
               </label>
               <FriendSearchSelector
                 value={iouContactId}
                 onChange={(id) => setIouContactId(id as string)}
-                placeholder="Search friend by name, phone or UPI..."
+                placeholder="Search friend by name, phone or UPI"
               />
             </div>
 
             {/* Amount Input */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Amount (INR)
               </label>
               <div className="relative">
@@ -1376,44 +1376,44 @@ export function SplitsModule() {
                     setIouAmount(isNaN(val) ? 0 : val);
                   }}
                   placeholder="0.00"
-                  className="pl-7 h-9 text-xs rounded-xl bg-background/50 border-border/40 font-mono font-bold text-foreground"
+                  className="pl-7 h-9 text-xs rounded-xl bg-input-bg border-border font-mono font-semibold text-foreground"
                 />
               </div>
             </div>
 
             {/* Description Input */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                For / Description
+              <label className="text-xs font-medium text-muted-foreground">
+                Description
               </label>
               <Input
                 value={iouDescription}
                 onChange={e => setIouDescription(e.target.value)}
                 placeholder="e.g. Uber ride, dinner, cash loan"
-                className="h-9 text-xs rounded-xl bg-background/50 border-border/40 font-bold"
+                className="h-9 text-xs rounded-xl bg-input-bg border-border font-medium"
               />
             </div>
 
             {/* Date Input */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Date
               </label>
               <Input
                 type="date"
                 value={iouDate}
                 onChange={e => setIouDate(e.target.value)}
-                className="h-9 text-xs rounded-xl bg-background/50 border-border/40 font-mono text-foreground font-bold"
+                className="h-9 text-xs rounded-xl bg-input-bg border-border font-mono text-foreground font-medium"
               />
             </div>
           </div>
 
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl border-border hover:bg-surface-2">Cancel</AlertDialogCancel>
             <Button
               onClick={handleSaveIou}
               disabled={isSavingIou || !iouContactId || iouAmount <= 0}
-              className="rounded-xl bg-primary hover:bg-primary/90 text-white border-none text-xs font-bold px-4"
+              className="rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground border-none text-xs font-medium px-4"
             >
               {isSavingIou ? 'Saving...' : 'Log IOU'}
             </Button>
@@ -1423,12 +1423,12 @@ export function SplitsModule() {
 
       {/* ── Edit Direct IOU Modal ─────────────────────────── */}
       <AlertDialog open={isEditIouOpen} onOpenChange={setIsEditIouOpen}>
-        <AlertDialogContent className="rounded-3xl border-border/40 glass max-w-[90vw] sm:max-w-md">
+        <AlertDialogContent className="rounded-3xl border-border bg-card max-w-[90vw] sm:max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold flex items-center justify-between">
+            <AlertDialogTitle className="text-lg font-semibold flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <Pencil className="h-5 w-5 text-primary" />
-                <span>Edit Direct IOU</span>
+                <Pencil className="h-4 w-4 text-primary" />
+                <span>Edit direct IOU</span>
               </span>
               <Button
                 variant="ghost"
@@ -1438,20 +1438,20 @@ export function SplitsModule() {
                     setDeletingExpenseId(editingUnpaid.expenseId);
                   }
                 }}
-                className="h-8 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl"
+                className="h-8 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl"
               >
                 <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
               </Button>
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-xs">
-              Update the friend, amount, or details for this direct debt.
+              Update the friend, amount, or details for this direct debt
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="py-2 space-y-4 text-left">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                Transaction Type
+              <label className="text-xs font-medium text-muted-foreground">
+                Transaction type
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <Button
@@ -1459,45 +1459,45 @@ export function SplitsModule() {
                   variant="outline"
                   onClick={() => setEditIouType('you_owe')}
                   className={cn(
-                    "h-10 rounded-xl text-xs font-bold transition-all border border-transparent shadow-sm flex items-center justify-center gap-1.5",
+                    "h-10 rounded-xl text-xs font-medium transition-colors border shadow-xs flex items-center justify-center gap-1.5",
                     editIouType === 'you_owe' 
-                      ? "bg-rose-500 hover:bg-rose-600 text-white font-black" 
-                      : "bg-muted/40 hover:bg-muted/60 text-muted-foreground"
+                      ? "bg-destructive hover:bg-destructive/90 text-destructive-foreground border-destructive font-semibold" 
+                      : "bg-surface-2 hover:bg-surface-3 text-muted-foreground border-border"
                   )}
                 >
                   <ArrowDownLeft className="h-4 w-4" />
-                  You Owe Them
+                  You owe them
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setEditIouType('owes_you')}
                   className={cn(
-                    "h-10 rounded-xl text-xs font-bold transition-all border border-transparent shadow-sm flex items-center justify-center gap-1.5",
+                    "h-10 rounded-xl text-xs font-medium transition-colors border shadow-xs flex items-center justify-center gap-1.5",
                     editIouType === 'owes_you' 
-                      ? "bg-emerald-500 hover:bg-emerald-600 text-white font-black" 
-                      : "bg-muted/40 hover:bg-muted/60 text-muted-foreground"
+                      ? "bg-success hover:bg-success/90 text-success-foreground border-success font-semibold" 
+                      : "bg-surface-2 hover:bg-surface-3 text-muted-foreground border-border"
                   )}
                 >
                   <ArrowUpRight className="h-4 w-4" />
-                  They Owe You
+                  They owe you
                 </Button>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Friend
               </label>
               <FriendSearchSelector
                 value={editIouContactId}
                 onChange={(id) => setEditIouContactId(id as string)}
-                placeholder="Search friend..."
+                placeholder="Search friend"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Amount (INR)
               </label>
               <div className="relative">
@@ -1510,44 +1510,44 @@ export function SplitsModule() {
                     setEditIouAmount(isNaN(val) ? 0 : val);
                   }}
                   placeholder="0.00"
-                  className="pl-7 h-9 text-xs rounded-xl bg-background/50 border-border/40 font-mono font-bold text-foreground"
+                  className="pl-7 h-9 text-xs rounded-xl bg-input-bg border-border font-mono font-semibold text-foreground"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                Description / Note
+              <label className="text-xs font-medium text-muted-foreground">
+                Description
               </label>
               <Input
                 value={editIouDescription}
                 onChange={e => setEditIouDescription(e.target.value)}
                 placeholder="Description"
-                className="h-9 text-xs rounded-xl bg-background/50 border-border/40 font-bold"
+                className="h-9 text-xs rounded-xl bg-input-bg border-border font-medium"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Date
               </label>
               <Input
                 type="date"
                 value={editIouDate}
                 onChange={e => setEditIouDate(e.target.value)}
-                className="h-9 text-xs rounded-xl bg-background/50 border-border/40 font-mono text-foreground font-bold"
+                className="h-9 text-xs rounded-xl bg-input-bg border-border font-mono text-foreground font-medium"
               />
             </div>
           </div>
 
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl border-border hover:bg-surface-2">Cancel</AlertDialogCancel>
             <Button
               onClick={handleSaveEditIou}
               disabled={isSavingEditIou || !editIouContactId || editIouAmount <= 0}
-              className="rounded-xl bg-primary hover:bg-primary/90 text-white border-none text-xs font-bold px-4"
+              className="rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground border-none text-xs font-medium px-4"
             >
-              {isSavingEditIou ? 'Saving...' : 'Save Changes'}
+              {isSavingEditIou ? 'Saving...' : 'Save changes'}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

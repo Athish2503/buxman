@@ -329,8 +329,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             onChange={(e) => setWorkout({ ...workout, name: e.target.value })}
             className="text-center font-bold text-sm sm:text-base h-7 border-none bg-transparent focus-visible:ring-1 focus-visible:ring-emerald-500 w-36 sm:w-48 truncate"
           />
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-emerald-400 font-mono font-medium mt-0.5">
-            <Clock className="w-3.5 h-3.5 animate-pulse shrink-0" />
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-success font-mono font-medium tabular-nums mt-0.5">
+            <Clock className="w-3.5 h-3.5 shrink-0" />
             {formatTime(elapsedSeconds)}
           </div>
         </div>

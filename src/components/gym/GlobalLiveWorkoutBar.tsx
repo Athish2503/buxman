@@ -186,7 +186,7 @@ export const GlobalLiveWorkoutBar: React.FC = () => {
             bottom: 'max(90px, calc(env(safe-area-inset-bottom, 20px) + 75px))',
           }}
         >
-          <div className="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-3 shadow-2xl backdrop-blur-xl flex items-center justify-between gap-3 text-white ring-1 ring-emerald-500/20">
+          <div className="bg-card/95 border border-border rounded-2xl p-3 shadow-lg backdrop-blur-xl flex items-center justify-between gap-3 text-foreground">
             {/* Left: Status & Info */}
             <div
               onClick={() => {
@@ -195,25 +195,24 @@ export const GlobalLiveWorkoutBar: React.FC = () => {
               }}
               className="flex items-center gap-3 cursor-pointer flex-1 min-w-0"
             >
-              <div className="relative shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
-                <Dumbbell className="w-5 h-5 animate-pulse" />
-                <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full animate-ping" />
-                <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full" />
+              <div className="relative shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-success/12 border border-success/25 text-success">
+                <Dumbbell className="w-5 h-5" />
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-success rounded-full ring-2 ring-card" />
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-black tracking-wider text-emerald-400 uppercase">Live Session</span>
-                  <span className="text-xs font-mono font-bold text-white bg-emerald-500/20 px-1.5 py-0.5 rounded text-[11px]">
+                  <span className="text-xs font-semibold text-success">Live session</span>
+                  <span className="text-[11px] font-mono font-medium text-foreground bg-surface-2 border border-border px-1.5 py-0.5 rounded-md tabular-nums">
                     {formatTime(elapsedSeconds)}
                   </span>
-                  <span className="text-[10px] text-emerald-300 bg-emerald-950 border border-emerald-500/30 px-1.5 py-0.5 rounded-md font-mono flex items-center gap-1">
-                    <Music className="w-3 h-3 text-emerald-400 animate-pulse" />
+                  <span className="text-[11px] text-success bg-success/10 border border-success/20 px-1.5 py-0.5 rounded-md font-medium flex items-center gap-1">
+                    <Music className="w-3 h-3" />
                     Spotify
                   </span>
                 </div>
-                <div className="text-xs font-bold truncate text-slate-200 mt-0.5">
-                  {activeWorkout.name} <span className="text-[10px] text-slate-400 font-normal">({activeWorkout.exercises.length} ex)</span>
+                <div className="text-xs font-medium truncate text-foreground mt-0.5">
+                  {activeWorkout.name} <span className="text-[11px] text-muted-foreground font-normal">({activeWorkout.exercises.length} ex)</span>
                 </div>
               </div>
             </div>
@@ -226,28 +225,28 @@ export const GlobalLiveWorkoutBar: React.FC = () => {
                   haptics.light();
                   setIsExerciseModalOpen(true);
                 }}
-                className="h-8 px-2 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold"
+                className="h-8 px-2.5 bg-surface-2 hover:bg-surface-3 text-foreground border border-border rounded-xl text-xs font-medium"
                 title="Add Exercise"
               >
                 <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline ml-1 text-[11px]">Add</span>
+                <span className="hidden sm:inline ml-1 text-xs">Add</span>
               </Button>
 
               <Button
                 size="sm"
                 onClick={handleFinishWorkout}
-                className="h-8 px-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-extrabold shadow-md shadow-emerald-500/20"
+                className="h-8 px-2.5 bg-success hover:bg-success/90 text-success-foreground rounded-xl text-xs font-medium"
                 title="Finish Workout"
               >
                 <Check className="w-4 h-4" />
-                <span className="hidden sm:inline ml-1 text-[11px]">Finish</span>
+                <span className="hidden sm:inline ml-1 text-xs">Finish</span>
               </Button>
 
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => setIsCancelModalOpen(true)}
-                className="h-8 w-8 p-0 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-xl"
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl"
                 title="Cancel Workout"
               >
                 <X className="w-4 h-4" />
@@ -259,10 +258,10 @@ export const GlobalLiveWorkoutBar: React.FC = () => {
                   haptics.selection();
                   setIsLoggerOpen(true);
                 }}
-                className="h-8 w-8 p-0 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 rounded-xl border border-emerald-500/30"
+                className="h-8 w-8 p-0 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl border border-primary/20"
                 title="Expand Workout View"
               >
-                <ChevronUp className="w-4.5 h-4.5" />
+                <ChevronUp className="w-4 h-4" />
               </Button>
             </div>
           </div>
