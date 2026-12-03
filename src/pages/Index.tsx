@@ -439,7 +439,7 @@ const Index = () => {
 
           {/* ── Main Content ── */}
           <div className={cn('transition-[margin] duration-200 ease-smooth', sidebarCollapsed ? 'sm:ml-[72px]' : 'sm:ml-64')}>
-            <main className="px-4 sm:px-8 py-6 sm:py-8 pb-nav sm:pb-12 max-w-[1440px] mx-auto min-h-dvh">
+            <main className="px-4 sm:px-8 py-4 sm:py-8 pb-nav sm:pb-12 max-w-[1440px] mx-auto min-h-dvh overflow-x-hidden">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
@@ -593,27 +593,24 @@ function NavItem({
               ? { duration: 0 }
               : { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }
           }
-          className="absolute inset-0.5 rounded-[16px] bg-[#5659E8]/[0.10] dark:bg-white/[0.11] border border-[#5659E8]/[0.14] dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+          className="absolute inset-0.5 rounded-[16px] bg-primary/12 dark:bg-primary/15 border border-primary/20 dark:border-primary/25"
         />
-      )}
-      {active && (
-        <span className="absolute top-1 left-1/2 -translate-x-1/2 w-5 h-[2.5px] bg-[#5659E8] dark:bg-[#A5A2F7] rounded-full z-10" />
       )}
       <Icon
         className={cn(
           'relative z-10 h-[18px] w-[18px] transition-colors duration-200',
           active
-            ? 'text-[#5659E8] dark:text-[#A5A2F7]'
-            : 'text-[#858591] dark:text-white/65'
+            ? 'text-primary dark:text-[#A5A2F7]'
+            : 'text-[#858591] dark:text-[#9494A6]'
         )}
-        strokeWidth={active ? 1.9 : 1.6}
+        strokeWidth={active ? 2 : 1.65}
       />
       <span
         className={cn(
           'relative z-10 text-[11px] font-medium leading-none transition-colors duration-200',
           active
-            ? 'text-[#5659E8] dark:text-white'
-            : 'text-[#777783] dark:text-white/65'
+            ? 'text-primary dark:text-foreground font-semibold'
+            : 'text-[#777783] dark:text-[#9494A6]'
         )}
       >
         {item.label}
@@ -654,11 +651,8 @@ function MoreNavButton({
                 ? { duration: 0 }
                 : { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }
             }
-            className="absolute inset-0.5 rounded-[16px] bg-[#5659E8]/[0.10] dark:bg-white/[0.11] border border-[#5659E8]/[0.14] dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+            className="absolute inset-0.5 rounded-[16px] bg-primary/12 dark:bg-primary/15 border border-primary/20 dark:border-primary/25"
           />
-        )}
-        {isHighlighted && (
-          <span className="absolute top-1 left-1/2 -translate-x-1/2 w-5 h-[2.5px] bg-[#5659E8] dark:bg-[#A5A2F7] rounded-full z-10" />
         )}
         <div className="relative z-10 flex flex-col items-center justify-center gap-[3px] h-[18px] w-[18px]">
           {[0, 1, 2].map(i => (
@@ -667,8 +661,8 @@ function MoreNavButton({
               className={cn(
                 'block h-[1.5px] w-3.5 rounded-full transition-colors duration-200',
                 isHighlighted
-                  ? 'bg-[#5659E8] dark:bg-[#A5A2F7]'
-                  : 'bg-[#858591] dark:bg-white/65'
+                  ? 'bg-primary dark:bg-[#A5A2F7]'
+                  : 'bg-[#858591] dark:bg-[#9494A6]'
               )}
             />
           ))}
@@ -677,8 +671,8 @@ function MoreNavButton({
           className={cn(
             'relative z-10 text-[11px] font-medium leading-none transition-colors duration-200',
             isHighlighted
-              ? 'text-[#5659E8] dark:text-white'
-              : 'text-[#777783] dark:text-white/65'
+              ? 'text-primary dark:text-foreground font-semibold'
+              : 'text-[#777783] dark:text-[#9494A6]'
           )}
         >
           More

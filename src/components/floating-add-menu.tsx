@@ -413,7 +413,7 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
                   <div
                     className={cn(
                       'w-12 h-12 rounded-[16px] border flex items-center justify-center backdrop-blur-xl transition-all duration-150',
-                      isHighlighted
+                      isHighlighted   
                         ? 'border-white/60 ring-2 ring-white/40 brightness-110'
                         : 'border-white/30'
                     )}

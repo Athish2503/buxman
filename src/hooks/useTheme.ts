@@ -26,18 +26,18 @@ function applyThemeToDom(resolved: ResolvedTheme) {
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', resolved === 'dark' ? '#14141B' : '#F5F5F8');
+    meta.setAttribute('content', resolved === 'dark' ? '#111116' : '#F5F5F8');
   }
 }
 
 export function useTheme() {
   const [preference, setPreferenceState] = useState<ThemePreference>(() => {
-    if (typeof window === 'undefined') return 'light';
+    if (typeof window === 'undefined') return 'dark';
     const stored = localStorage.getItem(STORAGE_KEY) as ThemePreference | null;
     if (stored === 'dark' || stored === 'light' || stored === 'system') {
       return stored;
     }
-    return 'light';
+    return 'dark';
   });
 
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>

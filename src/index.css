@@ -186,79 +186,79 @@
     --sidebar-ring:               239 76% 62%;
   }
 
-  /* ── Dark Theme: Indigo Flow Night ── */
+  /* ── Dark Theme: Refined Charcoal & Indigo ── */
   .dark {
-    --background:           240 15% 9%;      /* #14141B */
-    --foreground:           240 43% 97%;     /* #F4F4FA */
-    --surface-1:            240 14% 15%;     /* #22222D */
-    --surface-2:            240 15% 12%;     /* #1A1A23 */
-    --surface-3:            240 14% 19%;     /* #292936 */
-    --surface-4:            240 14% 23%;     /* #323242 */
+    --background:           240 18% 7%;      /* #111116 */
+    --foreground:           240 25% 96%;     /* #F3F3F8 */
+    --surface-1:            240 14% 14%;     /* #1E1E28 */
+    --surface-2:            240 15% 11%;     /* #181820 */
+    --surface-3:            240 14% 18%;     /* #272734 */
+    --surface-4:            240 14% 22%;     /* #303040 */
 
-    --card:                 240 14% 15%;     /* #22222D */
-    --card-foreground:      240 43% 97%;     /* #F4F4FA */
-    --card-border:          240 13% 23%;     /* #343443 */
+    --card:                 240 14% 14%;     /* #1E1E28 */
+    --card-foreground:      240 25% 96%;     /* #F3F3F8 */
+    --card-border:          240 13% 20%;     /* #2D2D3A */
 
-    --popover:              240 14% 19%;     /* #292936 */
-    --popover-foreground:   240 43% 97%;     /* #F4F4FA */
+    --popover:              240 14% 16%;     /* #22222E */
+    --popover-foreground:   240 25% 96%;     /* #F3F3F8 */
 
-    /* ── Brand: Indigo Flow (Dark-adapted) ── */
-    --primary:              239 79% 67%;     /* #6869ED */
+    /* ── Brand: Indigo / Purple ── */
+    --primary:              239 80% 67%;     /* #686AF0 */
     --primary-foreground:   0 0% 100%;       /* #FFFFFF */
     --primary-hover:        239 76% 62%;     /* #5659E8 */
     --primary-deep:         239 53% 46%;     /* #383BB5 */
-    --primary-light:        240 26% 25%;     /* #303052 */
+    --primary-light:        240 26% 22%;     /* #2A2A48 */
     --periwinkle:           240 85% 74%;     /* #8585F5 */
     --soft-purple:          242 84% 80%;     /* #A5A2F7 */
-    --primary-rgb:          104, 105, 237;
+    --primary-rgb:          104, 106, 240;
 
-    --selected-surface:     240 26% 25%;     /* #303052 */
-    --input-bg:             240 15% 13%;     /* #1D1D27 */
+    --selected-surface:     240 26% 22%;     /* #2A2A48 */
+    --input-bg:             240 15% 11%;     /* #181820 */
 
     /* ── Secondary & Muted ── */
-    --secondary:            240 15% 12%;     /* #1A1A23 */
-    --secondary-foreground: 240 43% 97%;     /* #F4F4FA */
-    --secondary-hover:      240 14% 19%;     /* #292936 */
-    --secondary-light:      240 14% 15%;
+    --secondary:            240 15% 11%;     /* #181820 */
+    --secondary-foreground: 240 25% 96%;     /* #F3F3F8 */
+    --secondary-hover:      240 14% 18%;     /* #272734 */
+    --secondary-light:      240 14% 14%;
 
-    --accent:               240 26% 25%;     /* #303052 */
+    --accent:               240 26% 22%;     /* #2A2A48 */
     --accent-foreground:    240 85% 85%;
-    --accent-light:         240 14% 23%;
+    --accent-light:         240 14% 20%;
 
-    --muted:                240 15% 12%;     /* #1A1A23 */
-    --muted-foreground:     240 11% 72%;     /* #B0B0BF */
-    --subtle-foreground:    240 8% 54%;      /* #818193 */
+    --muted:                240 15% 11%;     /* #181820 */
+    --muted-foreground:     240 10% 62%;     /* #9494A6 */
+    --subtle-foreground:    240 8% 48%;      /* #717184 */
 
     /* ── Financial Status Colours (Dark) ── */
-    --success:              148 51% 48%;     /* #3CB878 */
+    --success:              148 58% 48%;     /* #34C278 */
     --success-foreground:   0 0% 100%;
-    --success-light:        148 35% 16%;
+    --success-light:        148 35% 15%;
 
-    --warning:              37 74% 60%;      /* #E8AE4E */
-    --warning-foreground:   240 15% 9%;
-    --warning-light:        37 40% 16%;
+    --warning:              33 90% 56%;      /* #F39B2B */
+    --warning-foreground:   240 18% 7%;
+    --warning-light:        33 45% 15%;
 
-    --destructive:          0 68% 66%;       /* #E36D6D */
+    --destructive:          0 68% 64%;       /* #E06666 */
     --destructive-foreground: 0 0% 100%;
-    --destructive-light:    0 40% 18%;
+    --destructive-light:    0 40% 16%;
 
     --info:                 217 70% 66%;     /* #6B9AE3 */
     --info-foreground:      0 0% 100%;
-    --info-light:           217 40% 18%;
+    --info-light:           217 40% 16%;
 
     --lavender:             242 84% 80%;     /* #A5A2F7 */
-    --lavender-light:       240 26% 25%;
+    --lavender-light:       240 26% 22%;
 
     --mint:                 173 51% 50%;
-    --mint-light:           173 35% 18%;
+    --mint-light:           173 35% 16%;
 
-    --warm-white:           240 43% 97%;
+    --warm-white:           240 25% 96%;
 
     /* ── Borders & Inputs ── */
-    --border:               240 13% 23%;     /* #343443 */
-    --border-strong:        240 13% 30%;     /* #424256 */
-    --input:                240 13% 23%;
-    --ring:                 239 79% 67%;
+    --border:               240 13% 20%;     /* #2D2D3A */
+    --border-strong:        240 13% 27%;     /* #3C3C4E */
+    --input:                240 13% 20%;
+    --ring:                 239 80% 67%;
 
     /* ── Gradients (Dark-adapted Indigo) ── */
     --gradient-brand:      linear-gradient(115deg, #4346C8 0%, #5659E8 55%, #7374F0 100%);
@@ -650,17 +650,12 @@
 }
 
 .dark .mobile-nav-bar {
-  background: linear-gradient(
-    180deg,
-    rgba(35, 35, 52, 0.64) 0%,
-    rgba(28, 28, 42, 0.60) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(24, 24, 32, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.28),
-    0 2px 8px rgba(0, 0, 0, 0.20),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.24);
+    0 12px 32px rgba(0, 0, 0, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

@@ -94,6 +94,26 @@ export function SpendingTrendChart({ expenses }: ChartsProps) {
 
   const data = useMemo(() => {
     const now = new Date();
+    if (scale === 1) {
+      // Bucket the last 30 days into 5 six-day intervals so 1M renders a true trend line
+      const buckets: { month: string; total: number; reimbursed: number; pending: number }[] = [];
+      for (let i = 4; i >= 0; i--) {
+        const end = subDays(now, i * 6);
+        const start = subDays(end, 5);
+        const bucketExp = expenses.filter(e => {
+          const d = new Date(e.date);
+          return d >= start && d <= end;
+        });
+        buckets.push({
+          month: format(end, 'd MMM'),
+          total: bucketExp.reduce((s, e) => s + calculateUserShare(e), 0),
+          reimbursed: bucketExp.filter(e => e.status === 'reimbursed').reduce((s, e) => s + calculateUserShare(e), 0),
+          pending: bucketExp.filter(e => e.status === 'pending').reduce((s, e) => s + calculateUserShare(e), 0),
+        });
+      }
+      return buckets;
+    }
+
     const months = eachMonthOfInterval({
       start: subMonths(startOfMonth(now), scale - 1),
       end: startOfMonth(now),
@@ -109,37 +129,46 @@ export function SpendingTrendChart({ expenses }: ChartsProps) {
     });
   }, [expenses, scale]);
 
-  const currentTotal = data[data.length - 1]?.total || 0;
+  const periodTotal = useMemo(
+    () => (scale === 1 ? data.reduce((s, d) => s + d.total, 0) : data[data.length - 1]?.total || 0),
+    [data, scale]
+  );
   const prevTotal = data[data.length - 2]?.total || 0;
-  const delta = prevTotal ? ((currentTotal - prevTotal) / prevTotal) * 100 : 0;
+  const currentBucket = data[data.length - 1]?.total || 0;
+  const delta = prevTotal ? ((currentBucket - prevTotal) / prevTotal) * 100 : 0;
 
   const tableRows = data.map(d => [d.month, d.total, d.reimbursed, d.pending]);
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between px-1">
+      <div className="flex flex-wrap items-end justify-between gap-3 px-0.5">
         <div>
-          <p className="text-xs font-medium text-muted-foreground mb-1">Total spending</p>
-          <p className="font-mono text-3xl font-medium tracking-tight tabular-nums text-foreground">{formatCompactCurrency(currentTotal)}</p>
+          <p className="text-xs font-medium text-muted-foreground mb-1">
+            {scale === 1 ? 'Last 30 days' : 'Total spending'}
+          </p>
+          <p className="font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-foreground">
+            {formatCurrency(periodTotal)}
+          </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
           {prevTotal > 0 && (
             <div className={cn(
-              "flex items-center gap-1 text-xs font-medium font-mono tabular-nums px-2.5 py-1 rounded-[8px] border",
-              delta > 0 ? "bg-destructive/12 text-destructive border-destructive/25" : "bg-success/12 text-success border-success/25"
+              'flex items-center gap-1 text-[11px] font-medium font-mono tabular-nums px-2 py-1 rounded-lg border',
+              delta > 0 ? 'bg-destructive/12 text-destructive border-destructive/25' : 'bg-success/12 text-success border-success/25'
             )}>
-              {delta > 0 ? <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.6} /> : <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.6} />}
+              {delta > 0 ? <TrendingUp className="h-3 w-3" strokeWidth={1.75} /> : <TrendingDown className="h-3 w-3" strokeWidth={1.75} />}
               {Math.abs(delta).toFixed(1)}%
             </div>
           )}
           {/* Time scale pills */}
-          <div className="flex gap-1 p-0.5 rounded-[9px] bg-surface-2 border border-border">
+          <div className="flex gap-0.5 p-0.5 rounded-[10px] bg-surface-2 border border-border">
             {([1, 3, 6, 12] as const).map(s => (
               <button
                 key={s}
+                type="button"
                 onClick={() => setScale(s)}
                 className={cn(
-                  'text-[11px] font-semibold px-2.5 py-1 rounded-[7px] transition-colors duration-150',
+                  'text-[11px] font-semibold px-2.5 py-1 rounded-[7px] transition-colors duration-150 min-h-[28px]',
                   scale === s
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -152,46 +181,55 @@ export function SpendingTrendChart({ expenses }: ChartsProps) {
         </div>
       </div>
 
+      {/* Subtle legend distinguishing actual vs pending */}
+      <div className="flex items-center gap-4 px-0.5 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 rounded-full bg-primary" />
+          Actual spending
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 rounded-full border-t-2 border-dashed border-warning" />
+          Pending claims
+        </span>
+      </div>
+
       <DataTableToggle
-        headers={['Month', 'Total', 'Reimbursed', 'Pending']}
+        headers={[scale === 1 ? 'Period' : 'Month', 'Total', 'Reimbursed', 'Pending']}
         rows={tableRows}
       >
-        <div className="h-[240px] w-full">
+        <div className="h-[205px] sm:h-[225px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <AreaChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
               <defs>
                 <linearGradient id="totalGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.26} />
+                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.22} />
                   <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                 </linearGradient>
-                <linearGradient id="pendingGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--warning))" stopOpacity={0.18} />
-                  <stop offset="95%" stopColor="hsl(var(--warning))" stopOpacity={0} />
-                </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.65} />
               <XAxis
                 dataKey="month"
                 tick={{ fontSize: 11, fontWeight: 500, fill: 'hsl(var(--subtle-foreground))' }}
-                axisLine={false} tickLine={false} dy={10}
+                axisLine={false} tickLine={false} dy={8}
               />
               <YAxis
                 tick={{ fontSize: 11, fontWeight: 500, fill: 'hsl(var(--subtle-foreground))' }}
                 axisLine={false} tickLine={false}
                 tickFormatter={(v) => formatCompactCurrency(v)}
+                width={54}
               />
               <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'hsl(var(--primary))', strokeWidth: 1, strokeDasharray: '4 4' }} />
               <Area
-                type="monotone" dataKey="total" name="Total"
-                stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#totalGrad)"
-                dot={false} activeDot={{ r: 5, fill: 'hsl(var(--primary))', stroke: 'hsl(var(--surface-1))', strokeWidth: 2 }}
-                animationDuration={650}
+                type="monotone" dataKey="total" name="Actual spending"
+                stroke="hsl(var(--primary))" strokeWidth={2.25} fill="url(#totalGrad)"
+                dot={false} activeDot={{ r: 4.5, fill: 'hsl(var(--primary))', stroke: 'hsl(var(--surface-1))', strokeWidth: 2 }}
+                animationDuration={500}
               />
               <Area
-                type="monotone" dataKey="pending" name="Pending"
-                stroke="hsl(var(--warning))" strokeWidth={2} fill="url(#pendingGrad)"
+                type="monotone" dataKey="pending" name="Pending claims"
+                stroke="hsl(var(--warning))" strokeWidth={1.75} strokeDasharray="4 4" fill="transparent"
                 dot={false} activeDot={{ r: 4, fill: 'hsl(var(--warning))', stroke: 'hsl(var(--surface-1))', strokeWidth: 2 }}
-                animationDuration={750}
+                animationDuration={600}
               />
             </AreaChart>
           </ResponsiveContainer>
