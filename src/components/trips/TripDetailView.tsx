@@ -1,18 +1,19 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Trip, SettleUpSummary } from '@/types/split';
+import { Trip, SettleUpSummary, Contact } from '@/types/split';
 import { Expense } from '@/types/expense';
 import { tripService } from '@/lib/trip-service';
 import { contactService } from '@/lib/contact-service';
 import { storageService } from '@/lib/storage';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Plus, Receipt, User, Wallet, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, Receipt, User, Wallet, CheckCircle2, AlertCircle, Trash2, Zap } from 'lucide-react';
 import { ExpenseForm } from '../expense-form';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Edit2, Settings2, Share2, Copy, Download, ExternalLink, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { ContactSelector } from '../split/ContactSelector';
+import { PaymentAppChooserModal } from '../split/PaymentAppChooserModal';
 import { haptics } from '@/lib/haptics';
 import {
   AlertDialog,
@@ -42,6 +43,13 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
   const [editName, setEditName] = useState(trip.name);
   const [editStatus, setEditStatus] = useState(trip.status);
   const [editParticipants, setEditParticipants] = useState(trip.participants);
+  const [payModal, setPayModal] = useState<{
+    isOpen: boolean;
+    contact: Contact;
+    amount: number;
+    transactionNote?: string;
+    onPaid: () => void;
+  } | null>(null);
 
   useEffect(() => {
     setExpenses(tripService.getTripExpenses(trip.id));
@@ -395,13 +403,35 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
                   if (!from || !to) return null;
 
                   return (
-                    <div key={idx} className="glass rounded-2xl p-4 border border-border/30 flex items-center gap-3">
-                      <div className="flex-1">
+                    <div key={idx} className="glass rounded-2xl p-4 border border-border/30 flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0">
                         <span className="font-bold text-sm text-rose-500">{from.name}</span>
                         <span className="text-muted-foreground text-xs mx-2">pays</span>
                         <span className="font-bold text-sm text-emerald-500">{to.name}</span>
                       </div>
-                      <div className="font-mono font-black text-sm">₹{debt.amount.toFixed(2)}</div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="font-mono font-black text-sm">₹{debt.amount.toFixed(2)}</div>
+                        {debt.from === 'user' && (
+                          <Button 
+                            size="sm"
+                            onClick={() => {
+                              const contactObj = contacts.find(c => c.id === debt.to);
+                              if (!contactObj) return;
+                              setPayModal({
+                                isOpen: true,
+                                contact: contactObj,
+                                amount: debt.amount,
+                                transactionNote: `Trip: ${trip.name}`,
+                                onPaid: () => handleSettleAll(),
+                              });
+                            }}
+                            className="h-8 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-xs gap-1 shadow-sm active:scale-95"
+                          >
+                            <Zap className="h-3 w-3 fill-current" />
+                            <span>Pay</span>
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -661,6 +691,26 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
           </div>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ── 1-Tap Pay Back with Payment App Chooser Modal ────────── */}
+      {payModal && (
+        <PaymentAppChooserModal
+          isOpen={payModal.isOpen}
+          onClose={() => setPayModal(null)}
+          contact={payModal.contact}
+          amount={payModal.amount}
+          transactionNote={payModal.transactionNote}
+          onMarkAsPaid={() => {
+            payModal.onPaid();
+            setPayModal(null);
+          }}
+          onContactUpdated={() => {
+            setExpenses(tripService.getTripExpenses(trip.id));
+            setSummary(tripService.calculateSettlement(trip.id));
+            setDebts(tripService.getPeerToPeerDebts(trip.id));
+          }}
+        />
+      )}
     </div>
   );
 }

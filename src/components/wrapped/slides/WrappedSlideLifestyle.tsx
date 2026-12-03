@@ -1,9 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Film, Fuel, Star, Navigation, Tv, Car } from 'lucide-react';
+import { Film, Star, Tv, Car } from 'lucide-react';
 import { MonthlyWrappedData } from '@/lib/wrapped-service';
 import { WrappedCopyInsights } from '../wrapped-copy';
 import { formatEditorialCurrency, formatEditorialNumber } from '../wrapped-utils';
+import { MOTION_EASE } from '../wrapped-theme';
 
 interface WrappedSlideLifestyleProps {
   data: MonthlyWrappedData;
@@ -17,101 +18,102 @@ export const WrappedSlideLifestyle: React.FC<WrappedSlideLifestyleProps> = ({
   isActive,
 }) => {
   return (
-    <div className="flex flex-col justify-center h-full space-y-5 text-white text-left px-2">
-      {/* Category Pill Tag */}
+    <div className="flex flex-col justify-center h-full space-y-5 text-[#ededed] text-left">
       <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={isActive ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
-        transition={{ duration: 0.4 }}
+        initial={{ opacity: 0, y: 6 }}
+        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+        transition={{ duration: 0.22, ease: MOTION_EASE }}
+        className="flex items-center gap-2 text-xs font-medium text-[#3b82f6]"
       >
-        <span className="px-3.5 py-1.5 rounded-full bg-purple-500/20 border border-purple-500/30 text-purple-300 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 w-max backdrop-blur-md">
-          <Film className="w-3.5 h-3.5 text-purple-400" /> Media & Mobility
-        </span>
+        <Film className="w-4 h-4" strokeWidth={1.6} />
+        <span>Watchlist & mobility</span>
       </motion.div>
 
-      {/* Main Headline */}
       <motion.h2
-        initial={{ opacity: 0, y: 15 }}
-        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
-        transition={{ duration: 0.5, delay: 0.1 }}
-        className="text-3xl sm:text-4xl font-display font-black tracking-tight leading-tight"
+        initial={{ opacity: 0, y: 6 }}
+        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+        transition={{ duration: 0.24, delay: 0.05, ease: MOTION_EASE }}
+        className="text-2xl sm:text-3xl font-medium tracking-tight leading-tight text-[#ededed]"
       >
-        Your Life Outside Money
+        Outside the ledger
       </motion.h2>
 
-      {/* Chapter 1: Cinematic Moment */}
+      {/* Media Highlight */}
       <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
-        transition={{ duration: 0.4, delay: 0.25 }}
-        className="p-4 rounded-3xl bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl space-y-3"
+        initial={{ opacity: 0, y: 8 }}
+        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+        transition={{ duration: 0.24, delay: 0.1, ease: MOTION_EASE }}
+        className="p-4 rounded-xl bg-[#19191b] border border-white/10 space-y-3"
       >
-        <div className="text-[10px] font-black uppercase tracking-widest text-purple-300 flex items-center gap-1">
-          <Tv className="w-3.5 h-3.5 text-purple-400" /> Cinematic Highlight
+        <div className="text-xs font-medium text-[#a1a1a6] flex items-center gap-1.5">
+          <Tv className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.6} /> Top rated watch
         </div>
 
         {data.topRatedMedia ? (
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3.5">
             {data.topRatedMedia.posterUrl ? (
               <img
                 src={data.topRatedMedia.posterUrl}
                 alt={data.topRatedMedia.title}
-                className="w-16 h-22 object-cover rounded-2xl shadow-xl border border-white/20 shrink-0"
+                className="w-14 h-20 object-cover rounded-lg border border-white/10 shrink-0"
               />
             ) : (
-              <div className="w-16 h-22 rounded-2xl bg-purple-900/50 flex items-center justify-center border border-white/20 shrink-0">
-                <Film className="w-8 h-8 text-purple-300" />
+              <div className="w-14 h-20 rounded-lg bg-[#232325] border border-white/10 flex items-center justify-center shrink-0">
+                <Film className="w-5 h-5 text-[#85858b]" strokeWidth={1.6} />
               </div>
             )}
-            <div className="space-y-1">
-              <p className="text-xs font-black uppercase text-purple-200">Top Rated Watch</p>
-              <p className="text-lg font-black text-white leading-snug">{data.topRatedMedia.title}</p>
+            <div className="space-y-1 min-w-0">
+              <p className="text-base font-medium text-[#ededed] leading-snug truncate">
+                {data.topRatedMedia.title}
+              </p>
               {data.topRatedMedia.rating && (
-                <div className="flex items-center gap-1 text-xs font-bold text-amber-300 bg-amber-400/20 px-2.5 py-0.5 rounded-full w-max border border-amber-400/30">
-                  <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
+                <div className="flex items-center gap-1 text-xs font-medium text-[#e89c2e] tabular-nums">
+                  <Star className="w-3.5 h-3.5 fill-[#e89c2e] text-[#e89c2e]" />
                   <span>{data.topRatedMedia.rating} / 10</span>
                 </div>
               )}
             </div>
           </div>
         ) : (
-          <div className="py-2 text-xs text-white/70">
+          <div className="py-1 text-xs text-[#a1a1a6]">
             {data.mediaWatchedCount > 0
-              ? `${data.mediaWatchedCount} movies/shows watched this month.`
+              ? `${data.mediaWatchedCount} titles watched this month.`
               : 'No media logs recorded for this month.'}
           </div>
         )}
       </motion.div>
 
-      {/* Chapter 2: Mobility & Garage Mileage */}
+      {/* Mobility & Fuel */}
       <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
-        transition={{ duration: 0.4, delay: 0.4 }}
-        className="p-4 rounded-3xl bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl space-y-3"
+        initial={{ opacity: 0, y: 8 }}
+        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+        transition={{ duration: 0.24, delay: 0.15, ease: MOTION_EASE }}
+        className="p-4 rounded-xl bg-[#19191b] border border-white/10 space-y-3"
       >
-        <div className="text-[10px] font-black uppercase tracking-widest text-sky-300 flex items-center gap-1">
-          <Car className="w-3.5 h-3.5 text-sky-400" /> Garage & Mobility
+        <div className="text-xs font-medium text-[#a1a1a6] flex items-center gap-1.5">
+          <Car className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.6} /> Garage & mileage
         </div>
 
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-3xl font-display font-black text-white tracking-tighter">
-              {data.totalDistanceKm > 0 ? `${formatEditorialNumber(data.totalDistanceKm)}` : '0'}{' '}
-              <span className="text-sm font-bold text-sky-300">KM</span>
+            <div className="text-2xl font-medium text-[#ededed] tracking-tight tabular-nums">
+              {data.totalDistanceKm > 0 ? formatEditorialNumber(data.totalDistanceKm) : '0'}
+              <span className="text-xs font-normal text-[#85858b] ml-1">km</span>
             </div>
-            <p className="text-xs text-white/70">driven across your trips</p>
+            <p className="text-xs text-[#85858b]">Distance logged</p>
           </div>
 
           <div className="text-right">
-            <p className="text-xs font-black text-amber-300">
+            <p className="text-sm font-medium text-[#ededed] tabular-nums">
               {formatEditorialCurrency(data.totalFuelSpent, data.currency)}
             </p>
-            <p className="text-[10px] text-white/50">{data.fuelLogsCount} fuel stops</p>
+            <p className="text-xs font-mono text-[#85858b] tabular-nums">
+              {data.fuelLogsCount} fuel stops
+            </p>
           </div>
         </div>
 
-        <p className="text-[11px] font-medium text-sky-200/80 pt-1 border-t border-white/10">
+        <p className="text-xs text-[#a1a1a6] pt-2 border-t border-white/10">
           {insights.mobilitySub}
         </p>
       </motion.div>

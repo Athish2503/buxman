@@ -83,19 +83,13 @@ const App = () => {
   // If not (very slow device), show a minimal spinner instead of blank.
   if (!isReady) {
     return (
-      <div
-        className="fixed inset-0 flex items-center justify-center"
-        style={{ background: 'hsl(225 22% 5%)' }}
-      >
+      <div className="fixed inset-0 flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-brand flex items-center justify-center animate-pulse-glow">
+          <div className="w-10 h-10 rounded-xl bg-surface-2 border border-border flex items-center justify-center">
             <img src="/logo.png" alt="Buxman" className="h-6 w-6 object-contain" />
           </div>
-          <div className="w-32 h-[2px] bg-white/6 rounded-full overflow-hidden relative">
-            <div
-              className="absolute top-0 bottom-0 w-1/2 bg-gradient-brand animate-shimmer"
-              style={{ backgroundSize: '200% 100%' }}
-            />
+          <div className="w-28 h-[2px] bg-surface-2 rounded-full overflow-hidden">
+            <div className="h-full w-1/2 bg-primary rounded-full animate-pulse" />
           </div>
         </div>
       </div>
@@ -120,9 +114,9 @@ const App = () => {
           position="top-center"
           toastOptions={{
             classNames: {
-              toast:   'glass border border-border/50 shadow-lg text-foreground',
+              toast: 'bg-card border border-border shadow-md text-foreground rounded-xl',
               success: '!text-success',
-              error:   '!text-destructive',
+              error: '!text-destructive',
             }
           }}
         />

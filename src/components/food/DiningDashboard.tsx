@@ -210,47 +210,39 @@ export function DiningDashboard() {
   };
 
   return (
-    <div className="space-y-8 pb-32">
+    <div className="space-y-6 pb-20">
       {/* Header & Stats */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <h1 className="text-5xl font-black tracking-tighter flex items-center gap-3">
-            Food <span className="text-primary italic">& Dining</span>
-            <Utensils className="h-7 w-7 text-amber-400" />
-          </h1>
-          <p className="text-muted-foreground/60 text-xs font-black uppercase tracking-[0.3em]">Track your meals and wishlist</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">Dining</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Meals, restaurant notes, and places to try</p>
         </div>
         
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-6 bg-card/30 backdrop-blur-3xl border border-white/5 p-4 rounded-[2.5rem] shadow-2xl">
-            <div className="text-center">
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 mb-1">
-                {activeSection === 'journal' ? 'Total Visits' : 'Places to Try'}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-4 bg-card border border-border px-4 py-2 rounded-xl">
+            <div>
+              <p className="text-xs text-muted-foreground">
+                {activeSection === 'journal' ? 'Visits' : 'Places'}
               </p>
-              <div className="flex items-center justify-center gap-1.5">
-                <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
-                <p className="text-2xl font-black tabular-nums">
-                  {activeSection === 'journal' ? experiences.length : recommendations.length}
-                </p>
-              </div>
+              <p className="text-base font-medium tabular-nums text-foreground">
+                {activeSection === 'journal' ? experiences.length : recommendations.length}
+              </p>
             </div>
-            <div className="h-10 w-px bg-white/10" />
-            <div className="text-center">
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60 mb-1">
-                {activeSection === 'journal' ? 'Items Logged' : 'Items to Try'}
+            <div className="h-7 w-px bg-border" />
+            <div>
+              <p className="text-xs text-muted-foreground">
+                {activeSection === 'journal' ? 'Dishes' : 'Saved'}
               </p>
-              <div className="flex items-center justify-center gap-1.5">
-                <div className="h-2 w-2 rounded-full bg-primary shadow-[0_0_10px_rgba(var(--primary-rgb),0.5)]" />
-                <p className="text-2xl font-black tabular-nums">
-                  {activeSection === 'journal' 
-                    ? experiences.reduce((s, e) => s + e.dishes.length, 0)
-                    : recommendations.reduce((s, r) => s + r.dishes.length, 0)}
-                </p>
-              </div>
+              <p className="text-base font-medium tabular-nums text-foreground">
+                {activeSection === 'journal'
+                  ? experiences.reduce((s, e) => s + e.dishes.length, 0)
+                  : recommendations.reduce((s, r) => s + r.dishes.length, 0)}
+              </p>
             </div>
           </div>
           
           <Button 
+            size="sm"
             onClick={() => {
               haptics.selection();
               if (activeSection === 'journal') {

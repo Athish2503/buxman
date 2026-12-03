@@ -26,10 +26,10 @@ interface ChartsProps {
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="glass rounded-xl px-3 py-2.5 shadow-xl border border-border/50">
-      <p className="text-xs text-muted-foreground mb-1.5 font-medium">{label}</p>
+    <div className="bg-card rounded-lg px-3 py-2 shadow-md border border-border">
+      <p className="text-xs text-muted-foreground mb-1 font-medium">{label}</p>
       {payload.map((entry: any, i: number) => (
-        <p key={i} className="text-sm font-semibold" style={{ color: entry.color }}>
+        <p key={i} className="text-xs font-medium tabular-nums" style={{ color: entry.color }}>
           {entry.name}: {formatCurrency(entry.value)}
         </p>
       ))}
@@ -51,12 +51,12 @@ function DataTableToggle({ children, headers, rows }: {
       {children}
       <button
         onClick={() => setOpen(o => !o)}
-        className="mt-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+        className="mt-3 flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
         aria-expanded={open}
       >
-        <Table2 className="h-3 w-3" />
-        {open ? 'Hide' : 'View'} Data Table
-        {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+        <Table2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+        {open ? 'Hide' : 'View'} data table
+        {open ? <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.6} /> : <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.6} />}
       </button>
       {open && (
         <div className="mt-2 overflow-x-auto rounded-xl border border-border/40">

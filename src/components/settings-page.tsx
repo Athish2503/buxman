@@ -200,36 +200,34 @@ export function SettingsPage({ theme, onThemeToggle }: SettingsPageProps) {
 
   return (
     <>
-      <div className="max-w-2xl mx-auto pb-24 px-1">
-        <div className="flex flex-col gap-1 mb-8 px-2">
-          <h2 className="text-3xl font-black tracking-tight flex items-center gap-3">
-            <Settings className="h-8 w-8 text-primary" />
-            Settings
-          </h2>
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-[0.2em]">Preferences & Infrastructure</p>
+      <div className="max-w-2xl mx-auto pb-20">
+        <div className="mb-6">
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">Settings</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Preferences, categories, budgets, and data</p>
         </div>
 
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           >
             {renderActiveModule()}
           </motion.div>
         </AnimatePresence>
 
         {activeTab !== 'overview' && (
-          <div className="mt-12 text-center p-6 border-t border-border/20">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-4">Auto-saving active</p>
+          <div className="mt-8 text-center pt-6 border-t border-border">
+            <p className="text-xs text-muted-foreground mb-3">Changes are saved automatically</p>
             <Button 
-              variant="ghost" 
+              variant="outline" 
+              size="sm"
               onClick={() => setActiveTab('overview')}
-              className="rounded-full gap-2 text-xs font-bold"
+              className="gap-1.5"
             >
-              <ChevronLeft className="h-4 w-4" /> Return to Settings Overview
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.6} /> Back to settings
             </Button>
           </div>
         )}
@@ -242,22 +240,24 @@ export function SettingsPage({ theme, onThemeToggle }: SettingsPageProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-background/80 backdrop-blur-md"
+              transition={{ duration: 0.16 }}
+              className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/60"
             >
               <motion.div 
-                initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                initial={{ scale: 0.96, opacity: 0, y: 8 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                className="w-full max-w-sm bg-card border border-border shadow-2xl rounded-[2.5rem] overflow-hidden"
+                exit={{ scale: 0.96, opacity: 0, y: 8 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full max-w-sm bg-card border border-border shadow-lg rounded-2xl overflow-hidden"
               >
-                <div className="p-8 text-center space-y-6">
+                <div className="p-6 text-center space-y-5">
                   <div className={cn(
-                    "h-20 w-20 rounded-[2rem] mx-auto flex items-center justify-center shadow-lg",
-                    showConfirm.variant === 'destructive' ? "bg-destructive/10 text-destructive shadow-destructive/10" : 
-                    showConfirm.variant === 'warning' ? "bg-amber-500/10 text-amber-500 shadow-amber-500/10" : 
-                    "bg-primary/10 text-primary shadow-primary/10"
+                    "h-12 w-12 rounded-xl mx-auto flex items-center justify-center border border-border",
+                    showConfirm.variant === 'destructive' ? "bg-destructive/10 text-destructive" : 
+                    showConfirm.variant === 'warning' ? "bg-warning/10 text-warning" : 
+                    "bg-primary/10 text-primary"
                   )}>
-                    {showConfirm.variant === 'destructive' ? <Trash2 className="h-10 w-10" /> : <ShieldAlert className="h-10 w-10" />}
+                    {showConfirm.variant === 'destructive' ? <Trash2 className="h-5 w-5" strokeWidth={1.6} /> : <ShieldAlert className="h-5 w-5" strokeWidth={1.6} />}
                   </div>
                   
                   <div className="space-y-2">

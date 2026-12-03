@@ -67,150 +67,138 @@ export function TripsModule() {
   const selectedTrip = trips.find(t => t.id === selectedTripId);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Group Trips</h2>
-          <p className="text-muted-foreground text-sm">Track shared expenses during your travels</p>
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">Trips</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Shared expenses for group travel</p>
         </div>
-        <Button 
-          onClick={() => setIsCreating(true)}
-          className="bg-primary hover:bg-primary/90 text-white rounded-xl shadow-glow gap-2"
-        >
-          <Plus className="h-4 w-4" />
-          <span>New Trip</span>
+        <Button onClick={() => setIsCreating(true)} className="gap-1.5">
+          <Plus className="h-4 w-4" strokeWidth={1.6} />
+          <span>New trip</span>
         </Button>
       </div>
 
       <AnimatePresence mode="wait">
         {isCreating ? (
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            className="glass rounded-3xl p-6 border border-border/40 space-y-6 shadow-2xl"
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-card rounded-xl p-5 border border-border space-y-5"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-                  <Plane className="h-5 w-5 text-primary" />
+                <div className="h-9 w-9 rounded-lg bg-surface-2 border border-border flex items-center justify-center">
+                  <Plane className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} />
                 </div>
-                <h3 className="font-bold text-lg">Create New Trip</h3>
+                <h3 className="font-medium text-base text-foreground">Create trip</h3>
               </div>
               <Button variant="ghost" size="icon" onClick={() => setIsCreating(false)}>
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" strokeWidth={1.6} />
               </Button>
             </div>
 
             <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Trip Name</label>
-                <Input 
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Trip name</label>
+                <Input
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
-                  placeholder="e.g. Goa Summer Trip 2024"
-                  className="h-12 bg-background/50 border-border/40 rounded-xl text-lg font-bold"
+                  placeholder="Goa trip"
+                  className="h-10"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Add Participants</label>
-                <ContactSelector 
-                  selectedIds={newParticipants} 
-                  onSelect={setNewParticipants} 
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Participants</label>
+                <ContactSelector
+                  selectedIds={newParticipants}
+                  onSelect={setNewParticipants}
                 />
               </div>
 
-              <Button 
+              <Button
                 onClick={handleCreateTrip}
                 disabled={!newName.trim()}
-                className="w-full h-12 bg-primary text-white rounded-xl font-bold text-lg"
+                className="w-full h-10"
               >
-                Create Trip
+                Create trip
               </Button>
             </div>
           </motion.div>
         ) : selectedTripId && selectedTrip ? (
-          <TripDetailView 
-            trip={selectedTrip} 
+          <TripDetailView
+            trip={selectedTrip}
             onBack={() => {
               setSelectedTripId(null);
               setTrips(tripService.getTrips());
-            }} 
+            }}
           />
         ) : (
-          <motion.div 
-            className="grid gap-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-          >
+          <div className="grid gap-3">
             {trips.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 glass rounded-3xl border border-dashed border-border/40">
-                <div className="h-20 w-20 rounded-full bg-muted/30 flex items-center justify-center">
-                  <Plane className="h-10 w-10 text-muted-foreground/40" />
+              <div className="flex flex-col items-center justify-center py-16 text-center space-y-3 bg-card rounded-xl border border-border">
+                <div className="h-12 w-12 rounded-xl bg-surface-2 border border-border flex items-center justify-center">
+                  <Plane className="h-5 w-5 text-muted-foreground" strokeWidth={1.6} />
                 </div>
                 <div>
-                  <p className="font-bold text-lg text-muted-foreground">No trips yet</p>
-                  <p className="text-sm text-muted-foreground/60">Create your first trip to start tracking shared expenses</p>
+                  <p className="font-medium text-sm text-foreground">No trips yet</p>
+                  <p className="text-xs text-muted-foreground mt-1">Create a trip to track shared expenses</p>
                 </div>
-                <Button variant="outline" onClick={() => setIsCreating(true)} className="rounded-xl border-dashed">
-                  Start a Trip
+                <Button variant="outline" size="sm" onClick={() => setIsCreating(true)}>
+                  New trip
                 </Button>
               </div>
             ) : (
               trips.map(trip => (
-                <motion.div
+                <div
                   key={trip.id}
-                  layoutId={`trip-card-${trip.id}`}
                   onClick={() => setSelectedTripId(trip.id)}
-                  className="group relative overflow-hidden glass rounded-3xl p-5 border border-border/40 hover:border-primary/40 transition-all cursor-pointer shadow-sm hover:shadow-xl active:scale-[0.98]"
+                  className="group bg-card rounded-xl p-4 border border-border hover:bg-surface-2/60 transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center justify-between relative z-10">
-                    <div className="flex items-center gap-4">
-                      <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shadow-inner border border-white/10 group-hover:scale-110 transition-transform">
-                        <Plane className="h-7 w-7 text-primary" />
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="h-10 w-10 rounded-lg bg-surface-2 border border-border flex items-center justify-center shrink-0">
+                        <Plane className="h-4.5 w-4.5 text-muted-foreground" strokeWidth={1.6} />
                       </div>
-                      <div>
-                        <h3 className="font-bold text-xl tracking-tight group-hover:text-primary transition-colors">{trip.name}</h3>
-                        <div className="flex items-center gap-3 text-muted-foreground text-xs mt-1">
-                          <span className="flex items-center gap-1">
-                            <Users className="h-3 w-3" />
+                      <div className="min-w-0">
+                        <h3 className="font-medium text-base tracking-tight text-foreground truncate">{trip.name}</h3>
+                        <div className="flex items-center gap-3 text-muted-foreground text-xs mt-0.5">
+                          <span className="flex items-center gap-1 tabular-nums">
+                            <Users className="h-3 w-3" strokeWidth={1.6} />
                             {trip.participants.length + 1} people
                           </span>
-                          <span className="flex items-center gap-1 text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-tighter">
+                          <span className="text-xs font-medium capitalize text-primary">
                             {trip.status}
                           </span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <Button
                         variant="ghost"
                         size="icon"
                         onClick={(e) => handleDeleteTrip(trip.id, e)}
-                        className="h-9 w-9 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10"
+                        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" strokeWidth={1.6} />
                       </Button>
-                      <div className="h-10 w-10 rounded-xl bg-muted/50 flex items-center justify-center text-muted-foreground group-hover:bg-primary group-hover:text-white transition-all">
-                        <ChevronRight className="h-5 w-5" />
-                      </div>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} />
                     </div>
                   </div>
-
-                  {/* Decorative background element */}
-                  <div className="absolute -right-10 -bottom-10 h-32 w-32 bg-primary/5 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                </motion.div>
+                </div>
               ))
             )}
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
-        <AlertDialogContent className="rounded-3xl border-border/40 glass">
+        <AlertDialogContent className="rounded-2xl border-border bg-card">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold">
+            <AlertDialogTitle className="text-lg font-medium">
               Delete "{trips.find(t => t.id === tripToDelete)?.name || 'Trip'}"?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground">
@@ -218,12 +206,12 @@ export function TripsModule() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl border-border/40 hover:bg-muted/50">Cancel</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
               onClick={confirmDelete}
-              className="rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-none"
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             >
-              Delete Trip
+              Delete trip
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

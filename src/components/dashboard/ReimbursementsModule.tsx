@@ -22,50 +22,68 @@ export function ReimbursementsModule({
   onDeleteExpense,
   onDeleteAll,
   onBatchDelete,
-  onBatchStatus
+  onBatchStatus,
 }: ReimbursementsModuleProps) {
   const [subTab, setSubTab] = useState<'all' | 'wallet' | 'sent'>('all');
 
   return (
-    <div className="animate-in fade-in duration-500 space-y-5">
-      <div className="mb-6 px-1">
-        <h1 className="text-3xl font-black tracking-tight">Claims</h1>
-        <p className="text-xs text-muted-foreground mt-1">Track work expenses and pending claims</p>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-medium tracking-tight text-foreground">Claims</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Work expenses, pending claims, and sent reports</p>
       </div>
 
-      <div className="flex bg-muted/40 p-1 rounded-xl w-full sm:w-fit">
-        <button onClick={() => setSubTab('all')} className={cn("flex-1 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all", subTab === 'all' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground')}>Log</button>
-        <button onClick={() => setSubTab('wallet')} className={cn("flex-1 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all", subTab === 'wallet' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground')}>Wallet</button>
-        <button onClick={() => setSubTab('sent')} className={cn("flex-1 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all", subTab === 'sent' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground')}>Sent Reports</button>
+      <div className="flex bg-surface-2 p-1 rounded-lg border border-border w-full sm:w-fit">
+        <button
+          onClick={() => setSubTab('all')}
+          className={cn(
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
+            subTab === 'all' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          Log
+        </button>
+        <button
+          onClick={() => setSubTab('wallet')}
+          className={cn(
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
+            subTab === 'wallet' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          Receipt wallet
+        </button>
+        <button
+          onClick={() => setSubTab('sent')}
+          className={cn(
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
+            subTab === 'sent' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          Sent reports
+        </button>
       </div>
 
       {subTab === 'all' && (
-        <div className="space-y-6">
-          <ExpenseList
-            expenses={expenses}
-            initialFilterType="reimbursable"
-            showTypeTabs={false}
-            title="Reimbursements"
-            onUpdateExpense={onUpdateExpense}
-            onDeleteExpense={onDeleteExpense}
-            onDeleteAll={onDeleteAll}
-            onBatchDelete={onBatchDelete}
-            onBatchStatus={onBatchStatus}
-          />
-        </div>
+        <ExpenseList
+          expenses={expenses}
+          initialFilterType="reimbursable"
+          showTypeTabs={false}
+          title="Reimbursements"
+          onUpdateExpense={onUpdateExpense}
+          onDeleteExpense={onDeleteExpense}
+          onDeleteAll={onDeleteAll}
+          onBatchDelete={onBatchDelete}
+          onBatchStatus={onBatchStatus}
+        />
       )}
 
       {subTab === 'wallet' && (
-        <div className="rounded-2xl border border-border/60 bg-card/40 p-4">
+        <div className="rounded-xl border border-border bg-card p-4">
           <ReceiptWallet expenses={expenses} onAddExpense={onAddExpense} />
         </div>
       )}
 
-      {subTab === 'sent' && (
-        <div className="space-y-6">
-          <SentReportsList expenses={expenses} />
-        </div>
-      )}
+      {subTab === 'sent' && <SentReportsList expenses={expenses} />}
     </div>
   );
 }

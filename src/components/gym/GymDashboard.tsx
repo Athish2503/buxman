@@ -177,41 +177,39 @@ export const GymDashboard: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-20">
-      {/* Header Banner */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
-            <Dumbbell className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-400" />
-            Gym & Fitness
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Log workouts, track daily body weight, and measure transformation.
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">Gym</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Workouts, body weight, and training volume
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <Button
             onClick={handleStartLiveWorkout}
-            className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl h-10 px-4 font-bold shadow-lg shadow-emerald-500/20 text-xs flex items-center gap-1.5 shrink-0"
+            size="sm"
+            className="gap-1.5 shrink-0"
           >
-            <Zap className="w-4 h-4 fill-current" /> Live Session
+            <Zap className="w-4 h-4" strokeWidth={1.6} /> Live session
           </Button>
         </div>
       </div>
 
-      {/* ACTIVE WORKOUT PERSISTENT BANNER (If session in progress) */}
+      {/* ACTIVE WORKOUT PERSISTENT BANNER */}
       {activeWorkout && (
-        <div className="bg-gradient-to-r from-emerald-950/80 via-slate-900 to-slate-900 border border-emerald-500/50 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg shadow-emerald-500/10">
+        <div className="bg-card border border-border rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-emerald-400 animate-ping shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-success shrink-0" />
             <div>
-              <div className="text-xs font-bold text-emerald-400 flex items-center gap-1.5 flex-wrap">
-                <span className="tracking-wide">WORKOUT IN PROGRESS</span>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-md font-mono">
-                  {activeWorkout.exercises.length} Exercises
+              <div className="text-xs font-medium text-success flex items-center gap-2 flex-wrap">
+                <span>Workout in progress</span>
+                <span className="text-muted-foreground font-mono tabular-nums">
+                  {activeWorkout.exercises.length} exercises
                 </span>
               </div>
-              <div className="text-sm font-extrabold text-white mt-0.5">
+              <div className="text-sm font-medium text-foreground mt-0.5">
                 {activeWorkout.name}
               </div>
             </div>
@@ -222,18 +220,18 @@ export const GymDashboard: React.FC = () => {
               onClick={() => setIsCancelBannerOpen(true)}
               size="sm"
               variant="outline"
-              className="border-destructive/40 text-destructive hover:bg-destructive/10 font-bold rounded-xl text-xs px-3 h-9 flex-1 sm:flex-none"
+              className="text-destructive border-border hover:bg-surface-2 flex-1 sm:flex-none"
             >
-              <Trash2 className="w-3.5 h-3.5 mr-1" />
+              <Trash2 className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.6} />
               Cancel
             </Button>
 
             <Button
               onClick={handleStartLiveWorkout}
               size="sm"
-              className="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold rounded-xl text-xs px-4 h-9 flex-1 sm:flex-none whitespace-nowrap"
+              className="flex-1 sm:flex-none whitespace-nowrap"
             >
-              Resume Live Workout
+              Resume workout
             </Button>
           </div>
         </div>

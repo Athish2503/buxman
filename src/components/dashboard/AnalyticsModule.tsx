@@ -83,14 +83,14 @@ function ChartCard({ title, subtitle, icon: Icon, children, className }: {
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-2xl border border-border/60 bg-card/80 p-4 sm:p-5", className)}>
+    <div className={cn("rounded-xl border border-border bg-card p-4 sm:p-5", className)}>
       <div className="flex items-start justify-between mb-4">
         <div>
           <div className="flex items-center gap-2">
-            {Icon && <Icon className="h-4 w-4 text-muted-foreground/60" />}
-            <h3 className="text-sm font-bold">{title}</h3>
+            {Icon && <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} />}
+            <h3 className="text-sm font-medium text-foreground">{title}</h3>
           </div>
-          {subtitle && <p className="text-[11px] text-muted-foreground mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -142,13 +142,13 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
   }
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-500">
+    <div className="space-y-5">
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-1 gap-2 flex-wrap sm:flex-nowrap">
+      <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
         <div>
-          <h1 className="text-3xl font-black tracking-tight">Analytics</h1>
-          <p className="text-xs text-muted-foreground">Visual breakdown of your spending patterns</p>
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">Charts</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Spending patterns, category breakdown, and monthly trends</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -157,34 +157,33 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
               audio.shimmer?.();
               setIsWrappedOpen(true);
             }}
-            className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-3 py-2 rounded-xl bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-amber-500/15 border border-pink-500/30 text-pink-200 hover:from-purple-500/30 hover:via-pink-500/30 transition-all shadow-sm active:scale-95 group select-none cursor-pointer"
-            title="Open Monthly Wrapped Reel"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-3 border border-border text-foreground transition-colors"
+            title="Open monthly summary reel"
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-300 group-hover:rotate-12 transition-transform animate-pulse" />
-            <span>Wrapped</span>
+            <span>Monthly reel</span>
           </button>
           <button
             onClick={() => exportCSV(expenses)}
-            className="flex items-center gap-2 text-xs font-bold px-3 py-2 rounded-xl bg-muted/40 hover:bg-muted/70 transition-colors border border-border/40 cursor-pointer active:scale-95"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-3 border border-border text-foreground transition-colors"
             title="Export all data as CSV"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.6} />
             <span className="hidden sm:inline">Export CSV</span>
           </button>
         </div>
       </div>
 
       {/* ── Time Filter Bar ── */}
-      <div className="flex gap-1.5 p-1 bg-muted/30 rounded-2xl border border-border/30 overflow-x-auto">
+      <div className="flex gap-1 p-1 bg-surface-2 rounded-lg border border-border overflow-x-auto">
         {TIME_FILTERS.map(f => (
           <button
             key={f.id}
             onClick={() => setTimeFilter(f.id)}
             className={cn(
-              'flex-1 min-w-[44px] text-[11px] font-black py-2 px-3 rounded-xl whitespace-nowrap transition-all duration-200',
+              'flex-1 min-w-[44px] text-xs font-medium py-1.5 px-3 rounded-md whitespace-nowrap transition-colors',
               timeFilter === f.id
-                ? 'bg-primary text-white shadow-sm scale-[1.02]'
-                : 'text-muted-foreground hover:bg-muted/60'
+                ? 'bg-card text-foreground border border-border'
+                : 'text-muted-foreground hover:text-foreground'
             )}
           >
             {f.label}
@@ -194,61 +193,29 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
 
       {/* ── KPI Strip ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard
-          label="Personal"
-          value={formatCompactCurrency(personalAmount)}
-          icon={Tag}
-          gradient="bg-indigo-500/20"
-          iconColor="text-indigo-400"
-          glowColor="bg-indigo-400"
-          delay={0}
-        />
-        <StatCard
-          label="Reimbursable"
-          value={formatCompactCurrency(reimbursableAmount)}
-          icon={Briefcase}
-          gradient="bg-primary/20"
-          iconColor="text-primary"
-          glowColor="bg-primary"
-          delay={100}
-        />
-        <StatCard
-          label="Pending"
-          value={formatCompactCurrency(pendingAmount)}
-          icon={TrendingUp}
-          gradient="bg-warning/20"
-          iconColor="text-warning"
-          glowColor="bg-warning"
-          delay={200}
-        />
-        <StatCard
-          label="Settled"
-          value={formatCompactCurrency(reimbursedAmount)}
-          icon={CheckCircle2}
-          gradient="bg-success/20"
-          iconColor="text-success"
-          glowColor="bg-success"
-          delay={300}
-        />
+        <StatCard label="Personal" value={formatCompactCurrency(personalAmount)} />
+        <StatCard label="Reimbursable" value={formatCompactCurrency(reimbursableAmount)} />
+        <StatCard label="Pending" value={formatCompactCurrency(pendingAmount)} />
+        <StatCard label="Settled" value={formatCompactCurrency(reimbursedAmount)} />
       </div>
 
       {/* ── Month-over-Month Summary ── */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-border/40 bg-card/60 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">This Month</p>
-          <p className="text-2xl font-black tracking-tight">{formatCompactCurrency(thisMonthSpend)}</p>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs font-medium text-muted-foreground mb-1">This month</p>
+          <p className="text-2xl font-medium tracking-tight tabular-nums text-foreground">{formatCompactCurrency(thisMonthSpend)}</p>
           <div className={cn(
-            "flex items-center gap-1 text-[10px] font-bold mt-2",
+            "flex items-center gap-1 text-xs font-medium mt-1.5 tabular-nums",
             momDelta > 0 ? "text-destructive" : "text-success"
           )}>
-            {momDelta > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-            {Math.abs(momDelta).toFixed(1)}% vs last month
+            {momDelta > 0 ? <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.6} /> : <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.6} />}
+            <span>{Math.abs(momDelta).toFixed(1)}% vs last month</span>
           </div>
         </div>
-        <div className="rounded-2xl border border-border/40 bg-card/60 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Last Month</p>
-          <p className="text-2xl font-black tracking-tight">{formatCompactCurrency(lastMonthSpend)}</p>
-          <p className="text-[11px] text-muted-foreground mt-2">{expenses.length} total records</p>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs font-medium text-muted-foreground mb-1">Last month</p>
+          <p className="text-2xl font-medium tracking-tight tabular-nums text-foreground">{formatCompactCurrency(lastMonthSpend)}</p>
+          <p className="text-xs text-muted-foreground mt-1.5 font-mono tabular-nums">{expenses.length} total records</p>
         </div>
       </div>
 
@@ -300,29 +267,24 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
         <WeeklyHeatmap expenses={expenses} />
       </ChartCard>
 
-      {/* ── Section 6: AI Forecast ── */}
+      {/* ── Forecast ── */}
       {forecast.predicted > 0 && (
-        <div className="p-6 rounded-[2rem] bg-gradient-to-br from-primary/10 to-indigo-500/10 border border-primary/20 relative overflow-hidden group">
-          <div className="absolute -right-8 -bottom-8 opacity-10 group-hover:scale-110 transition-transform">
-            <TrendingUp className="h-40 w-40 text-primary" />
-          </div>
-          <div className="relative z-10">
-            <div className="flex items-center gap-2 mb-2">
-              <Sparkles className="h-4 w-4 text-primary animate-pulse" />
-              <p className="text-[10px] font-black uppercase tracking-widest text-primary">Predictive Insights</p>
+        <div className="p-5 rounded-xl bg-card border border-border">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Next month forecast</p>
+              <p className="text-2xl font-medium mt-1 text-foreground tabular-nums">
+                ₹{forecast.predicted.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </p>
             </div>
-            <h3 className="text-xl font-bold tracking-tight">Next Month Forecast</h3>
-            <p className="text-3xl font-black mt-2 text-foreground">
-              ₹ {forecast.predicted.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-            </p>
-            <div className="flex items-center gap-4 mt-4">
-              <div className="flex flex-col">
-                <p className="text-[9px] text-muted-foreground uppercase font-bold">Confidence</p>
-                <p className="text-xs font-bold text-primary">{(forecast.confidence * 100).toFixed(0)}%</p>
+            <div className="flex items-center gap-4">
+              <div>
+                <p className="text-xs text-muted-foreground">Confidence</p>
+                <p className="text-sm font-medium text-primary tabular-nums">{(forecast.confidence * 100).toFixed(0)}%</p>
               </div>
-              <div className="h-8 w-px bg-border/40" />
-              <p className="text-[11px] text-muted-foreground max-w-[200px]">
-                Based on your last {expenses.length} records. Higher consistency leads to better accuracy.
+              <div className="h-8 w-px bg-border" />
+              <p className="text-xs text-muted-foreground max-w-[220px]">
+                Based on your last {expenses.length} records.
               </p>
             </div>
           </div>

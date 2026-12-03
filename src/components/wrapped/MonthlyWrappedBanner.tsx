@@ -1,6 +1,5 @@
 import React from 'react';
-import { Sparkles, Play, ArrowRight, Trophy, Flame, X } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ArrowRight, X } from 'lucide-react';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
 import { wrappedService } from '@/lib/wrapped-service';
@@ -29,107 +28,59 @@ export const MonthlyWrappedBanner: React.FC<MonthlyWrappedBannerProps> = ({ onOp
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -16, scale: 0.96 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+    <div
       onClick={handleTap}
-      className="relative overflow-hidden rounded-[2.5rem] p-6 sm:p-7 cursor-pointer group shadow-2xl border border-white/20 select-none press-scale"
-      style={{
-        background: 'linear-gradient(135deg, #18002E 0%, #3B0764 50%, #0F172A 100%)',
-      }}
+      className="relative rounded-xl p-4 sm:p-5 cursor-pointer bg-card border border-border hover:bg-surface-2/60 transition-colors select-none"
     >
-      {/* Dismiss Button */}
       {onDismiss && (
         <button
           onClick={handleDismiss}
-          className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 border border-white/20 text-white/75 hover:text-white flex items-center justify-center transition-all active:scale-90"
+          className="absolute top-3 right-3 w-7 h-7 rounded-lg hover:bg-surface-2 text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors"
           title="Dismiss banner"
           aria-label="Dismiss banner"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" strokeWidth={1.6} />
         </button>
       )}
 
-      {/* Background Layered Animated Ambient Glows */}
-      <div className="absolute -top-32 -left-32 w-80 h-80 bg-purple-500/30 rounded-full blur-3xl group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
-      <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-pink-500/30 rounded-full blur-3xl group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.15),transparent_70%)] pointer-events-none" />
-
-      {/* Noise/Grain Subtle Vignette */}
-      <div className="absolute inset-0 bg-black/10 pointer-events-none" />
-
-      <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        {/* Left Section: Badges + Story Title + Teaser Stats */}
-        <div className="space-y-3 max-w-xl">
-          {/* Top Pill Badges */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[10px] font-black uppercase tracking-widest text-pink-200 backdrop-blur-md flex items-center gap-1.5 shadow-sm">
-              <Sparkles className="w-3 h-3 text-amber-300 animate-pulse" />
-              <span>{data.monthName} Wrapped</span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-6">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-primary">
+              {data.monthName} summary
             </span>
-
-            <span className="px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-400/30 text-[9px] font-black uppercase tracking-wider text-pink-300 backdrop-blur-md flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-ping" /> New Story
-            </span>
-
             {data.financialScore >= 750 && (
-              <span className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/30 text-[9px] font-bold text-amber-300 backdrop-blur-md flex items-center gap-1">
-                <Trophy className="w-3 h-3 text-amber-300" /> {data.healthScoreBadge}
+              <span className="text-xs font-mono text-muted-foreground">
+                · {data.healthScoreBadge}
               </span>
             )}
           </div>
 
-          {/* Emotional Title */}
-          <div>
-            <h3 className="text-xl sm:text-2xl font-display font-black tracking-tight text-white flex items-center gap-2">
-              Your money had a story.
-            </h3>
-            <p className="text-xs font-semibold text-purple-200/80 mt-0.5">
-              Relive your monthly spending, workout volume & lifestyle highlights in a 6-part reel.
-            </p>
-          </div>
+          <h3 className="text-base font-medium text-foreground">
+            Monthly spending & activity recap
+          </h3>
 
-          {/* 3 Teaser Stat Pills */}
-          <div className="flex items-center gap-3 pt-1">
-            <div className="px-3 py-1.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md">
-              <span className="text-sm font-black text-amber-300 tracking-tight">
-                {formatEditorialCurrency(data.totalSpent, data.currency)}
-              </span>
-              <span className="text-[10px] font-bold text-white/70 ml-1.5 uppercase">spent</span>
-            </div>
-
-            <div className="px-3 py-1.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md">
-              <span className="text-sm font-black text-emerald-300 tracking-tight">
-                {data.workoutCount}
-              </span>
-              <span className="text-[10px] font-bold text-white/70 ml-1.5 uppercase">workouts</span>
-            </div>
-
-            <div className="px-3 py-1.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md">
-              <span className="text-sm font-black text-cyan-300 tracking-tight">
-                {data.transactionCount}
-              </span>
-              <span className="text-[10px] font-bold text-white/70 ml-1.5 uppercase">txns</span>
-            </div>
+          <div className="flex items-center gap-4 pt-1 text-xs text-muted-foreground tabular-nums">
+            <span>
+              <strong className="font-medium text-foreground">{formatEditorialCurrency(data.totalSpent, data.currency)}</strong> spent
+            </span>
+            <span>
+              <strong className="font-medium text-foreground">{data.workoutCount}</strong> workouts
+            </span>
+            <span>
+              <strong className="font-medium text-foreground">{data.transactionCount}</strong> entries
+            </span>
           </div>
         </div>
 
-        {/* Right Section: Irresistible Watch Button */}
-        <div className="w-full md:w-auto flex items-center justify-end shrink-0">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleTap();
-            }}
-            className="w-full md:w-auto h-12 px-6 rounded-2xl bg-white text-purple-950 hover:bg-white/90 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2.5 shadow-2xl shadow-purple-950/60 transition-all group-hover:scale-105 active:scale-95 border border-white/40"
-          >
-            <Play className="w-4 h-4 fill-purple-950" /> Watch Story
-            <ArrowRight className="w-4 h-4 ml-0.5 group-hover:translate-x-1 transition-transform" />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-medium transition-colors shrink-0 self-start sm:self-center"
+        >
+          <span>View recap</span>
+          <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.6} />
+        </button>
       </div>
-    </motion.div>
+    </div>
   );
 };

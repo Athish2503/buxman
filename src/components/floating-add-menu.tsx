@@ -175,40 +175,23 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
               return (
                 <motion.button
                   key={action.id}
-                  initial={{ opacity: 0, x: 0, y: 0, scale: 0.3 }}
+                  initial={{ opacity: 0, x: 0, y: 0, scale: 0.7 }}
                   animate={{ opacity: 1, x: action.x, y: action.y, scale: 1 }}
-                  exit={{ opacity: 0, x: 0, y: 0, scale: 0.3 }}
+                  exit={{ opacity: 0, x: 0, y: 0, scale: 0.7 }}
                   transition={{
-                    type: 'spring',
-                    damping: 20,
-                    stiffness: 280,
-                    delay: i * 0.03,
+                    duration: 0.22,
+                    ease: [0.22, 1, 0.36, 1],
+                    delay: i * 0.025,
                   }}
-                  whileTap={{ scale: 0.88 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => handleAction(action.id)}
                   className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
                   style={{ touchAction: 'manipulation' }}
                 >
-                  {/* Glow */}
-                  <div
-                    className="absolute w-14 h-14 rounded-full blur-xl opacity-50"
-                    style={{ background: action.color }}
-                  />
-                  {/* Button */}
-                  <div
-                    className="relative w-[54px] h-[54px] rounded-full flex items-center justify-center shadow-2xl"
-                    style={{
-                      background: action.gradient,
-                      border: '2px solid rgba(255,255,255,0.18)',
-                      boxShadow: `0 10px 24px ${action.color}55, inset 0 1px 0 rgba(255,255,255,0.25)`,
-                    }}
-                  >
-                    <Icon className="h-5 w-5 text-white drop-shadow" strokeWidth={2} />
+                  <div className="w-12 h-12 rounded-xl bg-surface-1 border border-border shadow-md flex items-center justify-center hover:bg-surface-2 transition-colors">
+                    <Icon className="h-5 w-5 text-foreground" strokeWidth={1.6} />
                   </div>
-                  <span
-                    className="text-[9px] font-black uppercase tracking-wider whitespace-nowrap"
-                    style={{ color: action.color, textShadow: '0 1px 8px rgba(0,0,0,0.8)' }}
-                  >
+                  <span className="text-xs font-medium text-foreground whitespace-nowrap px-2 py-0.5 rounded-md bg-surface-1 border border-border shadow-sm">
                     {action.label}
                   </span>
                 </motion.button>
@@ -223,31 +206,21 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
   return (
     <>
       {/* FAB Core */}
-      <div ref={fabRef} className="relative flex items-center justify-center w-14 h-14">
+      <div ref={fabRef} className="relative flex items-center justify-center w-12 h-12">
         <motion.button
           onClick={toggle}
-          animate={{ rotate: isOpen ? 135 : 0 }}
-          whileTap={{ scale: 0.88 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-          className="relative z-[110] w-[56px] h-[56px] rounded-full flex items-center justify-center shadow-glow"
-          style={{
-            background: isOpen
-              ? 'linear-gradient(135deg, hsl(var(--destructive)), hsl(var(--destructive) / 0.85))'
-              : 'var(--gradient-brand)',
-            border: '3px solid hsl(var(--background))',
-            boxShadow: isOpen
-              ? '0 0 28px hsl(var(--destructive) / 0.45), 0 8px 24px hsl(0 0% 0% / 0.5)'
-              : '0 0 32px hsl(var(--primary) / 0.5), 0 8px 24px hsl(0 0% 0% / 0.5), inset 0 1px 0 rgba(255,255,255,0.2)',
-          }}
+          animate={{ rotate: isOpen ? 45 : 0 }}
+          whileTap={{ scale: 0.96 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className={cn(
+            'relative z-[110] w-12 h-12 rounded-xl flex items-center justify-center transition-colors shadow-md border',
+            isOpen
+              ? 'bg-destructive border-destructive text-destructive-foreground'
+              : 'bg-primary border-primary text-primary-foreground'
+          )}
           aria-label={isOpen ? 'Close menu' : 'Add entry'}
         >
-          <Plus
-            className={cn(
-              'h-6 w-6 drop-shadow transition-colors duration-250',
-              isOpen ? 'text-destructive-foreground' : 'text-primary-foreground'
-            )}
-            strokeWidth={2.8}
-          />
+          <Plus className="h-5 w-5" strokeWidth={2} />
         </motion.button>
       </div>
 

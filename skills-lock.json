@@ -1,29 +1,36 @@
 {
-  "version": 1,
   "skills": {
     "sleek-design-mobile-apps": {
-      "source": "sleekdotdesign/agent-skills",
-      "sourceType": "github",
+      "computedHash": "c1204b27d501ef62100f8945af0bdd75348c7361d7f9f9688f517772e7da5231",
       "skillPath": "skills/design-mobile-apps/SKILL.md",
-      "computedHash": "34d6e7b3dc9c9cf8ab307a0c7c0a5cbb3ef150e70eef9429b0f8a79a73a8a7c7"
+      "source": "sleekdotdesign/agent-skills",
+      "sourceType": "github"
     },
     "tailwind-design-system": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
+      "computedHash": "039353533a86cecbeb9f05fccdf01fc1434bc232b0981831849dd566eaecf663",
       "skillPath": "plugins/frontend-mobile-development/skills/tailwind-design-system/SKILL.md",
-      "computedHash": "f54f39ce967af3a4bba1f662c3600f0253467508d5fbbc7c545c67e102da2253"
+      "source": "wshobson/agents",
+      "sourceType": "github"
     },
     "typescript-advanced-types": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
+      "computedHash": "869a42ecef3fff1d3ed0c8e19844ab6e92e1e558da167d308678215f02861922",
       "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
-      "computedHash": "ee8377c523a911be41c31037b477805773ca5ab5ade181e44ca7dd3cd8df6692"
+      "source": "wshobson/agents",
+      "sourceType": "github"
     },
     "ui-ux-pro-max": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github",
+      "computedHash": "2e8a4e715881589f4c88a42c51840236c9a3ac426ebb48397a8447475f16d1f5",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
-      "computedHash": "6337038fe1fe6bbe1b9f252ab678ee575859190bab6f0f246f4061824eb40875"
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "620163eedb3529d9cd23a3994ed8d287d06f760d",
+      "computedHash": "34b16270083f9892424a0b41dec4d5f25a73709c9cffa7702e57c723000e6df5",
+      "skillPath": "skills/unslop/SKILL.md",
+      "source": "heydamir/unslop",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

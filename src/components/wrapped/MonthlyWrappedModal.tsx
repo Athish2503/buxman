@@ -181,39 +181,20 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/95 backdrop-blur-2xl select-none"
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 select-none"
           >
-            {/* Desktop Surrounding Ambient Backlight */}
+            {/* Main Story Container: 9:16 aspect viewport on desktop, fullscreen on mobile */}
             <div
-              className="absolute w-[32rem] h-[32rem] rounded-full blur-[120px] pointer-events-none opacity-40 transition-all duration-700 hidden sm:block"
-              style={{ background: atmosphere.blob1Color }}
-            />
-
-            {/* Main Story Container: 9:16 aspect viewport on desktop, true fullscreen on mobile */}
-            <div
-              className="relative w-full max-w-md h-full sm:h-[92vh] sm:rounded-[2.8rem] overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.8)] border-0 sm:border sm:border-white/15 flex flex-col justify-between transition-all duration-700"
-              style={{ background: atmosphere.background }}
+              className="relative w-full max-w-md h-full sm:h-[88vh] sm:max-h-[780px] sm:rounded-2xl overflow-hidden shadow-2xl border-0 sm:border sm:border-white/10 flex flex-col justify-between"
+              style={{ backgroundColor: atmosphere.background }}
               onMouseDown={handlePointerDown}
               onMouseUp={handlePointerUp}
               onTouchStart={handlePointerDown}
               onTouchEnd={handlePointerUp}
             >
-              {/* Dynamic Animated Ambient Mesh Blobs */}
-              <div
-                className="absolute -top-36 -right-36 w-88 h-88 rounded-full blur-3xl pointer-events-none transition-all duration-1000"
-                style={{ background: atmosphere.blob1Color }}
-              />
-              <div
-                className="absolute -bottom-36 -left-36 w-88 h-88 rounded-full blur-3xl pointer-events-none transition-all duration-1000"
-                style={{ background: atmosphere.blob2Color }}
-              />
-
-              {/* Light Leak Overlay */}
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.12),transparent_70%)] pointer-events-none" />
-
               {/* Header: Progress Bar & Controls */}
-              <div className="relative z-30 p-4 pt-5 sm:pt-6 space-y-2">
+              <div className="relative z-30 p-4 pt-5 space-y-2 border-b border-white/10">
                 <WrappedProgress
                   totalSlides={TOTAL_SLIDES}
                   currentSlide={currentSlide}
@@ -229,31 +210,31 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
                 />
               </div>
 
-              {/* Story Invisible Tap Navigation Targets (Left 1/3, Right 2/3) */}
+              {/* Tap Navigation Targets (Left 1/3, Right 2/3) */}
               <div
-                className="absolute inset-y-16 left-0 w-1/3 z-20 cursor-pointer"
+                className="absolute inset-y-20 left-0 w-1/3 z-20 cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
                   prevSlide();
                 }}
               />
               <div
-                className="absolute inset-y-16 right-0 w-2/3 z-20 cursor-pointer"
+                className="absolute inset-y-20 right-0 w-2/3 z-20 cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
                   nextSlide();
                 }}
               />
 
-              {/* Main Content Viewport with Framer Motion Slide Transitions */}
-              <div className="relative z-10 flex-1 px-5 sm:px-7 flex flex-col justify-center overflow-hidden">
+              {/* Main Content Viewport */}
+              <div className="relative z-10 flex-1 px-5 sm:px-6 flex flex-col justify-center overflow-y-auto">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentSlide}
-                    initial={{ opacity: 0, y: 25, filter: 'blur(6px)', scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }}
-                    exit={{ opacity: 0, y: -25, filter: 'blur(6px)', scale: 0.96 }}
-                    transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                     className="w-full h-full flex flex-col justify-center"
                   >
                     {currentSlide === 0 && (
@@ -285,19 +266,19 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
               </div>
 
               {/* Minimal Bottom Bar Controls */}
-              <div className="relative z-30 p-4 pb-5 flex items-center justify-between border-t border-white/10 bg-black/20 backdrop-blur-xl">
+              <div className="relative z-30 p-4 flex items-center justify-between border-t border-white/10 bg-[#19191b]">
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     prevSlide();
                   }}
                   disabled={currentSlide === 0}
-                  className="h-9 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-20 disabled:pointer-events-none text-white font-bold text-xs flex items-center gap-1 transition-all active:scale-95"
+                  className="h-9 px-3 rounded-lg bg-[#232325] hover:bg-[#2d2d30] border border-white/10 disabled:opacity-30 disabled:pointer-events-none text-[#ededed] font-medium text-xs flex items-center gap-1 transition-colors"
                 >
-                  <ChevronLeft className="w-4 h-4" /> Prev
+                  <ChevronLeft className="w-4 h-4" strokeWidth={1.6} /> Prev
                 </button>
 
-                <div className="text-[11px] font-black text-white/50 tracking-widest">
+                <div className="text-xs font-mono text-[#85858b] tabular-nums">
                   {currentSlide + 1} / {TOTAL_SLIDES}
                 </div>
 
@@ -307,9 +288,9 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
                     nextSlide();
                   }}
                   disabled={currentSlide === TOTAL_SLIDES - 1}
-                  className="h-9 px-3.5 rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-20 disabled:pointer-events-none text-white font-bold text-xs flex items-center gap-1 transition-all active:scale-95"
+                  className="h-9 px-3 rounded-lg bg-[#232325] hover:bg-[#2d2d30] border border-white/10 disabled:opacity-30 disabled:pointer-events-none text-[#ededed] font-medium text-xs flex items-center gap-1 transition-colors"
                 >
-                  Next <ChevronRight className="w-4 h-4" />
+                  Next <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
                 </button>
               </div>
             </div>

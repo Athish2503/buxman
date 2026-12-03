@@ -1,28 +1,37 @@
-import { User, Building, Zap, LayoutGrid, Target, Lock, Database, AppWindow, Music } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { ChevronRight } from 'lucide-react';
+import { User, Building, Zap, LayoutGrid, Target, Lock, Database, AppWindow, Music, ChevronRight } from 'lucide-react';
 import { settingsService } from '@/lib/settings';
 import { UserAvatarIcon, getAvatarOption } from '@/lib/avatar-icons.tsx';
 
-const ModuleCard = ({ icon: Icon, title, description, onClick, color = 'bg-primary', iconId }: { 
-  icon?: React.ElementType; title: string; description: string; onClick: () => void; color?: string; iconId?: string;
+const ModuleCard = ({
+  icon: Icon,
+  title,
+  description,
+  onClick,
+  iconId,
+}: {
+  icon?: React.ElementType;
+  title: string;
+  description: string;
+  onClick: () => void;
+  color?: string;
+  iconId?: string;
 }) => (
-  <button 
+  <button
     onClick={onClick}
-    className="w-full flex items-center gap-4 p-4 rounded-3xl border border-border/40 bg-card/40 dark:bg-card/40 backdrop-blur-md hover:border-primary/40 hover:bg-muted/10 transition-all text-left group shadow-sm dark:shadow-none"
+    className="w-full flex items-center gap-3.5 p-3.5 rounded-xl border border-border bg-card hover:bg-surface-2 transition-colors text-left group"
   >
     {iconId ? (
-      <UserAvatarIcon iconId={iconId} className="h-12 w-12 rounded-2xl group-hover:scale-110 transition-transform" iconClassName="h-6 w-6" />
+      <UserAvatarIcon iconId={iconId} className="h-10 w-10 rounded-lg border border-border" iconClassName="h-5 w-5" />
     ) : (
-      <div className={cn("h-12 w-12 rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform text-xl", color)}>
-        {Icon ? <Icon className="h-6 w-6 text-white" /> : null}
+      <div className="h-10 w-10 rounded-lg bg-surface-2 border border-border flex items-center justify-center shrink-0">
+        {Icon ? <Icon className="h-4.5 w-4.5 text-muted-foreground group-hover:text-foreground transition-colors" strokeWidth={1.6} /> : null}
       </div>
     )}
     <div className="flex-1 min-w-0">
-      <h4 className="font-bold text-sm">{title}</h4>
-      <p className="text-xs text-muted-foreground truncate">{description}</p>
+      <h4 className="font-medium text-sm text-foreground">{title}</h4>
+      <p className="text-xs text-muted-foreground truncate mt-0.5">{description}</p>
     </div>
-    <ChevronRight className="h-5 w-5 text-muted-foreground/30 group-hover:text-primary transition-colors" />
+    <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" strokeWidth={1.6} />
   </button>
 );
 
@@ -38,47 +47,65 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
   const iconOption = getAvatarOption(avatarIcon);
 
   return (
-    <div className="grid grid-cols-1 gap-3 px-1">
-      <ModuleCard 
-        iconId={avatarIcon} title="Personal Profile" description={`${displayName} • ${iconOption.label} Avatar, name & persona`} 
+    <div className="grid grid-cols-1 gap-2.5">
+      <ModuleCard
+        iconId={avatarIcon}
+        title="Personal profile"
+        description={`${displayName} · ${iconOption.label} avatar, name, and persona`}
         onClick={() => onNavigate('profile')}
       />
-      <ModuleCard 
-        icon={Music} title="Spotify Music Integration" description="Global Spotify account connect & workout playlists" 
-        onClick={() => onNavigate('spotify')} color="bg-emerald-600"
+      <ModuleCard
+        icon={Music}
+        title="Spotify integration"
+        description="Global Spotify account and workout playlists"
+        onClick={() => onNavigate('spotify')}
       />
-      <ModuleCard 
-        icon={Building} title="Organization" description="Company & personal billing details" 
-        onClick={() => onNavigate('organization')} color="bg-blue-500"
+      <ModuleCard
+        icon={Building}
+        title="Organization"
+        description="Company and personal billing details"
+        onClick={() => onNavigate('organization')}
       />
-      <ModuleCard 
-        icon={Zap} title="Smart Features" description="Auto-detection & notification tools" 
-        onClick={() => onNavigate('smart')} color="bg-amber-500"
+      <ModuleCard
+        icon={Zap}
+        title="Smart features"
+        description="Auto-detection and notification tools"
+        onClick={() => onNavigate('smart')}
       />
-      <ModuleCard 
-        icon={LayoutGrid} title="Categories" description="Manage expense types, icons & visibility" 
-        onClick={() => onNavigate('categories')} color="bg-purple-500"
+      <ModuleCard
+        icon={LayoutGrid}
+        title="Categories"
+        description="Manage expense types, icons, and visibility"
+        onClick={() => onNavigate('categories')}
       />
-      <ModuleCard 
-        icon={AppWindow} title="Navigation Layout" description="Customize main menu & more options" 
-        onClick={() => onNavigate('navigation')} color="bg-cyan-500"
+      <ModuleCard
+        icon={AppWindow}
+        title="Navigation layout"
+        description="Customize main menu and quick actions"
+        onClick={() => onNavigate('navigation')}
       />
-      <ModuleCard 
-        icon={Target} title="Budgeting" description="Set spending limits & goals" 
-        onClick={() => onNavigate('budgets')} color="bg-emerald-500"
+      <ModuleCard
+        icon={Target}
+        title="Budgeting"
+        description="Set spending limits and goals"
+        onClick={() => onNavigate('budgets')}
       />
-      <ModuleCard 
-        icon={Lock} title="Security & System" description="Biometrics, appearance & settings" 
-        onClick={() => onNavigate('security')} color="bg-indigo-500"
+      <ModuleCard
+        icon={Lock}
+        title="Security & appearance"
+        description="Biometrics, theme, and system preferences"
+        onClick={() => onNavigate('security')}
       />
-      <ModuleCard 
-        icon={Database} title="Data Management" description="Backup, restore & erase application data" 
-        onClick={() => onNavigate('data')} color="bg-rose-500"
+      <ModuleCard
+        icon={Database}
+        title="Data management"
+        description="Backup, restore, and erase application data"
+        onClick={() => onNavigate('data')}
       />
-      
-      <div className="mt-8 mb-4 text-center">
-        <p className="text-[10px] font-black tracking-[0.3em] text-muted-foreground/30 uppercase">Buxman v1.1.0</p>
-        <p className="text-[9px] text-muted-foreground/20 mt-1 uppercase tracking-tighter">Native Code Revision: 2</p>
+
+      <div className="mt-6 mb-2 text-center">
+        <p className="text-xs font-mono text-muted-foreground">Buxman v1.1.0</p>
+        <p className="text-[11px] font-mono text-muted-foreground/60 mt-0.5">Native revision 2</p>
       </div>
     </div>
   );

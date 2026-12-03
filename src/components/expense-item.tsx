@@ -130,15 +130,15 @@ export function ExpenseItem({
         }}
         style={{ x }}
         className={cn(
-          "relative z-10 flex items-center gap-4 p-4 pl-12 transition-all duration-300 cursor-pointer active:scale-[0.99] border rounded-2xl",
+          "relative z-10 flex items-center gap-3.5 p-3.5 pl-11 transition-colors duration-150 cursor-pointer border rounded-xl",
           isSelected
-            ? "bg-primary/5 border-primary/30"
-            : "bg-card border-border hover:bg-surface-2/50"
+            ? "bg-primary/5 border-primary/40"
+            : "bg-card border-border hover:bg-surface-2/60"
         )}
       >
         {/* Selection tap area (left) */}
         <div
-          className="absolute left-0 top-0 bottom-0 w-12 flex items-center justify-center cursor-pointer z-20"
+          className="absolute left-0 top-0 bottom-0 w-11 flex items-center justify-center cursor-pointer z-20"
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();
@@ -146,57 +146,56 @@ export function ExpenseItem({
           }}
         >
           <div className={cn(
-            "h-5 w-5 rounded border-2 flex items-center justify-center transition-all duration-300",
+            "h-4 w-4 rounded border flex items-center justify-center transition-colors",
             isSelected 
               ? "border-primary bg-primary" 
-              : "border-border bg-muted/40"
+              : "border-border bg-surface-2"
           )}>
-            {isSelected && <Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={4} />}
+            {isSelected && <Check className="h-3 w-3 text-primary-foreground" strokeWidth={2.5} />}
           </div>
         </div>
  
         {/* Category icon */}
         <div className={cn(
-          "h-12 w-12 rounded-xl flex items-center justify-center shrink-0 shadow-sm relative",
+          "h-10 w-10 rounded-lg flex items-center justify-center shrink-0 border border-border/50",
           cfg.bgColor
         )}>
-          <Icon className={cn("h-6 w-6", cfg.color)} />
-          <div className="absolute inset-0 rounded-xl bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+          <Icon className={cn("h-4.5 w-4.5", cfg.color)} strokeWidth={1.6} />
         </div>
  
         {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="font-bold text-[15px] tracking-tight truncate text-foreground/90 group-hover:text-foreground transition-colors">
+              <h3 className="font-medium text-sm truncate text-foreground">
                 {expense.vendor}
               </h3>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">{cfg.label}</span>
-                <span className="h-1 w-1 rounded-full bg-muted-foreground/20" />
-                <span className="text-[10px] font-bold text-muted-foreground/40">{format(new Date(expense.date), 'dd MMM')}</span>
+                <span className="text-xs text-muted-foreground">{cfg.label}</span>
+                <span className="h-1 w-1 rounded-full bg-border" />
+                <span className="text-xs text-muted-foreground font-mono">{format(new Date(expense.date), 'dd MMM')}</span>
               </div>
             </div>
             <div className="text-right shrink-0 flex flex-col items-end">
               <p className={cn(
-                "font-bold text-[16px] font-mono tracking-tighter",
-                expense.type === 'credit' ? "text-emerald-500" : "text-foreground"
+                "font-medium text-sm font-mono tabular-nums",
+                expense.type === 'credit' ? "text-success" : "text-foreground"
               )}>
                 {expense.type === 'credit' ? '+' : ''}{formatCurrency(expense.amount)}
               </p>
               {expense.isReimbursement && (
                 <div className={cn(
-                  "mt-1.5 px-2.5 py-0.5 inline-flex items-center gap-1",
+                  "mt-1 px-2 py-0.5 inline-flex items-center gap-1.5",
                   STATUS_COLORS[expense.status]
                 )}>
-                   <div className={cn(
+                   <span className={cn(
                      "h-1.5 w-1.5 rounded-full shrink-0",
                      expense.status === 'rejected' && 'bg-destructive',
                      expense.status === 'approved' && 'bg-success',
                      expense.status === 'pending' && 'bg-warning',
                      expense.status === 'reimbursed' && 'bg-primary'
                    )} />
-                   <span className="text-[8px] font-bold uppercase tracking-widest leading-none">{expense.status}</span>
+                   <span className="text-[11px] font-medium capitalize leading-none">{expense.status}</span>
                 </div>
               )}
             </div>

@@ -10,12 +10,12 @@ interface GarageModuleProps {
 
 export function GarageModule({ vehicles, logs, onRefresh, onAddExpense }: GarageModuleProps) {
   return (
-    <div className="animate-in fade-in duration-500 space-y-5">
-      <div className="mb-6 px-1">
-        <h1 className="text-3xl font-black tracking-tight">Vehicle</h1>
-        <p className="text-xs text-muted-foreground mt-1">Mileage logs and fuel efficiency analysis</p>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-medium tracking-tight text-foreground">Garage</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Mileage logs and fuel efficiency analysis</p>
       </div>
-      <VehicleTracker 
+      <VehicleTracker
         vehicles={vehicles}
         logs={logs}
         onRefresh={onRefresh}

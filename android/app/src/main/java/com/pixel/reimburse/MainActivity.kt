@@ -161,10 +161,60 @@ class MainActivity : BridgeActivity() {
             pendingTransaction = null // Clear after read
             return temp
         }
+
+        @JavascriptInterface
+        fun launchUpiPayment(upiUrl: String, targetPackage: String?): Boolean {
+            return try {
+                runOnUiThread {
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(upiUrl))
+                        if (!targetPackage.isNullOrBlank()) {
+                            intent.setPackage(targetPackage)
+                            startActivityForResult(intent, 104)
+                        } else {
+                            val chooser = Intent.createChooser(intent, "Pay via UPI App")
+                            startActivityForResult(chooser, 104)
+                        }
+                    } catch (e: Exception) {
+                        Log.e("MainActivity", "Failed to launch UPI with package $targetPackage", e)
+                        try {
+                            val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(upiUrl))
+                            val chooser = Intent.createChooser(fallback, "Pay via UPI App")
+                            startActivityForResult(chooser, 104)
+                        } catch (e2: Exception) {
+                            Log.e("MainActivity", "Fallback chooser also failed", e2)
+                        }
+                    }
+                }
+                true
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Failed to launch UPI intent", e)
+                false
+            }
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 104) {
+            val response = data?.getStringExtra("response") ?: data?.getStringExtra("Status") ?: ""
+            val isSuccess = response.contains("Status=SUCCESS", ignoreCase = true) ||
+                            response.contains("Status=Submitted", ignoreCase = true) ||
+                            response.contains("SUCCESS", ignoreCase = true) ||
+                            resultCode == RESULT_OK
+
+            Log.d("MainActivity", "UPI Payment Result: resultCode=$resultCode, isSuccess=$isSuccess, response=$response")
+
+            bridge?.webView?.post {
+                val cleanResponse = response.replace("'", "\\'")
+                bridge?.webView?.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('upi-payment-result', { detail: { success: $isSuccess, resultCode: $resultCode, response: '$cleanResponse' } }));",
+                    null
+                )
+            }
+            return
+        }
+
         if (requestCode == 103 && resultCode == RESULT_OK && data != null) {
             val uri = data.data
             if (uri != null) {

@@ -430,10 +430,10 @@ export function ExpenseList({
 
       {title && (
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">
-            {filteredExpenses.length} items
-          </Badge>
+          <h2 className="text-base font-medium tracking-tight text-foreground">{title}</h2>
+          <span className="text-xs font-mono text-muted-foreground tabular-nums">
+            {filteredExpenses.length} {filteredExpenses.length === 1 ? 'item' : 'items'}
+          </span>
         </div>
       )}
 
@@ -479,27 +479,27 @@ export function ExpenseList({
 
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/50" />
-          <Input placeholder="Search vendors, notes..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-card border-border h-10 rounded-lg focus:ring-primary/20" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.6} />
+          <Input placeholder="Search" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-card border-border h-9 rounded-lg" />
         </div>
-        <div className="flex bg-surface-2 p-1 rounded-lg border border-border/50">
-          <button onClick={() => { setViewMode('cards'); haptics.selection(); }} className={cn("h-8 w-8 flex items-center justify-center rounded-lg transition-all", viewMode === 'cards' ? "bg-card shadow-sm text-primary" : "text-muted-foreground")}><MoreVertical className="h-3.5 w-3.5 rotate-90" /></button>
-          <button onClick={() => { setViewMode('table'); haptics.selection(); }} className={cn("h-8 w-8 flex items-center justify-center rounded-lg transition-all", viewMode === 'table' ? "bg-card shadow-sm text-primary" : "text-muted-foreground")}><ArrowUpDown className="h-3.5 w-3.5" /></button>
+        <div className="flex bg-surface-2 p-0.5 rounded-lg border border-border">
+          <button onClick={() => { setViewMode('cards'); haptics.selection(); }} className={cn("h-8 w-8 flex items-center justify-center rounded-md transition-colors", viewMode === 'cards' ? "bg-card text-foreground border border-border" : "text-muted-foreground hover:text-foreground")} aria-label="Card view"><MoreVertical className="h-3.5 w-3.5 rotate-90" strokeWidth={1.6} /></button>
+          <button onClick={() => { setViewMode('table'); haptics.selection(); }} className={cn("h-8 w-8 flex items-center justify-center rounded-md transition-colors", viewMode === 'table' ? "bg-card text-foreground border border-border" : "text-muted-foreground hover:text-foreground")} aria-label="Table view"><ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.6} /></button>
         </div>
         <Button 
           variant="outline" 
           size="icon" 
           onClick={toggleSelectAll} 
           className={cn(
-            "h-10 w-10 shrink-0 rounded-lg bg-card border-border text-muted-foreground hover:text-foreground",
-            isAllReimbursableSelected && "text-primary border-primary/20 bg-primary/5"
+            "h-9 w-9 shrink-0 rounded-lg bg-card border-border text-muted-foreground hover:text-foreground",
+            isAllReimbursableSelected && "text-primary border-primary/40 bg-primary/10"
           )}
-          title={isAllReimbursableSelected ? "Deselect All" : "Select All"}
+          title={isAllReimbursableSelected ? "Deselect all" : "Select all"}
         >
           {isAllReimbursableSelected ? (
-            <CheckSquare className="h-4.5 w-4.5 text-primary" />
+            <CheckSquare className="h-4 w-4 text-primary" strokeWidth={1.6} />
           ) : (
-            <Square className="h-4.5 w-4.5" />
+            <Square className="h-4 w-4" strokeWidth={1.6} />
           )}
         </Button>
 
@@ -510,14 +510,14 @@ export function ExpenseList({
             haptics.selection();
             setNfcReceiveOpen(true);
           }} 
-          className="h-10 w-10 shrink-0 rounded-lg bg-cyan-500/10 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20"
-          title="Receive Contactless Expense (NFC)"
+          className="h-9 w-9 shrink-0 rounded-lg bg-card border-border text-muted-foreground hover:text-foreground"
+          title="Receive contactless expense (NFC)"
         >
-          <Radio className="h-4 w-4 animate-pulse" />
+          <Radio className="h-4 w-4" strokeWidth={1.6} />
         </Button>
         <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
           <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-lg bg-card border-border"><SlidersHorizontal className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 rounded-lg bg-card border-border"><SlidersHorizontal className="h-4 w-4" strokeWidth={1.6} /></Button>
           </SheetTrigger>
           <SheetContent side="bottom" className="bg-card rounded-t-2xl border-t border-border pb-12"><FilterPanel /></SheetContent>
         </Sheet>
@@ -542,13 +542,13 @@ export function ExpenseList({
                     <p className="text-xs text-muted-foreground/60 mt-1">Try adjusting your filters or search terms</p>
                  </div>
               ) : groupedExpenses.map(([date, { expenses: groupExpenses, total }]) => (
-                <div key={date} className="space-y-3">
+                <div key={date} className="space-y-2.5">
                    <div className="flex items-center justify-between px-1">
-                      <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/50">
-                        {format(new Date(date), 'EEEE, do MMM')}
+                      <h4 className="text-xs font-medium text-muted-foreground">
+                        {format(new Date(date), 'EEEE, MMM d')}
                       </h4>
-                      <p className="text-[11px] font-bold text-muted-foreground">
-                        Total: <span className="text-foreground">{formatCurrency(total)}</span>
+                      <p className="text-xs font-medium text-muted-foreground tabular-nums">
+                        <span className="text-foreground">{formatCurrency(total)}</span>
                       </p>
                    </div>
                     <div className="space-y-3">
@@ -578,32 +578,32 @@ export function ExpenseList({
             </div>
           </PullToRefresh>
         ) : (
-          <div className="rounded-xl border border-border bg-card overflow-hidden overflow-x-auto shadow-sm">
+          <div className="rounded-xl border border-border bg-card overflow-hidden overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="bg-muted/50 border-b border-border">
-                  <th className="p-4 w-10"><Checkbox checked={isAllReimbursableSelected} onCheckedChange={toggleSelectAll} /></th>
-                  <th className="p-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Vendor</th>
-                  <th className="p-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 text-right">Amount</th>
-                  <th className="p-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Status</th>
-                  <th className="p-4 w-10"></th>
+                <tr className="bg-surface-2/60 border-b border-border">
+                  <th className="px-4 py-3 w-10"><Checkbox checked={isAllReimbursableSelected} onCheckedChange={toggleSelectAll} /></th>
+                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Vendor</th>
+                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground text-right">Amount</th>
+                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Status</th>
+                  <th className="px-4 py-3 w-10"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredExpenses.map(expense => (
-                  <tr key={expense.id} className={cn("hover:bg-surface-2/50 transition-colors", selected.has(expense.id) ? "bg-primary/5" : "")} onClick={() => toggleSelect(expense.id)}>
-                    <td className="p-4" onClick={e => e.stopPropagation()}><Checkbox checked={selected.has(expense.id)} onCheckedChange={() => toggleSelect(expense.id)} /></td>
-                    <td className="p-4">
+                  <tr key={expense.id} className={cn("hover:bg-surface-2/50 transition-colors cursor-pointer", selected.has(expense.id) ? "bg-primary/5" : "")} onClick={() => toggleSelect(expense.id)}>
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}><Checkbox checked={selected.has(expense.id)} onCheckedChange={() => toggleSelect(expense.id)} /></td>
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
-                        <p className="text-xs font-bold">{expense.vendor}</p>
-                        {expense.isReimbursement && <Briefcase className="h-2.5 w-2.5 text-primary" />}
+                        <p className="text-sm font-medium text-foreground">{expense.vendor}</p>
+                        {expense.isReimbursement && <Briefcase className="h-3 w-3 text-primary" strokeWidth={1.6} />}
                       </div>
-                      <p className="text-[10px] text-muted-foreground/60 mt-0.5">{format(new Date(expense.date), 'dd/MM/yy')}</p>
+                      <p className="text-xs text-muted-foreground font-mono mt-0.5">{format(new Date(expense.date), 'dd/MM/yy')}</p>
                     </td>
-                    <td className="p-4 text-right text-xs font-mono font-black">{formatCurrency(expense.amount)}</td>
-                    <td className="p-4">
+                    <td className="px-4 py-3 text-right text-sm font-mono font-medium tabular-nums text-foreground">{formatCurrency(expense.amount)}</td>
+                    <td className="px-4 py-3">
                       {expense.isReimbursement && (
-                        <Badge className={cn("text-[9px] font-black uppercase tracking-tighter", STATUS_COLORS[expense.status])}>{expense.status}</Badge>
+                        <Badge className={cn("text-xs font-medium capitalize", STATUS_COLORS[expense.status])}>{expense.status}</Badge>
                       )}
                     </td>
                     <td className="p-4" onClick={e => e.stopPropagation()}>

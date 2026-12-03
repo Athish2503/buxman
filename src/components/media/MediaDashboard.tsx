@@ -214,7 +214,7 @@ export function MediaDashboard() {
   const handleStartWatching = (item: MediaRecommendation) => {
     haptics.medium();
     mediaService.updateMedia({ ...item, status: 'watching' });
-    toast.info(`Started watching "${item.title}"! 🍿`);
+    toast.info(`Started watching "${item.title}"`);
     audio.shimmer();
   };
   const handleMoveStatus = (item: MediaRecommendation, targetStatus: 'to_watch' | 'watching' | 'watched') => {
@@ -245,7 +245,7 @@ export function MediaDashboard() {
     if (!ratingItem) return;
     haptics.success();
     mediaService.updateMedia({ ...ratingItem, status: 'watched', rating: rateStars, notes: rateNotes.trim() || ratingItem.notes });
-    toast.success(`Completed "${ratingItem.title}"! 🎬`);
+    toast.success(`Completed "${ratingItem.title}"`);
     setIsRateOpen(false);
     confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
     audio.shimmer();
@@ -255,14 +255,14 @@ export function MediaDashboard() {
   const handleTogglePin = (item: MediaRecommendation) => {
     haptics.medium();
     mediaService.updateMedia({ ...item, pinned: !item.pinned });
-    toast.success(item.pinned ? `Unpinned "${item.title}"` : `Pinned "${item.title}" to top 📌`);
+    toast.success(item.pinned ? `Unpinned "${item.title}"` : `Pinned "${item.title}" to top`);
   };
 
   // ── Surprise Me ────────────────────────────────────────────────────
   const handleSurpriseMe = () => {
     const pool = mediaList.filter(m => m.status === 'to_watch');
     if (pool.length === 0) {
-      toast.info("Your To Watch list is empty! Add some recommendations first 🎬");
+      toast.info("Your To Watch list is empty");
       return;
     }
     const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -278,7 +278,7 @@ export function MediaDashboard() {
     setIsExporting(true);
     try {
       await generateWatchlistPDF(mediaList, contactMap);
-      toast.success('Watchlist exported as PDF 🎬');
+      toast.success('Watchlist exported as PDF');
     } catch (e) {
       console.error(e);
       toast.error('Failed to export PDF');
@@ -300,14 +300,13 @@ export function MediaDashboard() {
   };
 
   return (
-    <div className="space-y-6 pb-20 animate-in fade-in duration-500">
+    <div className="space-y-5 pb-20">
       
       {/* ── Title Header ──────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black tracking-tight flex items-center gap-2">
-            <Clapperboard className="h-8 w-8 text-primary" />
-            <span>Watchlist</span>
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">
+            Watchlist
           </h1>
           <p className="text-xs text-muted-foreground mt-1">Track movie and series recommendations from your friends</p>
         </div>

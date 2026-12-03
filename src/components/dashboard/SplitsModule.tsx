@@ -4,10 +4,10 @@ import {
   Users, Info, Check, Send, Share2, ChevronDown, ChevronUp, 
   AlertCircle, Wallet, ArrowUpRight, ArrowDownLeft, Calendar, 
   Receipt, CheckCircle2, User, RefreshCw, QrCode, Copy, Plus,
-  Pencil, Trash2, Search, X
+  Pencil, Trash2, Search, X, Zap
 } from 'lucide-react';
 import { Expense } from '@/types/expense';
-import { Trip } from '@/types/split';
+import { Trip, Contact } from '@/types/split';
 import { contactService } from '@/lib/contact-service';
 import { storageService } from '@/lib/storage';
 import { tripService } from '@/lib/trip-service';
@@ -22,6 +22,7 @@ import QRCode from 'qrcode';
 import confetti from 'canvas-confetti';
 import { audio } from '@/lib/audio';
 import { FriendSearchSelector } from '@/components/split/FriendSearchSelector';
+import { PaymentAppChooserModal } from '@/components/split/PaymentAppChooserModal';
 import { ExpenseForm } from '@/components/expense-form';
 import {
   AlertDialog,
@@ -65,6 +66,15 @@ export function SplitsModule() {
   const [settings, setSettings] = useState(() => settingsService.get());
   const [tempUpiId, setTempUpiId] = useState('');
   const [settleAmount, setSettleAmount] = useState<number>(0);
+
+  // 1-Tap Pay Back Modal State
+  const [payModal, setPayModal] = useState<{
+    isOpen: boolean;
+    contact: Contact;
+    amount: number;
+    transactionNote?: string;
+    onPaid: () => void;
+  } | null>(null);
 
   // Quick QR Generator State
   const [isQuickQrOpen, setIsQuickQrOpen] = useState(false);
@@ -542,17 +552,16 @@ export function SplitsModule() {
     setIsSettling(true);
   };
 
-  const confirmSettlePerson = () => {
-    if (!settlePerson) return;
+  const settleAllBalancesForPerson = (person: PersonBalance) => {
     haptics.medium();
 
-    settlePerson.unpaidExpenses.forEach(unpaid => {
+    person.unpaidExpenses.forEach(unpaid => {
       const updatedExpense = { ...unpaid.expense };
       if (!updatedExpense.split) return;
 
       if (unpaid.type === 'you_lent') {
         const members = updatedExpense.split.members.map(m => {
-          if (m.contactId === settlePerson.contactId) {
+          if (m.contactId === person.contactId) {
             return { ...m, paid: true };
           }
           return m;
@@ -571,7 +580,7 @@ export function SplitsModule() {
       storageService.updateExpense(updatedExpense);
     });
 
-    toast.success(`Settled all balances with ${settlePerson.contactName}`);
+    toast.success(`Settled all balances with ${person.contactName}`);
     setIsSettling(false);
     setSettlePerson(null);
     setExpandedPersonId(null);
@@ -584,6 +593,45 @@ export function SplitsModule() {
       colors: [settings.accentColor || '#6366f1', '#10b981', '#3b82f6', '#f59e0b']
     });
     haptics.success();
+  };
+
+  const confirmSettlePerson = () => {
+    if (!settlePerson) return;
+    settleAllBalancesForPerson(settlePerson);
+  };
+
+  const handlePayPerson = (person: PersonBalance) => {
+    haptics.selection();
+    const contactObj = contacts.find(c => c.id === person.contactId) || {
+      id: person.contactId,
+      name: person.contactName,
+      avatar: person.contactAvatar,
+      createdAt: new Date().toISOString(),
+    };
+    setPayModal({
+      isOpen: true,
+      contact: contactObj,
+      amount: Math.abs(person.netBalance),
+      transactionNote: `Settlement with ${person.contactName}`,
+      onPaid: () => settleAllBalancesForPerson(person),
+    });
+  };
+
+  const handlePayUnpaidSplit = (unpaid: UnpaidSplit, contactId: string, contactName: string, contactAvatar?: string) => {
+    haptics.selection();
+    const contactObj = contacts.find(c => c.id === contactId) || {
+      id: contactId,
+      name: contactName,
+      avatar: contactAvatar,
+      createdAt: new Date().toISOString(),
+    };
+    setPayModal({
+      isOpen: true,
+      contact: contactObj,
+      amount: unpaid.shareAmount,
+      transactionNote: `Split: ${unpaid.expenseVendor}`,
+      onPaid: () => handleMarkSplitPaid(unpaid, contactId),
+    });
   };
 
   return (
@@ -607,40 +655,39 @@ export function SplitsModule() {
       `}</style>
       
       {/* ── Title Header ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tight flex items-center gap-2">
-            <Users className="h-8 w-8 text-primary" />
-            <span>Split Bills</span>
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1">See who owes you money, log direct IOUs, and edit split bills</p>
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">Splits</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Balances, direct IOUs, and shared bills</p>
         </div>
         
         {/* Trip Filter & Quick QR & Log IOU */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={() => {
               haptics.selection();
               setIsIouOpen(true);
             }}
-            className="h-9 px-4 rounded-xl text-xs font-bold gap-2 bg-primary text-white hover:bg-primary/90 animate-in fade-in zoom-in-95 duration-300"
+            size="sm"
+            className="gap-1.5"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" strokeWidth={1.6} />
             <span>Log IOU</span>
           </Button>
 
           <Button
+            variant="outline"
+            size="sm"
             onClick={() => {
               haptics.selection();
               setIsQuickQrOpen(true);
             }}
-            className="h-9 px-4 rounded-xl text-xs font-bold gap-2 bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 animate-in fade-in zoom-in-95 duration-300"
+            className="gap-1.5"
           >
-            <QrCode className="h-4 w-4" />
+            <QrCode className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} />
             <span>Quick QR</span>
           </Button>
 
-          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider shrink-0 ml-1">Trip:</span>
           <select 
             value={selectedTripId} 
             onChange={(e) => {
@@ -648,9 +695,9 @@ export function SplitsModule() {
               setExpandedPersonId(null);
               haptics.selection();
             }}
-            className="bg-muted/40 border border-border/40 hover:bg-muted/60 transition-colors text-xs font-bold rounded-xl px-3 py-2 outline-none cursor-pointer text-foreground min-w-[130px]"
+            className="h-8 bg-card border border-border hover:bg-surface-2 transition-colors text-xs font-medium rounded-lg px-2.5 outline-none cursor-pointer text-foreground min-w-[130px]"
           >
-            <option value="all">All Expenses</option>
+            <option value="all">All trips</option>
             {trips.map(trip => (
               <option key={trip.id} value={trip.id}>{trip.name}</option>
             ))}
@@ -658,91 +705,59 @@ export function SplitsModule() {
         </div>
       </div>
 
-      {/* ── Summary Bento Cards ────────────────────────────────────── */}
-      <div className="grid grid-cols-2 gap-3">
-        {/* You get back Card */}
-        <div className="relative overflow-hidden glass rounded-3xl p-4 sm:p-5 border border-border/30 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent flex flex-col justify-between h-28 sm:h-32 shadow-glow-sm">
-          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
-            <ArrowUpRight className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">You get back</p>
-            <h3 className="text-lg sm:text-2xl font-display font-black text-emerald-400 mt-0.5 truncate">
-              {formatCurrency(totalYouAreOwed)}
-            </h3>
-          </div>
+      {/* ── Summary Cards ────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">You get back</span>
+          <h3 className="text-xl font-medium text-success tabular-nums truncate">
+            {formatCurrency(totalYouAreOwed)}
+          </h3>
         </div>
 
-        {/* You Owe Card */}
-        <div className="relative overflow-hidden glass rounded-3xl p-4 sm:p-5 border border-border/30 bg-gradient-to-br from-rose-500/10 via-transparent to-transparent flex flex-col justify-between h-28 sm:h-32 shadow-glow-sm">
-          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-rose-500/10 flex items-center justify-center text-rose-400 shrink-0">
-            <ArrowDownLeft className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">You owe</p>
-            <h3 className="text-lg sm:text-2xl font-display font-black text-rose-400 mt-0.5 truncate">
-              {formatCurrency(totalYouOwe)}
-            </h3>
-          </div>
+        <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">You owe</span>
+          <h3 className="text-xl font-medium text-destructive tabular-nums truncate">
+            {formatCurrency(totalYouOwe)}
+          </h3>
         </div>
 
-        {/* Overall Balance Card */}
-        <div className={cn(
-          "col-span-2 relative overflow-hidden glass rounded-3xl p-4 sm:p-5 border border-border/30 flex items-center justify-between gap-4",
-          (totalYouAreOwed - totalYouOwe) >= 0 
-            ? "bg-gradient-to-br from-emerald-500/5 to-transparent"
-            : "bg-gradient-to-br from-rose-500/5 to-transparent"
-        )}>
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className={cn(
-              "h-10 w-10 sm:h-11 sm:w-11 rounded-2xl flex items-center justify-center shrink-0 border border-white/5",
-              (totalYouAreOwed - totalYouOwe) >= 0 
-                ? "bg-emerald-500/10 text-emerald-400" 
-                : "bg-rose-500/10 text-rose-400"
-            )}>
-              <Wallet className="h-5 w-5 sm:h-5.5 sm:w-5.5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-muted-foreground">Overall Balance</p>
-              <h3 className={cn(
-                "text-lg sm:text-2xl font-display font-black mt-0.5 truncate",
-                (totalYouAreOwed - totalYouOwe) >= 0 ? "text-emerald-400" : "text-rose-400"
-              )}>
-                {(totalYouAreOwed - totalYouOwe) >= 0 ? '+' : ''}{formatCurrency(totalYouAreOwed - totalYouOwe)}
-              </h3>
-            </div>
-          </div>
-          <div className="hidden xs:block text-right">
+        <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between gap-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Net balance</span>
             <span className={cn(
-              "text-[8px] sm:text-[9px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border",
-              (totalYouAreOwed - totalYouOwe) >= 0 
-                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" 
-                : "bg-rose-500/10 border-rose-500/20 text-rose-400"
+              "text-xs font-medium",
+              (totalYouAreOwed - totalYouOwe) >= 0 ? "text-success" : "text-destructive"
             )}>
               {(totalYouAreOwed - totalYouOwe) >= 0 ? 'Clear' : 'Owed'}
             </span>
           </div>
+          <h3 className={cn(
+            "text-xl font-medium tabular-nums truncate",
+            (totalYouAreOwed - totalYouOwe) >= 0 ? "text-success" : "text-destructive"
+          )}>
+            {(totalYouAreOwed - totalYouOwe) >= 0 ? '+' : ''}{formatCurrency(totalYouAreOwed - totalYouOwe)}
+          </h3>
         </div>
       </div>
 
       {/* ── People & Balances List ─────────────────────────────────── */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-          <h2 className="text-sm font-display font-bold flex items-center gap-2 text-muted-foreground">
-            <span>Balances by Friend</span>
-            <span className="text-[10px] bg-muted/50 px-2 py-0.5 rounded-full font-mono text-foreground shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 className="text-sm font-medium flex items-center gap-2 text-foreground">
+            <span>Balances by friend</span>
+            <span className="text-xs font-mono text-muted-foreground tabular-nums">
               {filteredPeopleBalances.length}
             </span>
           </h2>
 
           {/* Quick Friend Search Bar */}
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" strokeWidth={1.6} />
             <Input
               value={friendFilter}
               onChange={e => setFriendFilter(e.target.value)}
-              placeholder="Search friend balances..."
-              className="pl-8 pr-7 h-8 text-xs rounded-xl bg-background/50 border-border/40 font-semibold"
+              placeholder="Search"
+              className="pl-8 pr-7 h-8 text-xs rounded-lg"
             />
             {friendFilter && (
               <button
@@ -756,21 +771,21 @@ export function SplitsModule() {
         </div>
 
         {filteredPeopleBalances.length === 0 ? (
-          <div className="py-16 flex flex-col items-center justify-center text-center space-y-4 glass rounded-[2.5rem] border-2 border-dashed border-border/30">
-            <div className="h-16 w-16 rounded-3xl bg-primary/10 flex items-center justify-center animate-pulse">
-              <CheckCircle2 className="h-8 w-8 text-primary" />
+          <div className="py-14 flex flex-col items-center justify-center text-center space-y-3 bg-card rounded-xl border border-border">
+            <div className="h-11 w-11 rounded-xl bg-surface-2 border border-border flex items-center justify-center">
+              <CheckCircle2 className="h-5 w-5 text-success" strokeWidth={1.6} />
             </div>
             <div>
-              <p className="font-bold text-base">
-                {friendFilter ? `No balances found matching "${friendFilter}"` : 'All Settled Up!'}
+              <p className="font-medium text-sm text-foreground">
+                {friendFilter ? `No balances matching "${friendFilter}"` : 'All settled'}
               </p>
               <p className="text-xs text-muted-foreground max-w-xs mt-1">
-                {friendFilter ? 'Try searching for another friend or bill name.' : 'No unpaid split bills right now. Good job! 🌴'}
+                {friendFilter ? 'Try searching for another friend or bill name.' : 'No unpaid split bills right now.'}
               </p>
             </div>
           </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="grid gap-2.5">
             {filteredPeopleBalances.map(person => {
               const isExpanded = expandedPersonId === person.contactId;
               const isOwed = person.netBalance > 0;
@@ -779,8 +794,8 @@ export function SplitsModule() {
                 <div 
                   key={person.contactId}
                   className={cn(
-                    "glass rounded-3xl border transition-all duration-300 overflow-hidden shadow-sm hover:shadow-md",
-                    isExpanded ? "border-primary/30 ring-1 ring-primary/20" : "border-border/30 hover:border-white/20"
+                    "bg-card rounded-xl border transition-colors overflow-hidden",
+                    isExpanded ? "border-primary/40" : "border-border hover:border-border/80"
                   )}
                 >
                   {/* Person Summary Row */}
@@ -789,45 +804,59 @@ export function SplitsModule() {
                       haptics.light();
                       setExpandedPersonId(isExpanded ? null : person.contactId);
                     }}
-                    className="p-4 sm:p-5 flex items-center justify-between cursor-pointer select-none gap-4"
+                    className="p-4 flex items-center justify-between cursor-pointer select-none gap-4"
                   >
-                    <div className="flex items-center gap-4 min-w-0">
+                    <div className="flex items-center gap-3.5 min-w-0">
                       {/* Avatar */}
                       <div className={cn(
-                        "h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 border border-white/5 shadow-inner",
-                        isOwed ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"
+                        "h-10 w-10 rounded-lg flex items-center justify-center shrink-0 border border-border",
+                        isOwed ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
                       )}>
                         {person.contactAvatar ? (
-                          <img src={person.contactAvatar} alt={person.contactName} className="h-full w-full object-cover rounded-2xl" />
+                          <img src={person.contactAvatar} alt={person.contactName} className="h-full w-full object-cover rounded-lg" />
                         ) : (
-                          <User className="h-5.5 w-5.5" />
+                          <User className="h-4.5 w-4.5" strokeWidth={1.6} />
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="font-bold text-base truncate">{person.contactName}</h4>
+                        <h4 className="font-medium text-sm truncate text-foreground">{person.contactName}</h4>
                         <p className={cn(
-                          "text-xs font-semibold mt-0.5",
-                          isOwed ? "text-emerald-400" : "text-rose-400"
+                          "text-xs font-medium mt-0.5 tabular-nums",
+                          isOwed ? "text-success" : "text-destructive"
                         )}>
                           {isOwed ? 'owes you' : 'you owe'} {formatCurrency(Math.abs(person.netBalance))}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                      {!isOwed && (
+                        <Button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handlePayPerson(person);
+                          }}
+                          className="h-9 px-3.5 rounded-xl text-xs font-bold transition-all bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-md shadow-emerald-500/20 flex items-center gap-1.5 active:scale-95"
+                          title="1-Tap Pay Back via UPI App"
+                        >
+                          <Zap className="h-3.5 w-3.5 fill-current" />
+                          <span>Pay</span>
+                        </Button>
+                      )}
+
                       <Button
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSettlePerson(person);
                         }}
                         className={cn(
-                          "h-9 px-4 rounded-xl text-xs font-bold transition-all border border-transparent shadow-sm",
+                          "h-9 px-3.5 sm:px-4 rounded-xl text-xs font-bold transition-all border border-transparent shadow-sm",
                           isOwed
                             ? "bg-emerald-500 hover:bg-emerald-600 text-white"
-                            : "bg-rose-500 hover:bg-rose-600 text-white"
+                            : "bg-muted/40 hover:bg-muted/70 text-foreground border border-border/30"
                         )}
                       >
-                        Settle
+                        {isOwed ? 'Settle' : 'Details'}
                       </Button>
                       
                       <div className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground/50 hover:bg-white/5">
@@ -896,6 +925,18 @@ export function SplitsModule() {
 
                                     {/* Action Buttons */}
                                     <div className="flex items-center gap-1.5">
+                                      {/* 1-Tap Pay Back Button (When you owe them) */}
+                                      {unpaid.type === 'you_borrowed' && (
+                                        <Button
+                                          onClick={() => handlePayUnpaidSplit(unpaid, person.contactId, person.contactName, person.contactAvatar)}
+                                          className="h-8 px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-700 text-white text-[10px] font-bold gap-1 transition-all shadow-sm shadow-emerald-500/20 active:scale-95"
+                                          title="1-Tap Pay Back via UPI App"
+                                        >
+                                          <Zap className="h-3 w-3 fill-current" />
+                                          <span>Pay</span>
+                                        </Button>
+                                      )}
+
                                       {/* Edit Button */}
                                       <Button
                                         onClick={() => handleEditUnpaid(unpaid, person.contactId)}
@@ -1120,14 +1161,16 @@ export function SplitsModule() {
                     </div>
 
                     {!isOwed && (
-                      <a
-                        href={upiUrl}
-                        onClick={() => haptics.medium()}
+                      <Button
+                        onClick={() => {
+                          setIsSettling(false);
+                          handlePayPerson(settlePerson);
+                        }}
                         className="flex items-center justify-center gap-2 w-full h-11 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition-all shadow-md mt-1"
                       >
-                        <Wallet className="h-4 w-4" />
-                        <span>Pay via UPI App</span>
-                      </a>
+                        <Zap className="h-4 w-4 fill-current" />
+                        <span>Pay via UPI App Chooser</span>
+                      </Button>
                     )}
                   </div>
                 );
@@ -1558,6 +1601,24 @@ export function SplitsModule() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ── 1-Tap Pay Back with Payment App Chooser Modal ────────── */}
+      {payModal && (
+        <PaymentAppChooserModal
+          isOpen={payModal.isOpen}
+          onClose={() => setPayModal(null)}
+          contact={payModal.contact}
+          amount={payModal.amount}
+          transactionNote={payModal.transactionNote}
+          onMarkAsPaid={() => {
+            payModal.onPaid();
+            setPayModal(null);
+          }}
+          onContactUpdated={() => {
+            loadData();
+          }}
+        />
+      )}
     </div>
   );
 }

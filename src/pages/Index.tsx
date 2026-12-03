@@ -54,11 +54,11 @@ import { MediaDashboard } from '@/components/media/MediaDashboard';
 import { Tab, NAV_ITEMS_CONFIG } from '@/lib/nav-config';
 
 
-// Page transition variants
+// Page transition variants (fast, crisp, no blur)
 const pageVariants = {
-  initial: { opacity: 0, y: 10, filter: 'blur(8px)' },
-  animate: { opacity: 1, y: 0,  filter: 'blur(0px)' },
-  exit:    { opacity: 0, y: -6, filter: 'blur(4px)'  },
+  initial: { opacity: 0, y: 6 },
+  animate: { opacity: 1, y: 0 },
+  exit:    { opacity: 0 },
 };
 
 const Index = () => {
@@ -286,59 +286,79 @@ const Index = () => {
         <SMSExpenseNudge onAdd={handleAddExpense} />
         <GlobalLiveWorkoutBar />
 
-        <div className="min-h-dvh bg-background bg-aurora">
+        <div className="min-h-dvh bg-background">
 
           {/* ── Desktop Sidebar ── */}
-          <aside className="hidden sm:flex fixed left-0 top-0 bottom-0 w-60 flex-col glass border-r border-border/30 z-30">
-            <div className="p-5 border-b border-border/20">
+          <aside className="hidden sm:flex fixed left-0 top-0 bottom-0 w-64 flex-col bg-sidebar border-r border-sidebar-border z-30">
+            <div className="px-4 h-16 flex items-center border-b border-sidebar-border">
               <div className="flex items-center gap-3 cursor-pointer select-none" onClick={handleLogoTap}>
-                <div className="h-9 w-9 rounded-xl bg-gradient-brand flex items-center justify-center shadow-glow shrink-0 overflow-hidden">
-                  <img src="/logo.png" alt="Buxman" className="h-6 w-6 object-contain" />
+                <div className="h-8 w-8 rounded-lg bg-surface-2 border border-border flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="/logo.png" alt="Buxman" className="h-5 w-5 object-contain" />
                 </div>
                 <div>
-                  <h1 className="text-sm font-display font-bold tracking-tight">Buxman</h1>
-                  <p className="text-[10px] text-muted-foreground">Smart Expense Hub</p>
+                  <h1 className="text-sm font-semibold tracking-tight text-foreground leading-none">Buxman</h1>
+                  <p className="text-xs text-muted-foreground mt-1 leading-none">Personal ledger</p>
                 </div>
               </div>
             </div>
 
-            <nav className="flex-1 p-3 space-y-0.5">
-              {navItems.map(item => {
-                const Icon  = item.icon;
-                const active = activeTab === item.id;
+            <nav className="flex-1 p-3 overflow-y-auto space-y-5">
+              {[
+                {
+                  title: 'Finance',
+                  ids: ['dashboard', 'expenses', 'reimbursements', 'splits', 'analytics'] as Tab[],
+                },
+                {
+                  title: 'Tracking',
+                  ids: ['vehicle', 'trips', 'food', 'gym', 'media'] as Tab[],
+                },
+                {
+                  title: 'System',
+                  ids: ['settings'] as Tab[],
+                },
+              ].map(group => {
+                const groupItems = navItems.filter(item => group.ids.includes(item.id));
+                if (groupItems.length === 0) return null;
                 return (
-                  <button
-                    key={item.id}
-                    onClick={() => navigate(item.id)}
-                    className={cn(
-                      'relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 overflow-hidden',
-                      active
-                        ? 'bg-primary/12 text-primary'
-                        : 'text-muted-foreground hover:bg-surface-2/80 hover:text-foreground'
-                    )}
-                  >
-                    {active && (
-                      <motion.div
-                        layoutId="sidebar-pill"
-                        className="absolute inset-0 rounded-xl bg-primary/8 border-l-[3px] border-primary"
-                        transition={{ type: 'spring', bounce: 0.2, duration: 0.55 }}
-                      />
-                    )}
-                    <Icon className="h-4 w-4 shrink-0 relative z-10" />
-                    <span className="relative z-10">{item.label}</span>
-                  </button>
+                  <div key={group.title} className="space-y-1">
+                    <p className="px-3 pb-1 text-xs font-medium text-muted-foreground/70">
+                      {group.title}
+                    </p>
+                    {groupItems.map(item => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => navigate(item.id)}
+                          className={cn(
+                            'w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-sm font-medium transition-colors duration-150',
+                            active
+                              ? 'bg-surface-2 text-foreground'
+                              : 'text-muted-foreground hover:bg-surface-2/60 hover:text-foreground'
+                          )}
+                        >
+                          <Icon
+                            className={cn('h-4 w-4 shrink-0', active ? 'text-primary' : 'text-muted-foreground')}
+                            strokeWidth={1.6}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </nav>
 
-            <div className="p-3 border-t border-border/20">
+            <div className="p-3 border-t border-sidebar-border">
               <ExpenseForm onSubmit={handleAddExpense} />
             </div>
           </aside>
 
           {/* ── Main Content ── */}
-          <div className="sm:ml-60">
-            <main className="px-4 sm:px-8 py-5 sm:py-10 pb-nav sm:pb-12 max-w-5xl mx-auto min-h-dvh">
+          <div className="sm:ml-64">
+            <main className="px-4 sm:px-8 py-6 sm:py-8 pb-nav sm:pb-12 max-w-6xl mx-auto min-h-dvh">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
@@ -346,7 +366,7 @@ const Index = () => {
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  transition={{ duration: 0.30, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {renderActiveTab()}
                 </motion.div>
@@ -354,13 +374,11 @@ const Index = () => {
             </main>
           </div>
 
-          {/* ══════════════════════════════════════════
-              MOBILE BOTTOM NAV — Premium Pill
-              ══════════════════════════════════════════ */}
+          {/* ── Mobile Bottom Nav ── */}
           <nav
             className="sm:hidden fixed z-40"
             style={{
-              bottom: 'max(20px, env(safe-area-inset-bottom, 20px))',
+              bottom: 'max(16px, env(safe-area-inset-bottom, 16px))',
               left: '50%',
               transform: 'translateX(-50%)',
               width: 'calc(100vw - 24px)',
@@ -369,8 +387,8 @@ const Index = () => {
           >
             <div
               className={cn(
-                'mobile-nav-bar relative h-[68px] flex items-center transition-all duration-300',
-                isFabOpen && 'opacity-30 scale-[0.97] pointer-events-none blur-sm'
+                'mobile-nav-bar relative h-16 flex items-center px-1 transition-opacity duration-150',
+                isFabOpen && 'opacity-30 pointer-events-none'
               )}
             >
               {/* Left Nav Items */}
@@ -414,9 +432,9 @@ const Index = () => {
 
           {/* Delete Confirmation Dialog */}
           <AlertDialog open={!!expenseToDelete} onOpenChange={(open) => !open && setExpenseToDelete(null)}>
-            <AlertDialogContent className="rounded-3xl border-white/10 glass max-w-[90vw] sm:max-w-md">
+            <AlertDialogContent className="rounded-2xl border-border bg-card max-w-[90vw] sm:max-w-md">
               <AlertDialogHeader>
-                <AlertDialogTitle className="text-xl font-bold">
+                <AlertDialogTitle className="text-lg font-medium">
                   Delete "{expenseToDelete?.vendor || 'Expense'}"?
                 </AlertDialogTitle>
                 <AlertDialogDescription className="text-muted-foreground">
@@ -424,10 +442,10 @@ const Index = () => {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter className="gap-2">
-                <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5">Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
                 <AlertDialogAction 
                   onClick={confirmDeleteExpense}
-                  className="rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-none"
+                  className="rounded-lg bg-destructive hover:bg-destructive/90 text-destructive-foreground"
                 >
                   Delete
                 </AlertDialogAction>
@@ -467,35 +485,22 @@ function NavItem({
   return (
     <button
       onClick={onClick}
-      className={cn(
-        'flex-1 flex flex-col items-center justify-center gap-0.5 h-full relative',
-        'transition-all duration-200 press-scale'
-      )}
+      className="flex-1 flex flex-col items-center justify-center gap-1 h-full relative transition-colors duration-150 press-scale"
       aria-label={item.label}
     >
-      {/* Active pip */}
       {active && (
-        <motion.div
-          layoutId="nav-pip"
-          className="absolute top-0 left-0 right-0 mx-auto w-6 h-[3px] bg-gradient-brand rounded-full"
-          transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-        />
+        <span className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-[2px] bg-primary rounded-full" />
       )}
-      <div className={cn(
-        'flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-200',
-        active ? 'bg-primary/14' : 'bg-transparent'
-      )}>
-        <Icon
-          className={cn(
-            'h-5 w-5 transition-all duration-200',
-            active ? 'text-primary' : 'text-muted-foreground/60'
-          )}
-          strokeWidth={active ? 2.2 : 1.8}
-        />
-      </div>
+      <Icon
+        className={cn(
+          'h-[18px] w-[18px] transition-colors duration-150',
+          active ? 'text-primary' : 'text-muted-foreground'
+        )}
+        strokeWidth={1.6}
+      />
       <span className={cn(
-        'text-[9px] font-bold tracking-wider uppercase leading-none transition-all duration-200',
-        active ? 'text-primary opacity-100' : 'text-muted-foreground/50 opacity-0 scale-75'
+        'text-[11px] font-medium leading-none transition-colors duration-150',
+        active ? 'text-foreground' : 'text-muted-foreground'
       )}>
         {item.label}
       </span>
@@ -514,32 +519,26 @@ function MoreNavButton({
     <>
       <button
         onClick={() => { haptics.selection(); setOpen(o => !o); }}
-        className={cn(
-          'flex-1 flex flex-col items-center justify-center gap-0.5 h-full relative press-scale'
-        )}
+        className="flex-1 flex flex-col items-center justify-center gap-1 h-full relative press-scale"
         aria-label="More"
       >
         {hasActive && (
-          <motion.div
-            layoutId="nav-pip"
-            className="absolute top-0 left-0 right-0 mx-auto w-6 h-[3px] bg-gradient-brand rounded-full"
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-          />
+          <span className="absolute top-0 left-1/2 -translate-x-1/2 w-5 h-[2px] bg-primary rounded-full" />
         )}
-        <div className={cn(
-          'flex flex-col items-center justify-center gap-[3px] w-9 h-9 rounded-xl transition-all duration-200',
-          (open || hasActive) ? 'bg-primary/14' : 'bg-transparent'
-        )}>
-          {[0,1,2].map(i => (
-            <span key={i} className={cn(
-              'block h-[2.5px] rounded-full transition-all duration-200',
-              (open || hasActive) ? 'bg-primary w-4' : 'bg-muted-foreground/50 w-3.5'
-            )} />
+        <div className="flex flex-col items-center justify-center gap-[3px] h-[18px] w-[18px]">
+          {[0, 1, 2].map(i => (
+            <span
+              key={i}
+              className={cn(
+                'block h-[1.5px] w-3.5 rounded-full transition-colors duration-150',
+                (open || hasActive) ? 'bg-primary' : 'bg-muted-foreground'
+              )}
+            />
           ))}
         </div>
         <span className={cn(
-          'text-[9px] font-bold tracking-wider uppercase leading-none transition-all duration-200',
-          (open || hasActive) ? 'text-primary' : 'text-muted-foreground/50 opacity-0 scale-75'
+          'text-[11px] font-medium leading-none transition-colors duration-150',
+          (open || hasActive) ? 'text-foreground' : 'text-muted-foreground'
         )}>
           More
         </span>
@@ -551,15 +550,18 @@ function MoreNavButton({
           {open && (
             <>
               <motion.div
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-sm"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+                className="fixed inset-0 z-[9999] bg-black/60"
                 onClick={() => setOpen(false)}
               />
               <motion.div
-                initial={{ y: '100%', opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: '100%', opacity: 0 }}
-                transition={{ type: 'spring', damping: 26, stiffness: 340 }}
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 drag="y"
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0, bottom: 0.8 }}
@@ -569,10 +571,10 @@ function MoreNavButton({
                     setOpen(false);
                   }
                 }}
-                className="fixed bottom-0 left-0 right-0 z-[10000] bg-card border-t border-border/50 rounded-t-3xl p-6 pb-10 cursor-grab active:cursor-grabbing"
+                className="fixed bottom-0 left-0 right-0 z-[10000] bg-card border-t border-border rounded-t-2xl p-5 pb-8 cursor-grab active:cursor-grabbing"
               >
-                <div className="w-10 h-1 bg-border rounded-full mx-auto mb-6" />
-                <div className="grid grid-cols-4 gap-3">
+                <div className="w-9 h-1 bg-border rounded-full mx-auto mb-5" />
+                <div className="grid grid-cols-4 gap-2">
                   {items.map(item => {
                     const Icon = item.icon;
                     const active = activeTab === item.id;
@@ -581,20 +583,16 @@ function MoreNavButton({
                         key={item.id}
                         onClick={() => { onNavigate(item.id); setOpen(false); }}
                         className={cn(
-                          'flex flex-col items-center gap-2 p-3 rounded-2xl transition-all duration-200 press-scale',
-                          active ? 'bg-primary/12' : 'bg-surface-2 hover:bg-surface-3'
+                          'flex flex-col items-center gap-2 p-3 rounded-xl border transition-colors duration-150 press-scale',
+                          active
+                            ? 'bg-surface-2 border-primary/40 text-foreground'
+                            : 'bg-surface-2/50 border-transparent hover:bg-surface-2 text-muted-foreground'
                         )}
                       >
-                        <div className={cn(
-                          'w-10 h-10 rounded-xl flex items-center justify-center',
-                          active ? 'bg-primary/20' : 'bg-surface-3'
-                        )}>
-                          <Icon className={cn('h-5 w-5', active ? 'text-primary' : 'text-muted-foreground')} />
-                        </div>
-                        <span className={cn(
-                          'text-[10px] font-bold',
-                          active ? 'text-primary' : 'text-muted-foreground'
-                        )}>{item.label}</span>
+                        <Icon className={cn('h-[18px] w-[18px]', active ? 'text-primary' : 'text-muted-foreground')} strokeWidth={1.6} />
+                        <span className={cn('text-xs font-medium', active ? 'text-foreground' : 'text-muted-foreground')}>
+                          {item.label}
+                        </span>
                       </button>
                     );
                   })}

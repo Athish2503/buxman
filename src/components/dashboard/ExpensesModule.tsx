@@ -23,42 +23,58 @@ export function ExpensesModule({
   onDeleteExpense,
   onDeleteAll,
   onBatchDelete,
-  onBatchStatus
+  onBatchStatus,
 }: ExpensesModuleProps) {
   const [subTab, setSubTab] = useState<'all' | 'wallet'>('all');
 
   return (
-    <div className="animate-in fade-in duration-500 space-y-5">
-      <div className="flex items-center justify-between gap-2 mb-6 px-1">
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black tracking-tight">Expenses</h1>
-          <p className="text-xs text-muted-foreground mt-1">Manage your personal daily spending</p>
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">Expenses</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Personal daily spending and recurring entries</p>
         </div>
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event('trigger-sms-scan'))}
-          className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-primary/10 hover:bg-primary/20 border border-primary/25 text-primary text-xs font-black tracking-wide transition-all shadow-glow active:scale-95 shrink-0"
+          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-3 border border-border text-foreground text-xs font-medium transition-colors shrink-0"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Sync Missed SMS</span>
+          <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.6} />
+          <span>Sync SMS</span>
         </button>
       </div>
 
-      <div className="flex bg-muted/40 p-1 rounded-xl w-full sm:w-fit">
-        <button onClick={() => setSubTab('all')} className={cn("flex-1 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all", subTab === 'all' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground')}>Log</button>
-        <button onClick={() => setSubTab('wallet')} className={cn("flex-1 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all", subTab === 'wallet' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground')}>Wallet</button>
+      <div className="flex bg-surface-2 p-1 rounded-lg border border-border w-full sm:w-fit">
+        <button
+          onClick={() => setSubTab('all')}
+          className={cn(
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
+            subTab === 'all' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          Log
+        </button>
+        <button
+          onClick={() => setSubTab('wallet')}
+          className={cn(
+            'flex-1 sm:flex-initial px-4 py-1.5 rounded-md text-xs font-medium transition-colors',
+            subTab === 'wallet' ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          Receipt wallet
+        </button>
       </div>
 
       {subTab === 'all' && (
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-border/60 bg-card/40 p-4">
+        <div className="space-y-4">
+          <div className="rounded-xl border border-border bg-card p-4">
             <RecurringManager onAddExpense={onAddExpense} />
           </div>
           <ExpenseList
             expenses={expenses}
             initialFilterType="personal"
             showTypeTabs={false}
-            title="Personal Expenses"
+            title="Personal expenses"
             onUpdateExpense={onUpdateExpense}
             onDeleteExpense={onDeleteExpense}
             onDeleteAll={onDeleteAll}
@@ -69,7 +85,7 @@ export function ExpensesModule({
       )}
 
       {subTab === 'wallet' && (
-        <div className="rounded-2xl border border-border/60 bg-card/40 p-4">
+        <div className="rounded-xl border border-border bg-card p-4">
           <ReceiptWallet expenses={expenses} onAddExpense={onAddExpense} />
         </div>
       )}
