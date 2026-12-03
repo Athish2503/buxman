@@ -251,7 +251,7 @@ export function DiningDashboard() {
                 setIsRecEntryFormOpen(true);
               }
             }}
-            className="h-16 w-16 sm:w-auto sm:px-8 rounded-[2rem] bg-white text-black hover:bg-white/90 shadow-glow font-black uppercase tracking-widest text-[11px] gap-2 transition-all active:scale-95 animate-in fade-in"
+            className="h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary-hover font-medium text-sm gap-2 transition-colors press-scale"
           >
             <Plus className="h-6 w-6" />
             <span className="hidden sm:inline">
@@ -262,7 +262,7 @@ export function DiningDashboard() {
       </div>
 
       {/* Top Section Toggle Control */}
-      <div className="flex bg-black/40 backdrop-blur-2xl border border-white/10 p-1.5 rounded-[2rem] gap-1.5 w-full sm:w-fit self-start shadow-xl">
+      <div className="flex bg-surface-2 border border-border p-1 rounded-[10px] gap-1 w-full sm:w-fit self-start">
         {[
           { id: 'journal', label: 'Culinary Journal', icon: Utensils },
           { id: 'recommendations', label: 'Wishlist & Recs', icon: Sparkles }
@@ -491,20 +491,20 @@ export function DiningDashboard() {
                   </div>
                 </div>
 
-                <div className="pt-6 flex flex-col sm:flex-row gap-4 border-t border-white/5">
-                  <Button 
+                <div className="pt-5 flex flex-col sm:flex-row gap-3 border-t border-border">
+                  <Button
                     onClick={() => triggerShare(bestExperience)}
-                    className="h-14 sm:h-16 px-10 rounded-[2rem] bg-primary text-white hover:opacity-90 font-black uppercase tracking-widest text-[11px] gap-3 shadow-glow border-none transition-all active:scale-95"
+                    className="h-10 px-5 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary-hover font-medium text-sm gap-2 press-scale"
                   >
-                    <Share2 className="h-5 w-5" /> Share Cinematic Story Card
+                    <Share2 className="h-4 w-4" strokeWidth={1.6} /> Share story card
                   </Button>
-                  
-                  <Button 
+
+                  <Button
                     variant="outline"
                     onClick={() => setExpandedId(bestExperience.id)}
-                    className="h-14 sm:h-16 px-8 rounded-[2rem] border-white/10 bg-white/5 text-white hover:bg-white/10 font-black uppercase tracking-widest text-[11px] transition-all"
+                    className="h-10 px-5 rounded-[10px]"
                   >
-                    View Full Details
+                    View details
                   </Button>
                 </div>
               </div>
@@ -517,16 +517,16 @@ export function DiningDashboard() {
               onSelectExperience={(id) => setExpandedId(id)}
             />
           ) : viewMode === 'timeline' ? (
-            <div className="relative pl-6 sm:pl-10 space-y-10 py-6 before:absolute before:left-2 sm:before:left-4 before:top-2 before:bottom-2 before:w-px before:bg-gradient-to-b before:from-primary before:via-white/10 before:to-transparent animate-in fade-in-50 duration-700">
+            <div className="relative pl-6 sm:pl-8 space-y-6 py-4 before:absolute before:left-2 sm:before:left-3 before:top-2 before:bottom-2 before:w-px before:bg-border animate-fade-in">
               {filtered.map((exp, idx) => (
                 <div key={exp.id} className="relative group">
-                  <div className="absolute -left-[24px] sm:-left-[38px] top-6 h-5 w-5 rounded-full bg-background border-2 border-primary/40 group-hover:scale-125 group-hover:bg-primary group-hover:border-primary transition-all duration-300 shadow-glow" />
-                  
-                  <div className="bg-card/30 backdrop-blur-2xl border border-white/5 rounded-[2.5rem] p-8 shadow-xl hover:border-primary/20 transition-all duration-500 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 group-hover:shadow-primary/5">
+                  <div className="absolute -left-[22px] sm:-left-[26px] top-6 h-3.5 w-3.5 rounded-full bg-background border-2 border-module-dining group-hover:bg-module-dining transition-colors duration-150" />
+
+                  <div className="bg-card border border-border rounded-[14px] p-5 hover:border-border-strong transition-colors duration-150 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="space-y-2 flex-1">
-                      <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/5 w-fit">
-                        <Calendar className="h-3.5 w-3.5 text-primary/60" />
-                        <span className="text-[10px] font-black text-primary uppercase tracking-widest">
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-surface-2 border border-border w-fit">
+                        <Calendar className="h-3.5 w-3.5 text-module-dining" strokeWidth={1.6} />
+                        <span className="text-[11px] font-semibold text-module-dining font-mono">
                           {exp.visitDate ? format(new Date(exp.visitDate), 'MMM d, yyyy') : 'Undated'}
                         </span>
                       </div>

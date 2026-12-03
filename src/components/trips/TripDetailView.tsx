@@ -470,36 +470,32 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
       </AlertDialog>
 
       <AlertDialog open={isEditing} onOpenChange={setIsEditing}>
-        <AlertDialogContent className="p-0 overflow-hidden rounded-[32px] border-none bg-transparent max-w-[95vw] w-[450px] shadow-2xl">
-          <div className="relative bg-gradient-to-br from-indigo-950 via-slate-900 to-black p-7 text-white">
-            {/* Background Accents */}
-            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/20 rounded-full blur-[80px] -mr-24 -mt-24" />
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-violet-600/10 rounded-full blur-[80px] -ml-24 -mb-24" />
-
-            <div className="relative z-10 space-y-8">
+        <AlertDialogContent className="p-0 overflow-hidden rounded-2xl border border-border bg-card max-w-[95vw] w-[450px] shadow-lg">
+          <div className="relative bg-card p-6 text-foreground">
+            <div className="relative z-10 space-y-6">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-2xl bg-white/5 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-inner">
-                    <Settings2 className="h-6 w-6 text-primary" />
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-[10px] bg-module-trips/12 border border-module-trips/25 flex items-center justify-center">
+                    <Settings2 className="h-5 w-5 text-module-trips" strokeWidth={1.6} />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
-                      Trip Settings
+                    <h2 className="font-display text-lg font-semibold tracking-tight text-foreground">
+                      Trip settings
                     </h2>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">Configuration</p>
+                    <p className="text-xs text-muted-foreground">Configuration</p>
                   </div>
                 </div>
-                <button 
-                  onClick={() => setIsEditing(false)} 
-                  className="h-10 w-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all"
+                <button
+                  onClick={() => setIsEditing(false)}
+                  className="h-9 w-9 rounded-[10px] bg-surface-2 border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-3 transition-colors"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" strokeWidth={1.6} />
                 </button>
               </div>
 
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30 ml-1">Trip Status</label>
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <label className="text-[11px] font-semibold text-muted-foreground">Trip status</label>
                   <div className="grid grid-cols-3 gap-2">
                     {(['active', 'completed', 'archived'] as const).map(s => (
                       <button
@@ -563,46 +559,42 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
       </AlertDialog>
 
       <AlertDialog open={isSharing} onOpenChange={setIsSharing}>
-        <AlertDialogContent className="rounded-[40px] border-none p-0 overflow-hidden bg-transparent max-w-sm">
-          <div className="relative p-8 bg-gradient-to-br from-indigo-950 via-slate-900 to-black text-white overflow-hidden">
-            {/* Abstract Background Shapes */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-[80px] -mr-32 -mt-32 animate-pulse" />
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-violet-600/10 rounded-full blur-[80px] -ml-32 -mb-32" />
-            
+        <AlertDialogContent className="rounded-2xl border border-border p-0 overflow-hidden bg-card max-w-sm shadow-lg">
+          <div className="relative p-6 bg-card text-foreground overflow-hidden">
             {/* Close Button */}
             <button
               onClick={() => setIsSharing(false)}
-              className="absolute top-6 right-6 z-[30] h-10 w-10 rounded-full bg-white/10 flex items-center justify-center text-white/70 hover:bg-white/20 hover:text-white transition-all backdrop-blur-md border border-white/10"
+              className="absolute top-5 right-5 z-[30] h-9 w-9 rounded-[10px] bg-surface-2 flex items-center justify-center text-muted-foreground hover:bg-surface-3 hover:text-foreground transition-colors border border-border"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" strokeWidth={1.6} />
             </button>
 
-            <div className="relative z-10 space-y-8">
+            <div className="relative z-10 space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
-                    <Share2 className="h-4 w-4 text-primary" />
+                  <div className="h-8 w-8 rounded-[9px] bg-module-trips/12 flex items-center justify-center border border-module-trips/25">
+                    <Share2 className="h-4 w-4 text-module-trips" strokeWidth={1.6} />
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40">Trip Ledger</span>
+                  <span className="text-xs font-semibold text-muted-foreground">Trip ledger</span>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-4xl font-black tracking-tight leading-none bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
+              <div className="space-y-1.5">
+                <AlertDialogTitle className="font-display text-2xl font-semibold tracking-tight leading-tight text-foreground">
                   {trip.name}
                 </AlertDialogTitle>
-                <p className="text-primary font-bold text-sm flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary animate-ping" />
-                  Detailed Trip Ledger
+                <p className="text-module-trips font-medium text-xs flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-module-trips" />
+                  Detailed trip ledger
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                  <p className="text-[9px] uppercase tracking-widest text-white/40 font-bold mb-1">Total Spent</p>
-                  <p className="text-xl font-mono font-black text-emerald-400">₹{expenses.reduce((acc, e) => acc + e.amount, 0).toLocaleString()}</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-[12px] bg-surface-2 border border-border">
+                  <p className="text-[11px] font-semibold text-muted-foreground mb-1">Total spent</p>
+                  <p className="text-lg font-mono font-medium text-success tabular-nums">₹{expenses.reduce((acc, e) => acc + e.amount, 0).toLocaleString()}</p>
                 </div>
-                <div className="p-4 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                <div className="p-3.5 rounded-[12px] bg-surface-2 border border-border">
                   <p className="text-[9px] uppercase tracking-widest text-white/40 font-bold mb-1">Participants</p>
                   <p className="text-xl font-mono font-black text-violet-400">{trip.participants.length + 1}</p>
                 </div>

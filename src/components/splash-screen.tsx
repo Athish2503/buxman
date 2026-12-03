@@ -37,11 +37,11 @@ export function SplashScreen({ onComplete }: { onComplete: () => void }) {
             </div>
 
             <div className="flex flex-col">
-              <span className="text-2xl font-medium tracking-tight text-foreground leading-none">
+              <span className="font-display text-2xl font-semibold tracking-tight text-foreground leading-none">
                 Buxman
               </span>
               <span className="text-xs text-muted-foreground mt-1">
-                Personal finance ledger
+                Personal OS
               </span>
             </div>
           </motion.div>

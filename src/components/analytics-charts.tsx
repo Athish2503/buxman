@@ -119,30 +119,30 @@ export function SpendingTrendChart({ expenses }: ChartsProps) {
     <div className="space-y-4">
       <div className="flex items-end justify-between px-1">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.15em] text-muted-foreground/60 mb-1">Total Spending</p>
-          <p className="text-4xl font-black tracking-tighter number-lg">{formatCompactCurrency(currentTotal)}</p>
+          <p className="text-xs font-medium text-muted-foreground mb-1">Total spending</p>
+          <p className="font-mono text-3xl font-medium tracking-tight tabular-nums text-foreground">{formatCompactCurrency(currentTotal)}</p>
         </div>
         <div className="flex items-center gap-3">
           {prevTotal > 0 && (
             <div className={cn(
-              "flex items-center gap-1 text-[10px] font-black px-3 py-1.5 rounded-xl border shadow-inner",
-              delta > 0 ? "bg-destructive/10 text-destructive border-destructive/20" : "bg-success/10 text-success border-success/20"
+              "flex items-center gap-1 text-xs font-medium font-mono tabular-nums px-2.5 py-1 rounded-[8px] border",
+              delta > 0 ? "bg-destructive/12 text-destructive border-destructive/25" : "bg-success/12 text-success border-success/25"
             )}>
-              {delta > 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+              {delta > 0 ? <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.6} /> : <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.6} />}
               {Math.abs(delta).toFixed(1)}%
             </div>
           )}
           {/* Time scale pills */}
-          <div className="flex gap-1">
+          <div className="flex gap-1 p-0.5 rounded-[9px] bg-surface-2 border border-border">
             {([1, 3, 6, 12] as const).map(s => (
               <button
                 key={s}
                 onClick={() => setScale(s)}
                 className={cn(
-                  'text-[9px] font-black px-2.5 py-1 rounded-lg transition-all duration-150',
+                  'text-[11px] font-semibold px-2.5 py-1 rounded-[7px] transition-colors duration-150',
                   scale === s
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-muted/40 text-muted-foreground hover:bg-muted/70'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {s}M
@@ -161,37 +161,37 @@ export function SpendingTrendChart({ expenses }: ChartsProps) {
             <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="totalGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.26} />
                   <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="pendingGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(38 95% 58%)" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="hsl(38 95% 58%)" stopOpacity={0} />
+                  <stop offset="5%" stopColor="hsl(var(--warning))" stopOpacity={0.18} />
+                  <stop offset="95%" stopColor="hsl(var(--warning))" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border) / 0.3)" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
               <XAxis
                 dataKey="month"
-                tick={{ fontSize: 10, fontWeight: 900, fill: 'hsl(var(--muted-foreground) / 0.5)' }}
+                tick={{ fontSize: 11, fontWeight: 500, fill: 'hsl(var(--subtle-foreground))' }}
                 axisLine={false} tickLine={false} dy={10}
               />
               <YAxis
-                tick={{ fontSize: 10, fontWeight: 900, fill: 'hsl(var(--muted-foreground) / 0.5)' }}
+                tick={{ fontSize: 11, fontWeight: 500, fill: 'hsl(var(--subtle-foreground))' }}
                 axisLine={false} tickLine={false}
                 tickFormatter={(v) => formatCompactCurrency(v)}
               />
               <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'hsl(var(--primary))', strokeWidth: 1, strokeDasharray: '4 4' }} />
               <Area
                 type="monotone" dataKey="total" name="Total"
-                stroke="hsl(var(--primary))" strokeWidth={4} fill="url(#totalGrad)"
-                dot={false} activeDot={{ r: 6, fill: 'hsl(var(--primary))', stroke: '#fff', strokeWidth: 3 }}
-                animationDuration={1500}
+                stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#totalGrad)"
+                dot={false} activeDot={{ r: 5, fill: 'hsl(var(--primary))', stroke: 'hsl(var(--surface-1))', strokeWidth: 2 }}
+                animationDuration={650}
               />
               <Area
                 type="monotone" dataKey="pending" name="Pending"
-                stroke="hsl(38 95% 58%)" strokeWidth={3} fill="url(#pendingGrad)"
-                dot={false} activeDot={{ r: 5, fill: 'hsl(38 95% 58%)', stroke: '#fff', strokeWidth: 2 }}
-                animationDuration={2000}
+                stroke="hsl(var(--warning))" strokeWidth={2} fill="url(#pendingGrad)"
+                dot={false} activeDot={{ r: 4, fill: 'hsl(var(--warning))', stroke: 'hsl(var(--surface-1))', strokeWidth: 2 }}
+                animationDuration={750}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -701,15 +701,15 @@ export function MonthlyCalendarHeatmap({ expenses }: ChartsProps) {
           ‹
         </button>
         <div className="text-center">
-          <p className="font-black text-base">{format(currentMonth, 'MMMM yyyy')}</p>
-          <p className="text-[10px] text-muted-foreground">
-            Monthly total: <span className="font-bold text-primary">{formatCurrency(monthTotal)}</span>
+          <p className="font-display font-semibold text-base">{format(currentMonth, 'MMMM yyyy')}</p>
+          <p className="text-xs text-muted-foreground">
+            Monthly total: <span className="font-mono font-medium text-primary">{formatCurrency(monthTotal)}</span>
           </p>
         </div>
         <button
           onClick={() => { if (!futureMonth) { setCurrentMonth(m => subMonths(m, -1)); setSelectedDay(null); } }}
           disabled={futureMonth}
-          className="w-9 h-9 rounded-xl hover:bg-muted/50 transition-colors text-muted-foreground hover:text-foreground flex items-center justify-center font-bold text-lg disabled:opacity-30 disabled:cursor-not-allowed"
+          className="w-9 h-9 rounded-[10px] hover:bg-surface-2 transition-colors text-muted-foreground hover:text-foreground flex items-center justify-center font-medium text-lg disabled:opacity-30 disabled:cursor-not-allowed"
           aria-label="Next month"
         >
           ›
@@ -719,7 +719,7 @@ export function MonthlyCalendarHeatmap({ expenses }: ChartsProps) {
       {/* Day-of-week headers */}
       <div className="grid grid-cols-7 gap-1">
         {DOW.map(d => (
-          <div key={d} className="text-center text-[9px] font-black text-muted-foreground/40 uppercase tracking-wider py-1">{d.slice(0,2)}</div>
+          <div key={d} className="text-center text-[11px] font-medium text-subtle-foreground py-1">{d.slice(0,2)}</div>
         ))}
       </div>
 
@@ -739,24 +739,24 @@ export function MonthlyCalendarHeatmap({ expenses }: ChartsProps) {
               onClick={() => isCurrentMonth && setSelectedDay(isSelected ? null : dateStr)}
               disabled={!isCurrentMonth}
               className={cn(
-                "relative flex flex-col items-center justify-start p-1 rounded-xl transition-all duration-150 min-h-[52px]",
-                isCurrentMonth ? "cursor-pointer" : "opacity-20 cursor-default pointer-events-none",
-                isSelected ? "ring-2 ring-primary ring-offset-1 ring-offset-background scale-105" : isCurrentMonth && amount > 0 ? "hover:scale-105 active:scale-95" : ""
+                "relative flex flex-col items-center justify-start p-1.5 rounded-[10px] transition-[transform,colors] duration-150 min-h-[52px]",
+                isCurrentMonth ? "cursor-pointer" : "opacity-25 cursor-default pointer-events-none",
+                isSelected ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : isCurrentMonth && amount > 0 ? "hover:border hover:border-border-strong active:scale-[0.98]" : ""
               )}
               style={{ backgroundColor: getCellBg(dateStr) }}
               aria-label={`${dateStr}: ${amount > 0 ? formatCurrency(amount) : 'no spending'}`}
             >
               <span className={cn(
-                "text-[11px] font-black leading-none",
-                isToday ? "text-primary" : isCurrentMonth ? (intensity > 0.6 ? "text-white" : "text-foreground") : "text-muted-foreground/30"
+                "text-[11px] font-semibold leading-none",
+                isToday ? "text-primary" : isCurrentMonth ? (intensity > 0.6 ? "text-primary-foreground" : "text-foreground") : "text-muted-foreground/40"
               )}>
                 {getDate(day)}
               </span>
               {isToday && <div className="absolute bottom-1.5 h-1 w-1 rounded-full bg-primary" />}
               {isCurrentMonth && amount > 0 && (
                 <span className={cn(
-                  "text-[8px] font-black leading-none mt-1 tabular-nums",
-                  intensity > 0.6 ? "text-white/90" : "text-primary"
+                  "font-mono text-[9px] font-medium leading-none mt-1 tabular-nums",
+                  intensity > 0.6 ? "text-primary-foreground/90" : "text-primary"
                 )}>
                   {formatCompactCurrency(amount)}
                 </span>

@@ -29,7 +29,10 @@ export function ReimbursementsModule({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-medium tracking-tight text-foreground">Claims</h1>
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-module-finance" />
+          <h1 className="text-page-heading text-foreground">Claims</h1>
+        </div>
         <p className="text-sm text-muted-foreground mt-0.5">Work expenses, pending claims, and sent reports</p>
       </div>
 

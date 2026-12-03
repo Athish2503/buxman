@@ -24,21 +24,23 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-card p-4 flex flex-col justify-between gap-1.5',
+        'rounded-[14px] border border-border bg-card p-4 flex flex-col justify-between gap-2 transition-colors duration-[140ms] hover:border-border-strong',
         className
       )}
     >
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <p className="text-2xl font-medium tracking-tight leading-none text-foreground tabular-nums">
+      <span className="text-[11px] font-semibold text-muted-foreground tracking-normal">
+        {label}
+      </span>
+      <p className="font-mono text-2xl font-medium tracking-tight leading-none text-foreground tabular-nums">
         {value}
       </p>
       {subLabel && (
-        <p className="text-xs text-muted-foreground mt-0.5">{subLabel}</p>
+        <p className="text-xs text-muted-foreground">{subLabel}</p>
       )}
       {trend !== undefined && (
         <div
           className={cn(
-            'inline-flex items-center gap-1 text-xs font-medium mt-1 tabular-nums',
+            'inline-flex items-center gap-1 text-xs font-medium mt-0.5 font-mono tabular-nums',
             trend.value > 0 ? 'text-destructive' : 'text-success'
           )}
         >

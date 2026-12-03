@@ -31,7 +31,10 @@ export function ExpensesModule({
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">Expenses</h1>
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-module-finance" />
+            <h1 className="text-page-heading text-foreground">Expenses</h1>
+          </div>
           <p className="text-sm text-muted-foreground mt-0.5">Personal daily spending and recurring entries</p>
         </div>
         <button

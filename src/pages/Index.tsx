@@ -3,7 +3,8 @@ import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Receipt, BarChart3, Settings,
-  Car, Briefcase, Utensils, Plane, Terminal
+  Car, Briefcase, Utensils, Plane, Terminal,
+  PanelLeftClose, PanelLeftOpen, Sun, Moon
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -82,6 +83,21 @@ const Index = () => {
   });
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
   const [isSmsScanOpen, setIsSmsScanOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('buxman_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed(prev => {
+      const next = !prev;
+      try { localStorage.setItem('buxman_sidebar_collapsed', String(next)); } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     audio.unlock();
@@ -289,27 +305,63 @@ const Index = () => {
         <div className="min-h-dvh bg-background">
 
           {/* ── Desktop Sidebar ── */}
-          <aside className="hidden sm:flex fixed left-0 top-0 bottom-0 w-64 flex-col bg-sidebar border-r border-sidebar-border z-30">
-            <div className="px-4 h-16 flex items-center border-b border-sidebar-border">
-              <div className="flex items-center gap-3 cursor-pointer select-none" onClick={handleLogoTap}>
-                <div className="h-8 w-8 rounded-lg bg-surface-2 border border-border flex items-center justify-center shrink-0 overflow-hidden">
+          <aside
+            className={cn(
+              'hidden sm:flex fixed left-0 top-0 bottom-0 flex-col bg-sidebar border-r border-sidebar-border z-30 transition-[width] duration-200 ease-smooth',
+              sidebarCollapsed ? 'w-[72px]' : 'w-64'
+            )}
+          >
+            <div className={cn(
+              'h-16 flex items-center border-b border-sidebar-border',
+              sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+            )}>
+              <div
+                className="flex items-center gap-3 cursor-pointer select-none min-w-0"
+                onClick={handleLogoTap}
+                title={sidebarCollapsed ? 'Buxman' : undefined}
+              >
+                <div className="h-8 w-8 rounded-[9px] bg-surface-1 border border-border-strong flex items-center justify-center shrink-0 overflow-hidden">
                   <img src="/logo.png" alt="Buxman" className="h-5 w-5 object-contain" />
                 </div>
-                <div>
-                  <h1 className="text-sm font-semibold tracking-tight text-foreground leading-none">Buxman</h1>
-                  <p className="text-xs text-muted-foreground mt-1 leading-none">Personal ledger</p>
-                </div>
+                {!sidebarCollapsed && (
+                  <div className="min-w-0">
+                    <h1 className="font-display text-sm font-semibold tracking-tight text-foreground leading-none">Buxman</h1>
+                    <p className="text-[11px] text-muted-foreground mt-1 leading-none">Personal OS</p>
+                  </div>
+                )}
               </div>
+              {!sidebarCollapsed && (
+                <button
+                  onClick={toggleSidebar}
+                  className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors duration-150"
+                  aria-label="Collapse sidebar"
+                  title="Collapse sidebar"
+                >
+                  <PanelLeftClose className="h-4 w-4" strokeWidth={1.6} />
+                </button>
+              )}
             </div>
 
-            <nav className="flex-1 p-3 overflow-y-auto space-y-5">
+            <nav className="flex-1 p-3 overflow-y-auto space-y-5 no-scrollbar">
+              {sidebarCollapsed && (
+                <div className="flex justify-center pb-1">
+                  <button
+                    onClick={toggleSidebar}
+                    className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors duration-150"
+                    aria-label="Expand sidebar"
+                    title="Expand sidebar"
+                  >
+                    <PanelLeftOpen className="h-4 w-4" strokeWidth={1.6} />
+                  </button>
+                </div>
+              )}
               {[
                 {
                   title: 'Finance',
                   ids: ['dashboard', 'expenses', 'reimbursements', 'splits', 'analytics'] as Tab[],
                 },
                 {
-                  title: 'Tracking',
+                  title: 'Personal OS',
                   ids: ['vehicle', 'trips', 'food', 'gym', 'media'] as Tab[],
                 },
                 {
@@ -321,9 +373,11 @@ const Index = () => {
                 if (groupItems.length === 0) return null;
                 return (
                   <div key={group.title} className="space-y-1">
-                    <p className="px-3 pb-1 text-xs font-medium text-muted-foreground/70">
-                      {group.title}
-                    </p>
+                    {!sidebarCollapsed && (
+                      <p className="px-3 pb-1 text-[11px] font-semibold text-subtle-foreground">
+                        {group.title}
+                      </p>
+                    )}
                     {groupItems.map(item => {
                       const Icon = item.icon;
                       const active = activeTab === item.id;
@@ -331,18 +385,23 @@ const Index = () => {
                         <button
                           key={item.id}
                           onClick={() => navigate(item.id)}
+                          title={sidebarCollapsed ? item.label : undefined}
                           className={cn(
-                            'w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-sm font-medium transition-colors duration-150',
+                            'relative w-full h-9 flex items-center rounded-[10px] text-sm font-medium transition-colors duration-[160ms] press-scale',
+                            sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3',
                             active
-                              ? 'bg-surface-2 text-foreground'
-                              : 'text-muted-foreground hover:bg-surface-2/60 hover:text-foreground'
+                              ? 'bg-primary/12 text-foreground border border-primary/20'
+                              : 'text-muted-foreground border border-transparent hover:bg-surface-2/70 hover:text-foreground'
                           )}
                         >
+                          {active && !sidebarCollapsed && (
+                            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-primary transition-opacity duration-[180ms]" />
+                          )}
                           <Icon
-                            className={cn('h-4 w-4 shrink-0', active ? 'text-primary' : 'text-muted-foreground')}
+                            className={cn('h-4 w-4 shrink-0 transition-colors duration-150', active ? 'text-primary' : 'text-muted-foreground')}
                             strokeWidth={1.6}
                           />
-                          <span className="truncate">{item.label}</span>
+                          {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                         </button>
                       );
                     })}
@@ -351,14 +410,28 @@ const Index = () => {
               })}
             </nav>
 
-            <div className="p-3 border-t border-sidebar-border">
-              <ExpenseForm onSubmit={handleAddExpense} />
+            <div className={cn('p-3 border-t border-sidebar-border flex items-center gap-2', sidebarCollapsed && 'flex-col')}>
+              <div className={cn('flex-1 min-w-0', sidebarCollapsed && 'w-full')}>
+                <ExpenseForm onSubmit={handleAddExpense} />
+              </div>
+              <button
+                onClick={() => { haptics.selection(); toggleTheme(); }}
+                className="h-9 w-9 shrink-0 rounded-[10px] border border-border bg-surface-1 hover:bg-surface-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors duration-150 press-scale"
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              >
+                {theme === 'dark' ? (
+                  <Sun className="h-4 w-4" strokeWidth={1.6} />
+                ) : (
+                  <Moon className="h-4 w-4" strokeWidth={1.6} />
+                )}
+              </button>
             </div>
           </aside>
 
           {/* ── Main Content ── */}
-          <div className="sm:ml-64">
-            <main className="px-4 sm:px-8 py-6 sm:py-8 pb-nav sm:pb-12 max-w-6xl mx-auto min-h-dvh">
+          <div className={cn('transition-[margin] duration-200 ease-smooth', sidebarCollapsed ? 'sm:ml-[72px]' : 'sm:ml-64')}>
+            <main className="px-4 sm:px-8 py-6 sm:py-8 pb-nav sm:pb-12 max-w-[1440px] mx-auto min-h-dvh">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}

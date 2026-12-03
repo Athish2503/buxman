@@ -820,7 +820,7 @@ export function MediaDashboard() {
                     }}
                     className={cn(
                       "w-full sm:w-[340px] shrink-0 snap-center md:w-auto md:shrink md:snap-align-none",
-                      "flex flex-col gap-3 glass rounded-3xl p-3.5 sm:p-4 border transition-all bg-gradient-to-b min-h-[480px]",
+                      "flex flex-col gap-3 bg-card rounded-[14px] p-3.5 sm:p-4 border border-border transition-colors min-h-[480px]",
                       col.columnBg,
                       isDragOver ? "ring-2 ring-primary border-primary bg-primary/10" : col.accentColor,
                       "hidden md:flex",
@@ -1103,7 +1103,7 @@ export function MediaDashboard() {
                   transition={{ duration: 0.2 }}
                   onClick={() => handleOpenDetail(item)}
                   className={cn(
-                    "glass rounded-2xl border border-border/20 flex flex-col justify-between gap-3 transition-all bg-gradient-to-br to-transparent shadow-none hover:bg-card/75 relative overflow-hidden group cursor-pointer active:scale-[0.99]",
+                    "bg-card rounded-[14px] border border-border flex flex-col justify-between gap-3 transition-colors hover:border-border-strong relative overflow-hidden group cursor-pointer active:scale-[0.99]",
                     borderGradient,
                     item.pinned && "ring-1 ring-primary/30 border-primary/20"
                   )}

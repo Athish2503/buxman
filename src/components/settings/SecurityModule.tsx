@@ -1,8 +1,9 @@
-import { Shield, Moon, Sun, Palette, Volume2 } from 'lucide-react';
+import { Shield, Moon, Sun, Monitor, Palette, Volume2, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { AppSettings } from '@/types/expense';
 import { biometrics } from '@/lib/biometrics';
+import { useTheme, ThemePreference } from '@/hooks/useTheme';
 import { SubModuleHeader } from './Common';
 
 interface SecurityModuleProps {
@@ -14,31 +15,49 @@ interface SecurityModuleProps {
   onBack: () => void;
 }
 
+const ATELIER_SWATCHES = [
+  { label: 'Atelier Emerald (Default)', value: '' },
+  { label: 'Deep Pine', value: '#426B50' },
+  { label: 'Steel Blue', value: '#5B8BA8' },
+  { label: 'Warm Amber', value: '#D9AD68' },
+  { label: 'Muted Lavender', value: '#A99BCB' },
+  { label: 'Coral Clay', value: '#D98278' },
+];
+
 export function SecurityModule({
   settings,
-  theme,
   bioAvailable,
-  onThemeToggle,
   updateSettings,
   onBack
 }: SecurityModuleProps) {
+  const { preference, setTheme } = useTheme();
+
+  const themeOptions: { id: ThemePreference; label: string; icon: typeof Moon }[] = [
+    { id: 'dark', label: 'Dark', icon: Moon },
+    { id: 'light', label: 'Light', icon: Sun },
+    { id: 'system', label: 'System', icon: Monitor },
+  ];
+
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-      <SubModuleHeader title="Security & System" onBack={onBack} />
-      
+    <div className="space-y-6 animate-fade-in">
+      <SubModuleHeader title="Security & appearance" onBack={onBack} />
+
       <div className="space-y-4">
         {bioAvailable && (
-          <div className="flex items-center justify-between p-5 rounded-3xl bg-white dark:bg-card/30 border border-border/50 dark:border-border/40 shadow-sm dark:shadow-none">
+          <div className="flex items-center justify-between p-4 sm:p-5 rounded-[14px] bg-card border border-border">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
-                <Shield className="h-5 w-5 text-emerald-500" />
+              <div className="h-10 w-10 rounded-[10px] bg-primary/12 border border-primary/20 flex items-center justify-center shrink-0">
+                <Shield className="h-4 w-4 text-primary" strokeWidth={1.6} />
               </div>
               <div>
-                <p className="text-sm font-bold">Biometric Lock</p>
-                <p className="text-[10px] text-muted-foreground">Secure app with fingerprint/face ID</p>
+                <p className="text-sm font-medium text-foreground">Biometric lock</p>
+                <p className="text-xs text-muted-foreground">Secure Buxman with fingerprint or face ID</p>
               </div>
             </div>
             <button
+              type="button"
+              role="switch"
+              aria-checked={!!settings.biometricLock}
               onClick={async () => {
                 if (!settings.biometricLock) {
                   const success = await biometrics.authenticate();
@@ -52,118 +71,148 @@ export function SecurityModule({
                 }
               }}
               className={cn(
-                "relative h-6 w-11 rounded-full transition-colors duration-200 outline-none",
-                settings.biometricLock ? "bg-primary" : "bg-muted-foreground/30"
+                'relative h-6 w-11 rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                settings.biometricLock ? 'bg-primary' : 'bg-surface-3 border border-border'
               )}
             >
-              <div className={cn(
-                "absolute top-1 h-4 w-4 rounded-full bg-white transition-all duration-200 shadow-sm",
-                settings.biometricLock ? "left-6" : "left-1"
-              )} />
+              <div
+                className={cn(
+                  'absolute top-1 h-4 w-4 rounded-full bg-surface-1 transition-transform duration-150',
+                  settings.biometricLock ? 'translate-x-6' : 'translate-x-1'
+                )}
+              />
             </button>
           </div>
         )}
 
-        <div className="flex items-center justify-between p-5 rounded-3xl bg-white dark:bg-card/30 border border-border/50 dark:border-border/40 shadow-sm dark:shadow-none">
+        {/* Theme Mode: Dark / Light / System */}
+        <div className="p-4 sm:p-5 rounded-[14px] bg-card border border-border space-y-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-indigo-500/10 flex items-center justify-center">
-              {theme === 'dark' ? <Moon className="h-5 w-5 text-indigo-400" /> : <Sun className="h-5 w-5 text-indigo-600" />}
+            <div className="h-10 w-10 rounded-[10px] bg-surface-2 border border-border flex items-center justify-center shrink-0">
+              {preference === 'light' ? (
+                <Sun className="h-4 w-4 text-warning" strokeWidth={1.6} />
+              ) : preference === 'system' ? (
+                <Monitor className="h-4 w-4 text-info" strokeWidth={1.6} />
+              ) : (
+                <Moon className="h-4 w-4 text-primary" strokeWidth={1.6} />
+              )}
             </div>
             <div>
-              <p className="text-sm font-bold">App Theme</p>
-              <p className="text-[10px] text-muted-foreground">Toggle between light and dark</p>
+              <p className="text-sm font-medium text-foreground">Theme appearance</p>
+              <p className="text-xs text-muted-foreground">Choose dark, light, or match your system</p>
             </div>
           </div>
-          <button
-            onClick={onThemeToggle}
-            className={cn(
-              "relative h-8 w-16 rounded-full border-2 transition-all duration-300",
-              theme === 'dark' ? "border-primary bg-primary/20" : "border-warning bg-warning/20"
-            )}
-          >
-            <div className={cn(
-              "absolute top-0.5 h-6 w-6 rounded-full flex items-center justify-center transition-all duration-300 shadow-sm",
-              theme === 'dark' ? "left-0.5 bg-primary" : "left-8 bg-warning"
-            )}>
-              {theme === 'dark' ? <Moon className="h-3.5 w-3.5 text-white" /> : <Sun className="h-3.5 w-3.5 text-white" />}
-            </div>
-          </button>
+
+          <div className="grid grid-cols-3 gap-2 p-1 rounded-[10px] bg-surface-2 border border-border">
+            {themeOptions.map((opt) => {
+              const Icon = opt.icon;
+              const active = preference === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setTheme(opt.id);
+                    toast.success(`Theme set to ${opt.label.toLowerCase()}`);
+                  }}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 h-8 rounded-[8px] text-xs font-medium transition-colors duration-150 press-scale',
+                    active
+                      ? 'bg-surface-1 text-foreground border border-border-strong'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex items-center justify-between p-5 rounded-3xl bg-white dark:bg-card/30 border border-border/50 dark:border-border/40 shadow-sm dark:shadow-none">
+        {/* Touch Haptics */}
+        <div className="flex items-center justify-between p-4 sm:p-5 rounded-[14px] bg-card border border-border">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-amber-500/10 flex items-center justify-center">
-              <Volume2 className="h-5 w-5 text-amber-500" />
+            <div className="h-10 w-10 rounded-[10px] bg-warning/12 border border-warning/20 flex items-center justify-center shrink-0">
+              <Volume2 className="h-4 w-4 text-warning" strokeWidth={1.6} />
             </div>
             <div>
-              <p className="text-sm font-bold">Touch Haptics & Sound</p>
-              <p className="text-[10px] text-muted-foreground">Feedback on touch and actions</p>
+              <p className="text-sm font-medium text-foreground">Haptics & audio feedback</p>
+              <p className="text-xs text-muted-foreground">Subtle tactile feedback on actions</p>
             </div>
           </div>
           <button
+            type="button"
+            role="switch"
+            aria-checked={!!settings.hapticsEnabled}
             onClick={() => {
               const newVal = !settings.hapticsEnabled;
               updateSettings({ hapticsEnabled: newVal });
               toast.success(newVal ? 'Haptics enabled' : 'Haptics disabled');
             }}
             className={cn(
-              "relative h-6 w-11 rounded-full transition-colors duration-200 outline-none",
-              settings.hapticsEnabled ? "bg-primary" : "bg-muted-foreground/30"
+              'relative h-6 w-11 rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              settings.hapticsEnabled ? 'bg-primary' : 'bg-surface-3 border border-border'
             )}
           >
-            <div className={cn(
-              "absolute top-1 h-4 w-4 rounded-full bg-white transition-all duration-200 shadow-sm",
-              settings.hapticsEnabled ? "left-6" : "left-1"
-            )} />
+            <div
+              className={cn(
+                'absolute top-1 h-4 w-4 rounded-full bg-surface-1 transition-transform duration-150',
+                settings.hapticsEnabled ? 'translate-x-6' : 'translate-x-1'
+              )}
+            />
           </button>
         </div>
 
-        <div className="p-6 rounded-[2.5rem] bg-white dark:bg-card/30 border border-border/50 dark:border-border/40 space-y-6 shadow-sm dark:shadow-none">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <Palette className="h-5 w-5 text-primary" />
+        {/* Accent Override */}
+        <div className="p-4 sm:p-5 rounded-[14px] bg-card border border-border space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-[10px] bg-primary/12 border border-primary/20 flex items-center justify-center shrink-0">
+                <Palette className="h-4 w-4 text-primary" strokeWidth={1.6} />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-foreground">Accent tint</p>
+                <p className="text-xs text-muted-foreground">Midnight Atelier Emerald is the default signature</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-bold">Premium Customization</p>
-              <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mt-0.5">Accent & Glassmorphism</p>
-            </div>
+            {settings.accentColor && (
+              <button
+                type="button"
+                onClick={() => {
+                  updateSettings({ accentColor: '' });
+                  toast.success('Reset to Midnight Atelier Emerald');
+                }}
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-lg hover:bg-surface-2 transition-colors"
+              >
+                <RotateCcw className="h-3 w-3" strokeWidth={1.6} />
+                Reset
+              </button>
+            )}
           </div>
 
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/70 ml-1">Accent Color</p>
-              <div className="grid grid-cols-7 gap-2">
-                {[
-                  '#3b82f6', '#f97316', '#a855f7', '#10b981', '#f43f5e', '#8b5cf6', '#0ea5e9'
-                ].map(c => (
-                  <button
-                    key={c}
-                    onClick={() => updateSettings({ accentColor: c })}
-                    className={cn(
-                      "h-8 w-full rounded-full border-2 transition-all",
-                      settings.accentColor === c ? "border-white scale-110 shadow-lg" : "border-transparent"
-                    )}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between items-center px-1">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/70">Glass Intensity</p>
-                <p className="text-[10px] font-bold text-primary">{(settings.glassIntensity || 0.6) * 100}%</p>
-              </div>
-              <input
-                type="range"
-                min="0.1"
-                max="1"
-                step="0.05"
-                value={settings.glassIntensity || 0.6}
-                onChange={e => updateSettings({ glassIntensity: parseFloat(e.target.value) })}
-                className="w-full h-1.5 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
-              />
-            </div>
+          <div className="grid grid-cols-6 gap-2">
+            {ATELIER_SWATCHES.map((swatch) => {
+              const isSelected = (settings.accentColor || '') === swatch.value;
+              return (
+                <button
+                  key={swatch.label}
+                  type="button"
+                  title={swatch.label}
+                  aria-label={swatch.label}
+                  onClick={() => updateSettings({ accentColor: swatch.value })}
+                  className={cn(
+                    'h-9 rounded-[10px] border transition-colors duration-150 flex items-center justify-center press-scale',
+                    isSelected
+                      ? 'border-foreground ring-2 ring-ring/40'
+                      : 'border-border hover:border-border-strong'
+                  )}
+                  style={{
+                    backgroundColor: swatch.value || 'hsl(var(--primary))',
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
       </div>

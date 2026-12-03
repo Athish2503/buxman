@@ -315,7 +315,7 @@ export function SplitsModule() {
           margin: 1,
           errorCorrectionLevel: 'H',
           color: {
-            dark: settings.accentColor || '#6366f1',
+            dark: settings.accentColor || '#426B50',
             light: '#ffffff'
           }
         }, (err) => {
@@ -358,7 +358,7 @@ export function SplitsModule() {
           margin: 1,
           errorCorrectionLevel: 'H',
           color: {
-            dark: settings.accentColor || '#6366f1',
+            dark: settings.accentColor || '#426B50',
             light: '#ffffff'
           }
         }, (err) => {
@@ -590,7 +590,7 @@ export function SplitsModule() {
       particleCount: 120,
       spread: 80,
       origin: { y: 0.6 },
-      colors: [settings.accentColor || '#6366f1', '#10b981', '#3b82f6', '#f59e0b']
+      colors: [settings.accentColor || '#78A88A', '#B4D5BC', '#D9AD68', '#83AFCB']
     });
     haptics.success();
   };
@@ -646,10 +646,9 @@ export function SplitsModule() {
           position: absolute;
           left: 0;
           width: 100%;
-          height: 3px;
-          background: linear-gradient(90deg, transparent, ${settings.accentColor || '#6366f1'}, transparent);
+          height: 2px;
+          background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent);
           animation: scan 2.5s linear infinite;
-          box-shadow: 0 0 10px ${settings.accentColor || '#6366f1'};
           pointer-events: none;
         }
       `}</style>
@@ -836,7 +835,7 @@ export function SplitsModule() {
                             e.stopPropagation();
                             handlePayPerson(person);
                           }}
-                          className="h-9 px-3.5 rounded-xl text-xs font-bold transition-all bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-md shadow-emerald-500/20 flex items-center gap-1.5 active:scale-95"
+                          className="h-9 px-3.5 rounded-[10px] text-xs font-medium transition-colors bg-primary hover:bg-primary-hover text-primary-foreground flex items-center gap-1.5 press-scale"
                           title="1-Tap Pay Back via UPI App"
                         >
                           <Zap className="h-3.5 w-3.5 fill-current" />
@@ -929,7 +928,7 @@ export function SplitsModule() {
                                       {unpaid.type === 'you_borrowed' && (
                                         <Button
                                           onClick={() => handlePayUnpaidSplit(unpaid, person.contactId, person.contactName, person.contactAvatar)}
-                                          className="h-8 px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-700 text-white text-[10px] font-bold gap-1 transition-all shadow-sm shadow-emerald-500/20 active:scale-95"
+                                          className="h-8 px-2.5 sm:px-3 rounded-[9px] bg-primary hover:bg-primary-hover text-primary-foreground text-[11px] font-medium gap-1 transition-colors press-scale"
                                           title="1-Tap Pay Back via UPI App"
                                         >
                                           <Zap className="h-3 w-3 fill-current" />
@@ -1115,7 +1114,7 @@ export function SplitsModule() {
                       {isOwed ? "Ask them to scan this QR" : "Scan to pay or tap pay button"}
                     </p>
 
-                    <div className="relative p-[3px] bg-gradient-to-tr from-primary via-violet-500 to-cyan-400 rounded-[22px] shadow-glow-sm shrink-0">
+                    <div className="relative p-1 bg-surface-2 border border-border-strong rounded-2xl shrink-0">
                       <div className="relative p-2 bg-white rounded-[19px] flex items-center justify-center overflow-hidden">
                         <canvas id="upi-qrcode-canvas" className="rounded-lg h-32 w-32" />
                         <div className="absolute inset-0 m-auto w-8 h-8 rounded-xl bg-gradient-brand flex items-center justify-center shadow-md border-2 border-white overflow-hidden z-10">
@@ -1237,7 +1236,7 @@ export function SplitsModule() {
 
             {quickUpiId.trim() ? (
               <div className="p-4 rounded-2xl bg-muted/20 border border-border/20 flex flex-col items-center gap-3">
-                <div className="relative p-[3px] bg-gradient-to-tr from-primary via-violet-500 to-cyan-400 rounded-[22px] shadow-glow-sm shrink-0">
+                <div className="relative p-1 bg-surface-2 border border-border-strong rounded-2xl shrink-0">
                   <div className="relative p-2 bg-white rounded-[19px] flex items-center justify-center overflow-hidden">
                     <canvas id="quick-upi-canvas" className="rounded-lg h-32 w-32" />
                     <div className="absolute inset-0 m-auto w-8 h-8 rounded-xl bg-gradient-brand flex items-center justify-center shadow-md border-2 border-white overflow-hidden z-10">

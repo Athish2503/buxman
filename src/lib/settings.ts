@@ -24,7 +24,7 @@ const defaultSettings: AppSettings = {
   },
   currency: 'INR',
   theme: 'dark',
-  accentColor: '#3b82f6',
+  accentColor: '',
   glassIntensity: 0.6,
   budgets: [],
   hapticsEnabled: true,

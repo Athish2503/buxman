@@ -107,7 +107,7 @@ function BalanceHeroCard({
     : 'All time';
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5 flex flex-col justify-between gap-5">
+    <div className="rounded-[14px] border border-border bg-card p-5 flex flex-col justify-between gap-5">
       <div>
         {/* Top Row */}
         <div className="flex items-center justify-between gap-3 mb-4">
@@ -172,7 +172,7 @@ function BalanceHeroCard({
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <div className="text-3xl font-medium text-foreground tracking-tight tabular-nums">
+            <div className="font-mono text-3xl font-medium text-foreground tracking-tight tabular-nums">
               ₹<AnimatedNumber value={total} />
             </div>
 
@@ -238,7 +238,7 @@ function BalanceHeroCard({
               <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', stat.dot)} />
               <span className="text-xs text-muted-foreground">{stat.label}</span>
             </div>
-            <p className="text-sm font-medium text-foreground tabular-nums leading-none">
+            <p className="font-mono text-sm font-medium text-foreground tabular-nums leading-none">
               ₹<AnimatedNumber value={stat.value} />
             </p>
           </button>

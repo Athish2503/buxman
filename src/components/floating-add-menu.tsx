@@ -1,7 +1,7 @@
-import { useState, useRef, useLayoutEffect, useEffect, useMemo } from 'react';
+import { useState, useRef, useLayoutEffect, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
-import { Plus, Receipt, Camera, Utensils, Fuel, Clapperboard, Dumbbell, Scale } from 'lucide-react';
+import { Plus, Receipt, Camera, Utensils, Fuel, Clapperboard, Dumbbell } from 'lucide-react';
 import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { toast } from 'sonner';
 
@@ -15,7 +15,6 @@ import { VehicleLogForm } from './vehicle-log-form';
 import { DiningEntryForm } from './food/DiningEntryForm';
 import { MediaEntryForm } from './media/MediaEntryForm';
 import { GymEntryForm } from './gym/GymEntryForm';
-import { mediaService } from '@/lib/media-service';
 
 interface FloatingAddMenuProps {
   onAddExpense: (expense: Expense) => void;
@@ -28,21 +27,22 @@ export interface FabActionDef {
   id: string;
   label: string;
   icon: any;
-  color: string;
-  gradient: string;
+  accentClass: string;
+  activeBgClass: string;
 }
 
 export const ALL_FAB_ACTIONS: FabActionDef[] = [
-  { id: 'expense',   label: 'Expense',   icon: Receipt,      color: '#f59e0b', gradient: 'linear-gradient(135deg, #f59e0b, #d97706)' },
-  { id: 'gym',       label: 'Gym',       icon: Dumbbell,     color: '#10b981', gradient: 'linear-gradient(135deg, #10b981, #059669)' },
-  { id: 'snap',      label: 'Wallet',    icon: Camera,       color: '#34d399', gradient: 'linear-gradient(135deg, #34d399, #059669)' },
-  { id: 'fuel',      label: 'Fuel',      icon: Fuel,         color: '#22d3ee', gradient: 'linear-gradient(135deg, #22d3ee, #0284c7)' },
-  { id: 'dining',    label: 'Dining',    icon: Utensils,     color: '#f472b6', gradient: 'linear-gradient(135deg, #f472b6, #db2777)' },
-  { id: 'watchlist', label: 'Watchlist', icon: Clapperboard, color: '#a855f7', gradient: 'linear-gradient(135deg, #a855f7, #7c3aed)' },
+  { id: 'watchlist', label: 'Watchlist', icon: Clapperboard, accentClass: 'text-module-watchlist', activeBgClass: 'bg-module-watchlist/20 border-module-watchlist' },
+  { id: 'dining',    label: 'Dining',    icon: Utensils,     accentClass: 'text-module-dining',    activeBgClass: 'bg-module-dining/20 border-module-dining' },
+  { id: 'fuel',      label: 'Fuel',      icon: Fuel,         accentClass: 'text-module-garage',    activeBgClass: 'bg-module-garage/20 border-module-garage' },
+  { id: 'snap',      label: 'Wallet',    icon: Camera,       accentClass: 'text-primary',          activeBgClass: 'bg-primary/20 border-primary' },
+  { id: 'gym',       label: 'Workout',   icon: Dumbbell,     accentClass: 'text-module-gym',       activeBgClass: 'bg-module-gym/20 border-module-gym' },
+  { id: 'expense',   label: 'Expense',   icon: Receipt,      accentClass: 'text-module-finance',   activeBgClass: 'bg-module-finance/20 border-module-finance' },
 ];
 
 export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onNavigate }: FloatingAddMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [showFuelForm, setShowFuelForm] = useState(false);
   const [showDiningForm, setShowDiningForm] = useState(false);
@@ -51,69 +51,56 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
   const [fabRect, setFabRect] = useState<DOMRect | null>(null);
   const fabRef = useRef<HTMLDivElement>(null);
 
-  // Compute active actions layout coordinates dynamically
+  // Hold & swipe gesture state
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gestureActiveRef = useRef(false);
+  const openedByGestureRef = useRef(false);
+  const startPointRef = useRef<{ x: number; y: number } | null>(null);
+  const highlightedRef = useRef<string | null>(null);
+
+  // Compute radial arc coordinates
   const activeActions = useMemo(() => {
     const settings = settingsService.get();
     const enabledIds = settings.fabActions || ['expense', 'gym', 'snap', 'fuel', 'dining', 'watchlist'];
     const filtered = ALL_FAB_ACTIONS.filter(a => enabledIds.includes(a.id));
     const N = filtered.length;
-    const radius = N > 5 ? 125 : 115;
+    const radius = N > 5 ? 128 : 112;
 
     return filtered.map((action, i) => {
       let x = 0;
       let y = -radius;
       if (N > 1) {
-        const startDeg = 170;
-        const endDeg = 10;
+        // 160° (left) to 20° (right) keeps outer icons cleanly above the bottom nav bar
+        const startDeg = 160;
+        const endDeg = 20;
         const deg = startDeg - (i * (startDeg - endDeg) / (N - 1));
         const rad = (deg * Math.PI) / 180;
-        x = Math.round(-Math.cos(rad) * radius);
+        x = Math.round(Math.cos(rad) * radius);
         y = Math.round(-Math.sin(rad) * radius);
       }
       return { ...action, x, y };
     });
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleGlobalTrigger = (e: Event) => {
-      const customEvent = e as CustomEvent;
-      const action = customEvent.detail?.action;
-      if (action) {
-        if (action === 'expense') {
-          setShowExpenseForm(true);
-        } else {
-          handleAction(action);
-        }
-      }
-    };
-    window.addEventListener('trigger-add-menu', handleGlobalTrigger);
-    return () => window.removeEventListener('trigger-add-menu', handleGlobalTrigger);
+  const updateRect = useCallback(() => {
+    if (fabRef.current) setFabRect(fabRef.current.getBoundingClientRect());
   }, []);
 
-  const updateRect = () => {
-    if (fabRef.current) setFabRect(fabRef.current.getBoundingClientRect());
-  };
-
-  useLayoutEffect(() => {
-    if (isOpen) {
-      updateRect();
-      window.addEventListener('scroll', updateRect, true);
-      return () => window.removeEventListener('scroll', updateRect, true);
-    }
-  }, [isOpen]);
-
-  const toggle = () => {
-    haptics.selection();
+  const openMenu = useCallback(() => {
     updateRect();
-    const next = !isOpen;
-    setIsOpen(next);
-    onOpenChange?.(next);
-  };
+    setIsOpen(true);
+    onOpenChange?.(true);
+  }, [onOpenChange, updateRect]);
 
-  const close = () => { setIsOpen(false); onOpenChange?.(false); };
+  const closeMenu = useCallback(() => {
+    setIsOpen(false);
+    setHighlightedId(null);
+    highlightedRef.current = null;
+    onOpenChange?.(false);
+  }, [onOpenChange]);
 
-  const handleAction = async (id: string) => {
-    close();
+  const handleAction = useCallback(async (id: string) => {
+    closeMenu();
     if (id === 'snap') {
       try {
         const image = await CapacitorCamera.getPhoto({
@@ -142,27 +129,159 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
       window.dispatchEvent(new CustomEvent('start-live-workout'));
       if (onNavigate) onNavigate('gym');
     }
+  }, [closeMenu, onNavigate]);
+
+  useEffect(() => {
+    const handleGlobalTrigger = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      const action = customEvent.detail?.action;
+      if (action) {
+        if (action === 'expense') {
+          setShowExpenseForm(true);
+        } else {
+          handleAction(action);
+        }
+      }
+    };
+    window.addEventListener('trigger-add-menu', handleGlobalTrigger);
+    return () => window.removeEventListener('trigger-add-menu', handleGlobalTrigger);
+  }, [handleAction]);
+
+  useLayoutEffect(() => {
+    if (isOpen) {
+      updateRect();
+      window.addEventListener('scroll', updateRect, true);
+      return () => window.removeEventListener('scroll', updateRect, true);
+    }
+  }, [isOpen, updateRect]);
+
+  // Hit-test pointer position against arc items
+  const findClosestAction = useCallback((clientX: number, clientY: number) => {
+    const rect = fabRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const originX = rect.left + rect.width / 2;
+    const originY = rect.top + rect.height / 2;
+    const dx = clientX - originX;
+    const dy = clientY - originY;
+    const distFromCenter = Math.hypot(dx, dy);
+
+    // Ignore while finger is still inside the center FAB button
+    if (distFromCenter < 38) return null;
+
+    let bestId: string | null = null;
+    let bestDist = 64; // max snap radius around an arc tile
+    for (const action of activeActions) {
+      const d = Math.hypot(dx - action.x, dy - action.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestId = action.id;
+      }
+    }
+    return bestId;
+  }, [activeActions]);
+
+  // Global pointer move / up listeners for seamless hold-and-swipe
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      if (!gestureActiveRef.current) return;
+
+      const start = startPointRef.current;
+      if (start && !openedByGestureRef.current) {
+        const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+        if (moved > 10) {
+          if (holdTimerRef.current) {
+            clearTimeout(holdTimerRef.current);
+            holdTimerRef.current = null;
+          }
+          openedByGestureRef.current = true;
+          haptics.selection();
+          openMenu();
+        }
+      }
+
+      if (openedByGestureRef.current) {
+        const nextId = findClosestAction(e.clientX, e.clientY);
+        if (nextId !== highlightedRef.current) {
+          highlightedRef.current = nextId;
+          setHighlightedId(nextId);
+          if (nextId) haptics.selection();
+        }
+      }
+    };
+
+    const handlePointerUp = () => {
+      if (!gestureActiveRef.current) return;
+      gestureActiveRef.current = false;
+
+      if (holdTimerRef.current) {
+        clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+
+      if (openedByGestureRef.current) {
+        const target = highlightedRef.current;
+        openedByGestureRef.current = false;
+        if (target) {
+          haptics.medium();
+          handleAction(target);
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+  }, [findClosestAction, handleAction, openMenu]);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    gestureActiveRef.current = true;
+    openedByGestureRef.current = isOpen;
+    startPointRef.current = { x: e.clientX, y: e.clientY };
+
+    if (!isOpen) {
+      holdTimerRef.current = setTimeout(() => {
+        if (gestureActiveRef.current && !openedByGestureRef.current) {
+          openedByGestureRef.current = true;
+          haptics.medium();
+          openMenu();
+        }
+      }, 160);
+    }
   };
+
+  const handleClick = () => {
+    // If opened via long-press/swipe, pointerup already handled it
+    if (openedByGestureRef.current) return;
+    haptics.selection();
+    if (isOpen) {
+      closeMenu();
+    } else {
+      openMenu();
+    }
+  };
+
+  const highlightedAction = activeActions.find(a => a.id === highlightedId);
 
   const portalContent = (
     <AnimatePresence>
       {isOpen && fabRect && (
-        <div className="fixed inset-0 z-[9999] pointer-events-none">
+        <div className="fixed inset-0 z-[9999] pointer-events-none select-none">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="absolute inset-0 pointer-events-auto"
-            style={{
-              background: 'radial-gradient(ellipse at 50% 100%, hsl(225 22% 3% / 0.7) 0%, hsl(225 22% 3% / 0.85) 100%)',
-              backdropFilter: 'blur(12px)',
-            }}
-            onClick={toggle}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 bg-black/55 backdrop-blur-[6px] pointer-events-auto"
+            onClick={closeMenu}
           />
 
-          {/* Action Buttons */}
+          {/* Radial Arc Anchor */}
           <div
             className="absolute pointer-events-auto"
             style={{
@@ -170,30 +289,64 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
               top: fabRect.top + fabRect.height / 2,
             }}
           >
+            {/* Dynamic Single Label Pill (zero overlap) */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.15 }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ left: 0, top: -54 }}
+            >
+              <div className="px-3 py-1 rounded-full bg-card border border-border-strong shadow-md whitespace-nowrap">
+                <span className={cn(
+                  'text-xs font-medium transition-colors duration-100',
+                  highlightedAction ? 'text-foreground' : 'text-muted-foreground'
+                )}>
+                  {highlightedAction ? highlightedAction.label : 'Swipe or tap'}
+                </span>
+              </div>
+            </motion.div>
+
+            {/* Radial Arc Icon Tiles */}
             {activeActions.map((action, i) => {
               const Icon = action.icon;
+              const isHighlighted = highlightedId === action.id;
               return (
                 <motion.button
                   key={action.id}
-                  initial={{ opacity: 0, x: 0, y: 0, scale: 0.7 }}
-                  animate={{ opacity: 1, x: action.x, y: action.y, scale: 1 }}
-                  exit={{ opacity: 0, x: 0, y: 0, scale: 0.7 }}
-                  transition={{
-                    duration: 0.22,
-                    ease: [0.22, 1, 0.36, 1],
-                    delay: i * 0.025,
+                  type="button"
+                  initial={{ opacity: 0, x: 0, y: 0, scale: 0.6 }}
+                  animate={{
+                    opacity: 1,
+                    x: action.x,
+                    y: action.y,
+                    scale: isHighlighted ? 1.18 : 1,
                   }}
-                  whileTap={{ scale: 0.94 }}
+                  exit={{ opacity: 0, x: 0, y: 0, scale: 0.6 }}
+                  transition={{
+                    duration: 0.2,
+                    ease: [0.22, 1, 0.36, 1],
+                    delay: i * 0.02,
+                  }}
                   onClick={() => handleAction(action.id)}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
-                  style={{ touchAction: 'manipulation' }}
+                  aria-label={action.label}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                  style={{ touchAction: 'none' }}
                 >
-                  <div className="w-12 h-12 rounded-xl bg-surface-1 border border-border shadow-md flex items-center justify-center hover:bg-surface-2 transition-colors">
-                    <Icon className="h-5 w-5 text-foreground" strokeWidth={1.6} />
+                  <div
+                    className={cn(
+                      'w-12 h-12 rounded-[14px] border flex items-center justify-center shadow-md transition-colors duration-100',
+                      isHighlighted
+                        ? cn(action.activeBgClass, 'ring-2 ring-ring/40')
+                        : 'bg-card border-border-strong hover:bg-surface-2'
+                    )}
+                  >
+                    <Icon
+                      className={cn('h-5 w-5 transition-colors', action.accentClass)}
+                      strokeWidth={1.7}
+                    />
                   </div>
-                  <span className="text-xs font-medium text-foreground whitespace-nowrap px-2 py-0.5 rounded-md bg-surface-1 border border-border shadow-sm">
-                    {action.label}
-                  </span>
                 </motion.button>
               );
             })}
@@ -208,17 +361,20 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
       {/* FAB Core */}
       <div ref={fabRef} className="relative flex items-center justify-center w-12 h-12">
         <motion.button
-          onClick={toggle}
+          type="button"
+          onPointerDown={handlePointerDown}
+          onClick={handleClick}
           animate={{ rotate: isOpen ? 45 : 0 }}
-          whileTap={{ scale: 0.96 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          whileTap={{ scale: 0.95 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            'relative z-[110] w-12 h-12 rounded-xl flex items-center justify-center transition-colors shadow-md border',
+            'relative z-[110] w-12 h-12 rounded-[14px] flex items-center justify-center transition-colors shadow-md border select-none',
             isOpen
               ? 'bg-destructive border-destructive text-destructive-foreground'
               : 'bg-primary border-primary text-primary-foreground'
           )}
-          aria-label={isOpen ? 'Close menu' : 'Add entry'}
+          style={{ touchAction: 'none' }}
+          aria-label={isOpen ? 'Close quick add' : 'Hold and swipe or tap to add'}
         >
           <Plus className="h-5 w-5" strokeWidth={2} />
         </motion.button>
@@ -253,15 +409,16 @@ export function FloatingAddMenu({ onAddExpense, onFuelSuccess, onOpenChange, onN
       <MediaEntryForm
         open={showMediaForm}
         onOpenChange={setShowMediaForm}
-        onSubmit={(item) => {
-          mediaService.addMedia(item);
+        onSave={() => {
+          window.dispatchEvent(new CustomEvent('media-updated'));
         }}
+        trigger={<div className="hidden" />}
       />
       <GymEntryForm
         open={showGymForm}
         onOpenChange={setShowGymForm}
         onSuccess={() => {
-          window.dispatchEvent(new Event('gym-updated'));
+          window.dispatchEvent(new CustomEvent('gym-updated'));
         }}
       />
     </>

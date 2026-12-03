@@ -20,6 +20,7 @@ export default {
 		extend: {
 			colors: {
 				border: 'hsl(var(--border))',
+				'border-strong': 'hsl(var(--border-strong))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
 				background: 'hsl(var(--background))',
@@ -35,6 +36,7 @@ export default {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))',
 					hover: 'hsl(var(--primary-hover))',
+					deep: 'hsl(var(--primary-deep))',
 					light: 'hsl(var(--primary-light))'
 				},
 				secondary: {
@@ -63,9 +65,35 @@ export default {
 					foreground: 'hsl(var(--warning-foreground))',
 					light: 'hsl(var(--warning-light))',
 				},
+				info: {
+					DEFAULT: 'hsl(var(--info))',
+					foreground: 'hsl(var(--info-foreground))',
+					light: 'hsl(var(--info-light))',
+				},
+				lavender: {
+					DEFAULT: 'hsl(var(--lavender))',
+					light: 'hsl(var(--lavender-light))',
+				},
+				mint: {
+					DEFAULT: 'hsl(var(--mint))',
+					light: 'hsl(var(--mint-light))',
+				},
+				warm: 'hsl(var(--warm-white))',
+				module: {
+					finance: 'hsl(var(--module-finance))',
+					garage: 'hsl(var(--module-garage))',
+					trips: 'hsl(var(--module-trips))',
+					dining: 'hsl(var(--module-dining))',
+					watchlist: 'hsl(var(--module-watchlist))',
+					splits: 'hsl(var(--module-splits))',
+					gym: 'hsl(var(--module-gym))',
+				},
 				muted: {
 					DEFAULT: 'hsl(var(--muted))',
 					foreground: 'hsl(var(--muted-foreground))'
+				},
+				subtle: {
+					foreground: 'hsl(var(--subtle-foreground))'
 				},
 				popover: {
 					DEFAULT: 'hsl(var(--popover))',
@@ -124,9 +152,9 @@ export default {
 				'bounce':   'var(--ease-bounce)',
 			},
 			fontFamily: {
-				sans:    ['Inter', 'system-ui', 'sans-serif'],
-				display: ['Inter', 'system-ui', 'sans-serif'],
-				mono:    ['JetBrains Mono', 'monospace'],
+				sans:    ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+				display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
+				mono:    ['JetBrains Mono', 'ui-monospace', 'monospace'],
 			},
 			keyframes: {
 				'accordion-down': {

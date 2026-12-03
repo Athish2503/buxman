@@ -53,13 +53,13 @@ pixel-reimburse/
 │   │   ├── media/             # Watchlist Dashboard & Platforms
 │   │   ├── ui/                # Core Shadcn UI custom components
 │   │   ├── vehicle/           # Fuel logs, Road timelines, and Mileage track
-│   │   └── split/             # Bill splits, Contact selectors
+│   │   └── split/             # Bill splits, Contact selectoars
 │   ├── hooks/                 # Custom React Hooks (Theme, Transaction listeners)
 │   ├── lib/                   # Business Logic & Infrastructure services
 │   │   ├── ocr-service.ts     # Offline Tesseract WebWorker implementation
 │   │   ├── google-drive.ts    # Google OAuth2 file sync client
 │   │   ├── pdf-generator.ts   # Invoice & QR Code jsPDF builder
-│   │   ├── sms-parser.ts      # Bank transactional parsing rules
+│   │   ├── sms-parser.ts      # Bank transactional parsing rules       
 │   │   ├── audio.ts           # Speech synthesis & Voice processing
 │   │   └── permissions.ts     # Platform permission management helper
 │   ├── pages/                 # Main routes (Home Dashboard, Diagnostics)

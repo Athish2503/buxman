@@ -8,8 +8,10 @@ export function ThemeEngine() {
     const applyTheme = () => {
       const settings = settingsService.get();
       
-      // Apply Accent Color
-      if (settings.accentColor) {
+      // Apply Accent Color only if user explicitly customized it beyond legacy/default values
+      const legacyDefaults = new Set(['', '#3b82f6', '#6366f1', '#78a88a', '#426b50']);
+      const normalizedAccent = (settings.accentColor || '').trim().toLowerCase();
+      if (normalizedAccent && !legacyDefaults.has(normalizedAccent)) {
         const { h, s, l } = hexToHsl(settings.accentColor);
         root.style.setProperty('--primary', `${h} ${s}% ${l}%`);
         root.style.setProperty('--ring', `${h} ${s}% ${l}%`);
