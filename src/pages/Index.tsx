@@ -439,7 +439,7 @@ const Index = () => {
 
           {/* ── Main Content ── */}
           <div className={cn('transition-[margin] duration-200 ease-smooth', sidebarCollapsed ? 'sm:ml-[72px]' : 'sm:ml-64')}>
-            <main className="px-4 sm:px-8 py-4 sm:py-8 pb-nav sm:pb-12 max-w-[1440px] mx-auto min-h-dvh overflow-x-hidden">
+            <main className="px-4 sm:px-8 pt-[calc(var(--safe-area-top,0px)+1rem)] pb-nav sm:py-8 sm:pb-12 max-w-[1440px] mx-auto min-h-dvh overflow-x-hidden">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
@@ -465,7 +465,7 @@ const Index = () => {
           <div
             className="sm:hidden fixed inset-x-0 z-40 flex justify-center px-3 pointer-events-none"
             style={{
-              bottom: 'max(14px, env(safe-area-inset-bottom, 14px))',
+              bottom: 'max(14px, calc(var(--safe-area-bottom, 0px) + 10px))',
             }}
           >
             <motion.nav

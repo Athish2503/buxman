@@ -5,6 +5,7 @@ import { foodService } from '@/lib/food-service';
 import { mediaService } from '@/lib/media-service';
 import { fuelService } from '@/lib/modules-storage';
 import { settingsService } from '@/lib/settings';
+import { categoryService } from '@/lib/category-service';
 import { calculateUserShare } from '@/lib/utils';
 
 export interface MonthlyWrappedData {
@@ -70,7 +71,10 @@ export const wrappedService = {
     const expenses = storageService.getExpenses();
     const settings = settingsService.get();
     const userProfile = settings.userProfile;
-    const monthlyBudget = settings.monthlyBudget || 50000;
+    const monthlyBudget =
+      (settings.budgets || [])
+        .filter(b => b.period === 'monthly')
+        .reduce((sum, b) => sum + (b.limit || 0), 0) || 50000;
     const currency = settings.currency || 'INR';
 
     const userName = userProfile?.nickname || userProfile?.name || 'Explorer';
@@ -115,8 +119,12 @@ export const wrappedService = {
       }
     });
 
+    const allCategories = categoryService.getAll();
+    const matchedTopCategory = allCategories.find(c => c.id === topCatName);
+    const resolvedTopCatName = matchedTopCategory ? matchedTopCategory.label : topCatName;
+
     const topCategory = topCatAmt > 0 ? {
-      name: topCatName,
+      name: resolvedTopCatName,
       amount: topCatAmt,
       percentage: totalSpent > 0 ? Math.round((topCatAmt / totalSpent) * 100) : 0,
     } : null;
@@ -209,9 +217,10 @@ export const wrappedService = {
     monthlyDining.forEach(d => {
       const rest = d.restaurantName || 'Local Diner';
       if (!restaurantStats[rest]) restaurantStats[rest] = { visits: 0, totalSpent: 0 };
+      const experienceSpent = (d.dishes || []).reduce((sum, dish) => sum + (dish.price || 0), 0);
       restaurantStats[rest].visits += 1;
-      restaurantStats[rest].totalSpent += d.totalAmount || 0;
-      totalFoodSpent += d.totalAmount || 0;
+      restaurantStats[rest].totalSpent += experienceSpent;
+      totalFoodSpent += experienceSpent;
 
       if (d.cuisine) {
         cuisineCounts[d.cuisine] = (cuisineCounts[d.cuisine] || 0) + 1;
@@ -221,7 +230,10 @@ export const wrappedService = {
     // Also factor in Food expenses from main expense ledger if foodService dining is empty
     if (totalFoodSpent === 0) {
       thisMonthExpenses
-        .filter(e => e.category?.toLowerCase().includes('food') || e.category?.toLowerCase().includes('dining'))
+        .filter(e => {
+          const catLabel = (allCategories.find(c => c.id === e.category)?.label || e.category || '').toLowerCase();
+          return catLabel.includes('food') || catLabel.includes('dining');
+        })
         .forEach(e => {
           totalFoodSpent += calculateUserShare(e);
         });
@@ -273,7 +285,7 @@ export const wrappedService = {
     const fuelLogs = fuelService.getLogs();
     const monthlyFuel = fuelLogs.filter(f => isSameMonth(new Date(f.date), targetDate));
     const totalFuelSpent = monthlyFuel.reduce((s, f) => s + (f.totalCost || 0), 0);
-    const totalDistanceKm = monthlyFuel.reduce((s, f) => s + (f.distanceTraveled || 0), 0);
+    const totalDistanceKm = monthlyFuel.reduce((s, f) => s + (f.distanceSinceLast || 0), 0);
 
     // 6. Financial Score (Calculated 300 - 900)
     let score = 750;

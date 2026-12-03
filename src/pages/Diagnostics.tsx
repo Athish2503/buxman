@@ -41,7 +41,7 @@ const Diagnostics = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0A0B10] text-white p-4 pb-20">
+    <div className="min-h-screen bg-[#0A0B10] text-white p-4 pt-[calc(var(--safe-area-top,0px)+1rem)] pb-20">
       <header className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Button 

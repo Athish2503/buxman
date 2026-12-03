@@ -10,6 +10,8 @@ import { Expense } from '@/types/expense';
 import { cn, calculateUserShare, formatCurrency } from '@/lib/utils';
 import { getCategoryConfig } from '@/lib/categories';
 import { ExpenseDetailView } from '@/components/ExpenseDetailView';
+import { ExpenseForm } from '@/components/expense-form';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { mileageService, fuelService } from '@/lib/modules-storage';
 import { CategoryRings } from '@/components/category-rings';
 import { SpendingTrendChart, VehicleEfficiencyChart, FuelCostChart } from '@/components/analytics-charts';
@@ -892,6 +894,7 @@ export function DashboardModule({
 
   const [analyticsMode, setAnalyticsMode] = useState<'trends' | 'categories' | 'budgets'>('trends');
   const [selectedRecentExpense, setSelectedRecentExpense] = useState<Expense | null>(null);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   const mediaStats = useMemo(() => {
     const all = mediaService.getMedia();
@@ -1383,15 +1386,39 @@ export function DashboardModule({
         expense={selectedRecentExpense}
         onClose={() => setSelectedRecentExpense(null)}
         onEdit={(exp) => {
+          setEditingExpense(exp);
           setSelectedRecentExpense(null);
-          onUpdateExpense(exp);
         }}
         onDelete={(id) => {
           setSelectedRecentExpense(null);
           onDeleteExpense(id);
         }}
-        onUpdateExpense={onUpdateExpense}
+        onUpdateExpense={(updated) => {
+          onUpdateExpense(updated);
+          if (selectedRecentExpense && selectedRecentExpense.id === updated.id) {
+            setSelectedRecentExpense(updated);
+          }
+        }}
       />
+
+      <Dialog open={!!editingExpense} onOpenChange={(open) => !open && setEditingExpense(null)}>
+        <DialogContent className="bg-card w-[95vw] sm:max-w-xl max-h-[92dvh] overflow-y-auto overflow-x-hidden p-0 sm:p-6 rounded-2xl border-border shadow-xl">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Edit Expense</DialogTitle>
+          </DialogHeader>
+          {editingExpense && (
+            <ExpenseForm
+              onSubmit={(exp) => {
+                onUpdateExpense(exp);
+                setEditingExpense(null);
+              }}
+              initialData={editingExpense}
+              isEdit
+              onClose={() => setEditingExpense(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

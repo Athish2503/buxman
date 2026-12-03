@@ -13,6 +13,8 @@ import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.getcapacitor.BridgeActivity
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -20,10 +22,28 @@ import java.io.InputStreamReader
 class MainActivity : BridgeActivity() {
     private var pendingTransaction: String? = null
     private var transactionReceiver: BroadcastReceiver? = null
+    private var safeTopDp: Int = 0
+    private var safeBottomDp: Int = 0
+    private var safeLeftDp: Int = 0
+    private var safeRightDp: Int = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         registerPlugin(FinancialNotificationPlugin::class.java)
+        super.onCreate(savedInstanceState)
+
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val density = resources.displayMetrics.density
+            if (density > 0f) {
+                safeTopDp = Math.round(bars.top / density)
+                safeBottomDp = Math.round(bars.bottom / density)
+                safeLeftDp = Math.round(bars.left / density)
+                safeRightDp = Math.round(bars.right / density)
+                injectSafeAreaInsets()
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(window.decorView)
 
         // Improved WebChromeClient for handling permissions specifically
         bridge.webView.webChromeClient = object : WebChromeClient() {
@@ -74,6 +94,11 @@ class MainActivity : BridgeActivity() {
     }
 
     inner class NativeBridge {
+        @JavascriptInterface
+        fun getSafeAreaInsets(): String {
+            return "{\"top\":$safeTopDp,\"bottom\":$safeBottomDp,\"left\":$safeLeftDp,\"right\":$safeRightDp}"
+        }
+
         @JavascriptInterface
         fun openNotificationSettings() {
             val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
@@ -308,10 +333,29 @@ class MainActivity : BridgeActivity() {
         bridge.webView.pauseTimers()
     }
 
+    private fun injectSafeAreaInsets() {
+        val webView = bridge?.webView ?: return
+        webView.post {
+            val js = """
+                (function() {
+                  var r = document.documentElement;
+                  if (!r) return;
+                  r.style.setProperty('--native-safe-area-top', '${safeTopDp}px');
+                  r.style.setProperty('--native-safe-area-bottom', '${safeBottomDp}px');
+                  r.style.setProperty('--native-safe-area-left', '${safeLeftDp}px');
+                  r.style.setProperty('--native-safe-area-right', '${safeRightDp}px');
+                })();
+            """.trimIndent()
+            webView.evaluateJavascript(js, null)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         bridge.webView.onResume()
         bridge.webView.resumeTimers()
+        ViewCompat.requestApplyInsets(window.decorView)
+        injectSafeAreaInsets()
 
         // Auto-heal notification listener connection if enabled but not connected
         val enabledListeners = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
