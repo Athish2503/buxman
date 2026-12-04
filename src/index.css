@@ -38,9 +38,13 @@
     --primary-hover:        239 70% 55%;     /* #4447DF */
     --primary-deep:         239 53% 46%;     /* #383BB5 */
     --primary-light:        240 100% 97%;    /* #EEEEFF */
+    --primary-container:    238 85% 95%;     /* #E6E7FD */
+    --on-primary-container: 238 54% 37%;     /* #2B2D8F */
     --periwinkle:           240 85% 74%;     /* #8585F5 */
     --soft-purple:          242 84% 80%;     /* #A5A2F7 */
     --primary-rgb:          86, 89, 232;
+    --scrim:                rgba(17, 17, 22, 0.45);
+    --hero-surface:         linear-gradient(135deg, #4346C8 0%, #5659E8 55%, #7374F0 100%);
 
     --selected-surface:     240 100% 97%;    /* #EEEEFF */
     --input-bg:             240 25% 98%;     /* #F7F7FA */
@@ -213,9 +217,13 @@
     --primary-hover:        239 76% 62%;     /* #5659E8 */
     --primary-deep:         239 53% 46%;     /* #383BB5 */
     --primary-light:        240 26% 22%;     /* #2A2A48 */
+    --primary-container:    239 33% 22%;     /* #25264A */
+    --on-primary-container: 239 86% 89%;     /* #C9CAFB */
     --periwinkle:           240 85% 74%;     /* #8585F5 */
     --soft-purple:          242 84% 80%;     /* #A5A2F7 */
     --primary-rgb:          104, 106, 240;
+    --scrim:                rgba(0, 0, 0, 0.6);
+    --hero-surface:         linear-gradient(135deg, #4346C8 0%, #5659E8 55%, #7374F0 100%);
 
     --selected-surface:     240 26% 22%;     /* #2A2A48 */
     --input-bg:             240 15% 11%;     /* #181820 */
@@ -292,6 +300,22 @@
     --sidebar-border:             240 13% 23%;
     --sidebar-ring:               239 79% 67%;
   }
+
+  /* ── True Black OLED Dark Variant ── */
+  .dark.true-black {
+    --background:           0 0% 0%;         /* #000000 */
+    --surface-1:            240 14% 8%;      /* #121218 */
+    --surface-2:            240 14% 12%;     /* #1A1A22 */
+    --surface-3:            240 14% 16%;     /* #23232E */
+    --surface-4:            240 14% 20%;     /* #2C2C3A */
+    --card:                 240 14% 8%;      /* #121218 */
+    --popover:              240 14% 10%;
+    --secondary:            240 14% 12%;
+    --muted:                240 14% 12%;
+    --input-bg:             240 14% 10%;
+    --border:               240 13% 16%;
+    --card-border:          240 13% 16%;
+  }
 }
 
 /* ─────────────────────────────────────────────
@@ -351,7 +375,69 @@
   .surface-3 { background-color: hsl(var(--surface-3)); }
   .surface-4 { background-color: hsl(var(--surface-4)); }
 
-  /* ── Indigo Flow Type Scale ── */
+  /* ── Indigo Flow 2.0 Type Scale ── */
+  .type-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .type-title-l {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .type-title-m {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .type-title-s {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .type-body {
+    font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 400;
+  }
+  .type-label {
+    font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+  }
+  .type-micro {
+    font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+  }
+
+  /* ── Spacing & Radius Utilities (Indigo Flow 2.0) ── */
+  .px-screen   { padding-left: 20px; padding-right: 20px; }
+  .gap-section { gap: 24px; }
+  .rounded-card  { border-radius: 24px; }
+  .rounded-tile  { border-radius: 16px; }
+  .rounded-input { border-radius: 14px; }
+  .rounded-sheet { border-top-left-radius: 28px; border-top-right-radius: 28px; }
+  .rounded-dock  { border-radius: 28px; }
+
+  .bg-hero-surface {
+    background-image: var(--hero-surface);
+    color: #FFFFFF;
+  }
+
+  /* ── Indigo Flow Type Scale (Legacy aliases kept for compatibility) ── */
   .text-hero-number {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     font-size: 38px;

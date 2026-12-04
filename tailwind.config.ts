@@ -38,9 +38,12 @@ export default {
 					hover: 'hsl(var(--primary-hover))',
 					deep: 'hsl(var(--primary-deep))',
 					light: 'hsl(var(--primary-light))',
+					container: 'hsl(var(--primary-container))',
+					'on-container': 'hsl(var(--on-primary-container))',
 					periwinkle: 'hsl(var(--periwinkle))',
 					soft: 'hsl(var(--soft-purple))',
 				},
+				scrim: 'var(--scrim)',
 				selected: 'hsl(var(--selected-surface))',
 				'input-bg': 'hsl(var(--input-bg))',
 				secondary: {
@@ -128,6 +131,11 @@ export default {
 				xl:    'var(--radius-xl)',
 				'2xl': 'var(--radius-2xl)',
 				full:  'var(--radius-full)',
+				card:  '24px',
+				tile:  '16px',
+				input: '14px',
+				sheet: '28px',
+				dock:  '28px',
 			},
 			boxShadow: {
 				xs:           'var(--shadow-xs)',
@@ -140,6 +148,7 @@ export default {
 				'glow-coral': 'var(--shadow-glow-coral)',
 			},
 			backgroundImage: {
+				'hero-surface':     'var(--hero-surface)',
 				'gradient-brand':   'var(--gradient-brand)',
 				'gradient-mint':    'var(--gradient-mint)',
 				'gradient-coral':   'var(--gradient-coral)',
