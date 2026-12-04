@@ -1,224 +1,217 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { format } from 'date-fns';
+import { Plane, Plus, Users, ChevronRight, Trash2, Check } from 'lucide-react';
 import { Trip } from '@/types/split';
 import { tripService } from '@/lib/trip-service';
-import { contactService } from '@/lib/contact-service';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Plane, Plus, MapPin, Calendar, Users, ChevronRight, X, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { formatCurrency } from '@/lib/utils';
+import { haptics } from '@/lib/haptics';
+import { toast } from '@/lib/toast';
 import { TripDetailView } from '../trips';
 import { ContactSelector } from '../split';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  Card,
+  Sheet,
+  FullScreenSheet,
+  FormField,
+  MobileInput,
+  EmptyState,
+  Chip,
+} from '@/components/ui/m';
 
 export function TripsModule() {
-  const [trips, setTrips] = useState<Trip[]>([]);
+  const [trips, setTrips] = useState<Trip[]>(() => tripService.getTrips());
   const [isCreating, setIsCreating] = useState(false);
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
-  
-  // New Trip State
+
   const [newName, setNewName] = useState('');
   const [newParticipants, setNewParticipants] = useState<string[]>([]);
-  const [tripToDelete, setTripToDelete] = useState<string | null>(null);
 
   useEffect(() => {
-    setTrips(tripService.getTrips());
+    const sync = () => setTrips(tripService.getTrips());
+    window.addEventListener('expenses-updated', sync);
+    return () => window.removeEventListener('expenses-updated', sync);
   }, []);
 
   const handleCreateTrip = () => {
-    if (newName.trim()) {
-      const trip = tripService.addTrip({
-        name: newName.trim(),
-        participants: newParticipants,
-        currency: 'INR',
-        status: 'active'
-      });
-      setTrips(tripService.getTrips());
-      setNewName('');
-      setNewParticipants([]);
-      setIsCreating(false);
-      setSelectedTripId(trip.id);
+    if (!newName.trim()) {
+      toast.error('Enter a trip name');
+      return;
     }
+    const trip = tripService.addTrip({
+      name: newName.trim(),
+      participants: newParticipants,
+      currency: 'INR',
+      status: 'active',
+    });
+    setTrips(tripService.getTrips());
+    setNewName('');
+    setNewParticipants([]);
+    setIsCreating(false);
+    haptics.success();
+    toast.success('Trip created');
+    setSelectedTripId(trip.id);
   };
 
   const handleDeleteTrip = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setTripToDelete(id);
+    haptics.heavy();
+    tripService.deleteTrip(id);
+    setTrips(tripService.getTrips());
+    toast.success('Trip deleted');
   };
 
-  const confirmDelete = () => {
-    if (tripToDelete) {
-      tripService.deleteTrip(tripToDelete);
-      setTrips(tripService.getTrips());
-      setTripToDelete(null);
-    }
-  };
-
-  const selectedTrip = trips.find(t => t.id === selectedTripId);
+  const selectedTrip = trips.find((t) => t.id === selectedTripId) || null;
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-module-trips" />
-            <h1 className="text-page-heading text-foreground">Trips</h1>
-          </div>
-          <p className="text-sm text-muted-foreground mt-0.5">Shared expenses for group travel</p>
-        </div>
-        <Button onClick={() => setIsCreating(true)} className="gap-1.5">
-          <Plus className="h-4 w-4" strokeWidth={1.75} />
+        <p className="type-label text-muted-foreground">
+          Shared expenses for group travel
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            haptics.selection();
+            setIsCreating(true);
+          }}
+          className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground type-label font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
+        >
+          <Plus className="h-4 w-4" />
           <span>New trip</span>
-        </Button>
+        </button>
       </div>
 
-      <AnimatePresence mode="wait">
-        {isCreating ? (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-card rounded-xl p-5 border border-border space-y-5"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-surface-2 border border-border flex items-center justify-center">
-                  <Plane className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} />
-                </div>
-                <h3 className="font-medium text-base text-foreground">Create trip</h3>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => setIsCreating(false)}>
-                <X className="h-4 w-4" strokeWidth={1.6} />
-              </Button>
-            </div>
+      {trips.length === 0 ? (
+        <EmptyState
+          icon={Plane}
+          message="No trips yet. Create a trip to track group expenses and settle up."
+          ctaLabel="Create trip"
+          onCta={() => setIsCreating(true)}
+          tintColor="#479BCB"
+        />
+      ) : (
+        <div className="space-y-3">
+          {trips.map((trip) => {
+            const tripExpenses = tripService.getTripExpenses(trip.id);
+            const totalSpent = tripExpenses.reduce((s, e) => s + e.amount, 0);
 
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Trip name</label>
-                <Input
-                  value={newName}
-                  onChange={e => setNewName(e.target.value)}
-                  placeholder="Goa trip"
-                  className="h-10"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Participants</label>
-                <ContactSelector
-                  selectedIds={newParticipants}
-                  onSelect={setNewParticipants}
-                />
-              </div>
-
-              <Button
-                onClick={handleCreateTrip}
-                disabled={!newName.trim()}
-                className="w-full h-10"
+            return (
+              <Card
+                key={trip.id}
+                padding="none"
+                interactive
+                onClick={() => {
+                  haptics.selection();
+                  setSelectedTripId(trip.id);
+                }}
+                className="overflow-hidden"
               >
-                Create trip
-              </Button>
-            </div>
-          </motion.div>
-        ) : selectedTripId && selectedTrip ? (
+                {/* Cover Gradient */}
+                <div
+                  className="px-5 py-4 text-white flex items-center justify-between"
+                  style={{
+                    background: 'linear-gradient(135deg, #3B82B8 0%, #5659E8 100%)',
+                  }}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-white/20 type-micro font-medium capitalize">
+                        {trip.status}
+                      </span>
+                      {trip.startDate && (
+                        <span className="type-micro text-white/80">
+                          {format(new Date(trip.startDate), 'MMM d')}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="type-title-m text-white truncate mt-1">
+                      {trip.name}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Delete trip"
+                    onClick={(e) => handleDeleteTrip(trip.id, e)}
+                    className="h-10 w-10 rounded-full bg-white/15 flex items-center justify-center text-white shrink-0"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Footer telemetry */}
+                <div className="px-5 py-3.5 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Chip
+                      label={`${trip.participants.length + 1} people`}
+                      icon={Users}
+                    />
+                    <span className="type-label font-mono tabular-nums text-foreground font-semibold">
+                      {formatCurrency(totalSpent, trip.currency || 'INR')}
+                    </span>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-subtle-foreground" />
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* New Trip Sheet */}
+      <Sheet
+        open={isCreating}
+        onOpenChange={setIsCreating}
+        title="New trip"
+        snap="75%"
+        footer={
+          <button
+            type="button"
+            onClick={handleCreateTrip}
+            className="w-full min-h-[48px] rounded-tile bg-primary text-primary-foreground type-label font-semibold flex items-center justify-center gap-2"
+          >
+            <Check className="h-4 w-4" />
+            <span>Create trip</span>
+          </button>
+        }
+      >
+        <div className="space-y-4 pb-2">
+          <FormField label="Trip name" htmlFor="trip-name" required>
+            <MobileInput
+              id="trip-name"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="e.g. Goa Weekend, Tokyo 2026"
+              autoFocus
+            />
+          </FormField>
+
+          <div className="space-y-1.5">
+            <span className="type-label text-muted-foreground px-1">
+              Participants
+            </span>
+            <ContactSelector
+              selectedIds={newParticipants}
+              onSelect={setNewParticipants}
+            />
+          </div>
+        </div>
+      </Sheet>
+
+      {/* Trip Detail FullScreenSheet */}
+      <FullScreenSheet
+        open={!!selectedTrip}
+        onOpenChange={(open) => !open && setSelectedTripId(null)}
+        navigationStyle="back"
+        title={selectedTrip?.name}
+      >
+        {selectedTrip && (
           <TripDetailView
             trip={selectedTrip}
-            onBack={() => {
-              setSelectedTripId(null);
-              setTrips(tripService.getTrips());
-            }}
+            onBack={() => setSelectedTripId(null)}
           />
-        ) : (
-          <div className="grid gap-3">
-            {trips.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center space-y-3 bg-card rounded-xl border border-border">
-                <div className="h-12 w-12 rounded-xl bg-surface-2 border border-border flex items-center justify-center">
-                  <Plane className="h-5 w-5 text-muted-foreground" strokeWidth={1.6} />
-                </div>
-                <div>
-                  <p className="font-medium text-sm text-foreground">No trips yet</p>
-                  <p className="text-xs text-muted-foreground mt-1">Create a trip to track shared expenses</p>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => setIsCreating(true)}>
-                  New trip
-                </Button>
-              </div>
-            ) : (
-              trips.map(trip => (
-                <div
-                  key={trip.id}
-                  onClick={() => setSelectedTripId(trip.id)}
-                  className="group bg-card rounded-[20px] p-4 sm:p-5 border border-border shadow-sm hover:border-border-strong hover:shadow-md transition-[border-color,box-shadow] cursor-pointer"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="h-10 w-10 rounded-[12px] bg-[#479BCB]/12 flex items-center justify-center shrink-0">
-                        <Plane className="h-4.5 w-4.5 text-[#479BCB]" strokeWidth={1.75} />
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="font-medium text-base tracking-tight text-foreground truncate">{trip.name}</h3>
-                        <div className="flex items-center gap-3 text-muted-foreground text-xs mt-0.5">
-                          <span className="flex items-center gap-1 tabular-nums">
-                            <Users className="h-3 w-3" strokeWidth={1.6} />
-                            {trip.participants.length + 1} people
-                          </span>
-                          <span className="text-xs font-medium capitalize text-primary">
-                            {trip.status}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => handleDeleteTrip(trip.id, e)}
-                        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" strokeWidth={1.6} />
-                      </Button>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} />
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
         )}
-      </AnimatePresence>
-
-      <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
-        <AlertDialogContent className="rounded-2xl border-border bg-card">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-medium">
-              Delete "{trips.find(t => t.id === tripToDelete)?.name || 'Trip'}"?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-muted-foreground">
-              This will permanently remove the trip and all its shared expense data. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-            >
-              Delete trip
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      </FullScreenSheet>
     </div>
   );
 }
