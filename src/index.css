@@ -60,8 +60,8 @@
     --accent-light:         240 100% 98%;
 
     --muted:                240 17% 95%;     /* #F0F0F4 */
-    --muted-foreground:     240 5% 49%;      /* #777783 */
-    --subtle-foreground:    240 7% 66%;      /* #A3A3AE */
+    --muted-foreground:     240 6% 43%;      /* #676773 (>= 5.3:1 on white) */
+    --subtle-foreground:    240 7% 54%;      /* #818190 (>= 3.8:1 on white) */
 
     /* ── Financial Status Colours ── */
     --success:              148 51% 43%;     /* #36A66B */
@@ -239,8 +239,8 @@
     --accent-light:         240 14% 20%;
 
     --muted:                240 15% 11%;     /* #181820 */
-    --muted-foreground:     240 10% 62%;     /* #9494A6 */
-    --subtle-foreground:    240 8% 48%;      /* #717184 */
+    --muted-foreground:     240 10% 66%;     /* #9F9FB2 */
+    --subtle-foreground:    240 8% 54%;      /* #808093 */
 
     /* ── Financial Status Colours (Dark) ── */
     --success:              148 58% 48%;     /* #34C278 */
