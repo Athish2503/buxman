@@ -1,45 +1,37 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { format } from 'date-fns';
+import { useState, useMemo } from 'react';
+import { format, isToday, isYesterday } from 'date-fns';
 import {
-  Edit, Trash2, Eye, Filter, Download, Search,
-  Receipt, ChevronDown, CheckSquare, Square, X,
-  SlidersHorizontal, FileText, FileSpreadsheet, Briefcase,
-  MoreVertical, ArrowUpDown, Tag, Share2, ZoomIn, RefreshCw,
-  Camera, Calendar, Users, Radio
+  Search,
+  X,
+  Trash2,
+  Edit,
+  Check,
+  Download,
+  Receipt,
+  CheckCircle2,
+  FileSpreadsheet,
+  FileText,
+  SlidersHorizontal,
 } from 'lucide-react';
-import { toast } from '@/lib/toast';
-import { ContactlessExchangeModal } from '@/components/nfc/ContactlessExchangeModal';
-
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Checkbox } from '@/components/ui/checkbox';
-
-import { Expense, ExpenseStatus, ExpenseSummary } from '@/types/expense';
-import { getCategoryConfig } from '@/lib/categories';
-import { categoryService } from '@/lib/category-service';
-import { contactService } from '@/lib/contact-service';
+import { Expense, ExpenseStatus } from '@/types/expense';
+import { categoryService, iconMap } from '@/lib/category-service';
+import { tripService } from '@/lib/trip-service';
 import { generateExpensesPDF } from '@/lib/pdf-generator';
 import { exportCSV } from '@/lib/csv-exporter';
 import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
+import { toast } from '@/lib/toast';
+import { cn, calculateUserShare, formatCurrency, rewardBurst } from '@/lib/utils';
 import { ExpenseForm } from './expense-form';
-import { formatCurrency, cn, rewardBurst } from '@/lib/utils';
-import { ExportDialog } from './export-dialog';
-import { ImageViewer } from './image-viewer';
-import { ExpenseItem } from './expense-item';
-import { PullToRefresh } from './pull-to-refresh';
 import { ExpenseDetailView } from './ExpenseDetailView';
+import { ExportDialog } from './export-dialog';
+import {
+  ListRow,
+  Chip,
+  ChipRow,
+  Sheet,
+  EmptyState,
+} from '@/components/ui/m';
 
 interface ExpenseListProps {
   expenses: Expense[];
@@ -51,609 +43,548 @@ interface ExpenseListProps {
   onDeleteAll: () => void;
   onBatchDelete?: (ids: string[]) => void;
   onBatchStatus?: (ids: string[], status: ExpenseStatus) => void;
+  /** Optional external search control */
+  searchOpen?: boolean;
+  onSearchOpenChange?: (open: boolean) => void;
 }
 
-type SortKey = 'date' | 'amount' | 'vendor' | 'status';
-type SortDir = 'asc' | 'desc';
-
-const STATUS_COLORS: Record<ExpenseStatus, string> = {
-  pending: 'status-pending',
-  approved: 'status-approved',
-  reimbursed: 'status-reimbursed',
-  rejected: 'status-rejected',
+const STATUS_DOT: Record<ExpenseStatus, { color: string; label: string }> = {
+  pending: { color: '#E3A440', label: 'Pending' },
+  approved: { color: '#36A66B', label: 'Approved' },
+  reimbursed: { color: '#5659E8', label: 'Reimbursed' },
+  rejected: { color: '#DC6666', label: 'Rejected' },
 };
 
 export function ExpenseList({
-  expenses, initialFilterType = 'all', showTypeTabs = true, title, onUpdateExpense, 
-  onDeleteExpense, onDeleteAll, onBatchDelete, onBatchStatus
+  expenses,
+  initialFilterType = 'all',
+  onUpdateExpense,
+  onDeleteExpense,
+  onBatchDelete,
+  onBatchStatus,
+  searchOpen: externalSearchOpen,
+  onSearchOpenChange,
 }: ExpenseListProps) {
+  const [internalSearchOpen, setInternalSearchOpen] = useState(false);
+  const searchOpen = externalSearchOpen !== undefined ? externalSearchOpen : internalSearchOpen;
+  const setSearchOpen = (v: boolean) => {
+    if (onSearchOpenChange) onSearchOpenChange(v);
+    else setInternalSearchOpen(v);
+  };
+
+  const [search, setSearch] = useState('');
+  const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [filterDateRange, setFilterDateRange] = useState<'all' | '7d' | '30d'>('all');
+  const [filterTripId, setFilterTripId] = useState<string>('all');
+  const [filterSheetMode, setFilterSheetMode] = useState<'category' | 'status' | 'date' | 'trip' | null>(null);
+
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-  const [filterCategory, setFilterCategory] = useState('all');
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [filterType, setFilterType] = useState<'all' | 'personal' | 'reimbursable'>(initialFilterType);
-  const [search, setSearch] = useState('');
-  const [sortKey, setSortKey] = useState<SortKey>('date');
-  const [sortDir, setSortDir] = useState<SortDir>('desc');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>(() => 
-    typeof window !== 'undefined' && window.innerWidth < 640 ? 'cards' : 'table'
-  );
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
-  const [viewingReceipt, setViewingReceipt] = useState<string | null>(null);
-  const [nfcReceiveOpen, setNfcReceiveOpen] = useState(false);
 
-  // Slide-to-select variables
-  const isSlidingRef = useRef(false);
-  const slideActionRef = useRef<'select' | 'deselect' | null>(null);
-  const lastSlidIdRef = useRef<string | null>(null);
-
-  const handleMouseDown = (e: React.MouseEvent, id: string) => {
-    // Only start slide selection if selection is already active
-    if (selected.size === 0) return;
-    if (e.button !== 0) return; // Only left click
-
-    isSlidingRef.current = true;
-    const isSelected = selected.has(id);
-    slideActionRef.current = isSelected ? 'deselect' : 'select';
-    lastSlidIdRef.current = id;
-
-    toggleSelect(id);
-  };
-
-  const handleMouseEnter = (id: string) => {
-    if (!isSlidingRef.current || !slideActionRef.current) return;
-    if (lastSlidIdRef.current === id) return;
-
-    lastSlidIdRef.current = id;
-    haptics.selection();
-
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (slideActionRef.current === 'select') {
-        next.add(id);
-      } else {
-        next.delete(id);
-      }
-      return next;
-    });
-  };
-
-  const handleTouchStart = (e: React.TouchEvent, id: string) => {
-    if (selected.size === 0) return;
-
-    isSlidingRef.current = true;
-    const isSelected = selected.has(id);
-    slideActionRef.current = isSelected ? 'deselect' : 'select';
-    lastSlidIdRef.current = id;
-
-    toggleSelect(id);
-  };
-
-  const handleTouchMove = (e: TouchEvent) => {
-    if (!isSlidingRef.current || !slideActionRef.current) return;
-
-    const touch = e.touches[0];
-    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
-    const itemEl = targetEl?.closest('[data-expense-id]');
-    const id = itemEl?.getAttribute('data-expense-id');
-
-    if (id && lastSlidIdRef.current !== id) {
-      lastSlidIdRef.current = id;
-      haptics.selection();
-
-      setSelected(prev => {
-        const next = new Set(prev);
-        if (slideActionRef.current === 'select') {
-          next.add(id);
-        } else {
-          next.delete(id);
-        }
-        return next;
-      });
+  const categories = useMemo(() => categoryService.getAll(), []);
+  const trips = useMemo(() => {
+    try {
+      return tripService.getTrips();
+    } catch {
+      return [];
     }
-  };
-
-  const handleTouchEnd = () => {
-    isSlidingRef.current = false;
-    slideActionRef.current = null;
-    lastSlidIdRef.current = null;
-  };
-
-  const handleMouseUp = () => {
-    isSlidingRef.current = false;
-    slideActionRef.current = null;
-    lastSlidIdRef.current = null;
-  };
-
-  useEffect(() => {
-    const onMouseUp = () => handleMouseUp();
-    const onTouchMove = (e: TouchEvent) => {
-      if (isSlidingRef.current) {
-        if (e.cancelable) e.preventDefault();
-        handleTouchMove(e);
-      }
-    };
-    const onTouchEnd = () => handleTouchEnd();
-
-    window.addEventListener('mouseup', onMouseUp);
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', onTouchEnd);
-
-    return () => {
-      window.removeEventListener('mouseup', onMouseUp);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-    };
   }, []);
 
-  useEffect(() => {
-    setFilterType(initialFilterType);
-  }, [initialFilterType]);
+  const filtered = useMemo(() => {
+    const now = Date.now();
+    return expenses
+      .filter((e) => {
+        if (initialFilterType === 'personal' && e.isReimbursement) return false;
+        if (initialFilterType === 'reimbursable' && !e.isReimbursement) return false;
+        if (filterCategory !== 'all' && e.category !== filterCategory) return false;
+        if (filterStatus !== 'all' && e.status !== filterStatus) return false;
+        if (filterTripId !== 'all' && e.tripId !== filterTripId) return false;
+        if (filterDateRange === '7d' && now - new Date(e.date).getTime() > 7 * 86400000) return false;
+        if (filterDateRange === '30d' && now - new Date(e.date).getTime() > 30 * 86400000) return false;
+        if (search.trim()) {
+          const q = search.toLowerCase();
+          const matchVendor = e.vendor.toLowerCase().includes(q);
+          const matchDesc = (e.description || '').toLowerCase().includes(q);
+          const matchCat = categoryService.getById(e.category).label.toLowerCase().includes(q);
+          if (!matchVendor && !matchDesc && !matchCat) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [expenses, initialFilterType, filterCategory, filterStatus, filterTripId, filterDateRange, search]);
 
-  const filteredExpenses = useMemo(() => {
-    let list = expenses.filter(e => {
-      const catOk = filterCategory === 'all' || e.category === filterCategory;
-      const statusOk = filterStatus === 'all' || e.status === filterStatus;
-      const q = search.toLowerCase();
-      const searchOk = !q || e.vendor.toLowerCase().includes(q) ||
-        e.description.toLowerCase().includes(q);
-      const typeOk = filterType === 'all' || 
-        (filterType === 'personal' && !e.isReimbursement) || 
-        (filterType === 'reimbursable' && e.isReimbursement);
-      return catOk && statusOk && searchOk && typeOk;
-    });
-
-    list.sort((a, b) => {
-      let cmp = 0;
-      if (sortKey === 'date') cmp = new Date(a.date).getTime() - new Date(b.date).getTime();
-      else if (sortKey === 'amount') cmp = a.amount - b.amount;
-      else if (sortKey === 'vendor') cmp = a.vendor.localeCompare(b.vendor);
-      else if (sortKey === 'status') cmp = a.status.localeCompare(b.status);
-      return sortDir === 'asc' ? cmp : -cmp;
-    });
-
-    return list;
-  }, [expenses, filterCategory, filterStatus, search, sortKey, sortDir, filterType]);
-
-  const summary: ExpenseSummary = useMemo(() => ({
-    total: filteredExpenses.reduce((s, e) => s + e.amount, 0),
-    pending: filteredExpenses.filter(e => e.status === 'pending').reduce((s, e) => s + e.amount, 0),
-    approved: filteredExpenses.filter(e => e.status === 'approved').reduce((s, e) => s + e.amount, 0),
-    reimbursed: filteredExpenses.filter(e => e.status === 'reimbursed').reduce((s, e) => s + e.amount, 0),
-    rejected: filteredExpenses.filter(e => e.status === 'rejected').reduce((s, e) => s + e.amount, 0),
-    count: filteredExpenses.length,
-  }), [filteredExpenses]);
-
-  const handleRefresh = async () => {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    toast.success('Updated');
-  };
-
-  const handleStatusChange = (id: string, status: ExpenseStatus) => {
-    const exp = expenses.find(e => e.id === id);
-    if (exp) onUpdateExpense({ ...exp, status });
-  };
-
-  const contacts = contactService.getContacts();
-
-  const toggleSort = (key: SortKey) => {
-    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    else { setSortKey(key); setSortDir('desc'); }
-    haptics.light();
-  };
+  // Group by day with daily totals
+  const dayGroups = useMemo(() => {
+    const map = new Map<string, { key: string; label: string; total: number; items: Expense[] }>();
+    for (const exp of filtered) {
+      const d = new Date(exp.date);
+      const key = format(d, 'yyyy-MM-dd');
+      const label = isToday(d)
+        ? 'Today'
+        : isYesterday(d)
+        ? 'Yesterday'
+        : format(d, 'EEE, MMM d');
+      const share = calculateUserShare(exp);
+      const signed = exp.type === 'credit' ? -share : share;
+      const existing = map.get(key);
+      if (existing) {
+        existing.items.push(exp);
+        existing.total += signed;
+      } else {
+        map.set(key, { key, label, total: signed, items: [exp] });
+      }
+    }
+    return Array.from(map.values());
+  }, [filtered]);
 
   const toggleSelect = (id: string) => {
     haptics.selection();
-    setSelected(prev => {
+    setSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
 
-  const reimbursableExpenses = filteredExpenses.filter(e => e.status !== 'reimbursed');
-  const isAllReimbursableSelected = reimbursableExpenses.length > 0 && reimbursableExpenses.every(e => selected.has(e.id));
-
-  const toggleSelectAll = () => {
-    haptics.selection();
-    if (reimbursableExpenses.length === 0) return;
-    if (isAllReimbursableSelected) {
-      setSelected(prev => {
-        const next = new Set(prev);
-        reimbursableExpenses.forEach(e => next.delete(e.id));
-        return next;
-      });
-    } else {
-      setSelected(prev => {
-        const next = new Set(prev);
-        reimbursableExpenses.forEach(e => next.add(e.id));
-        return next;
-      });
-    }
-  };
-
-  const clearSelection = () => setSelected(new Set());
-
-  const handleExportPDF = async (shareMessage?: string) => {
-    const settings = settingsService.get();
-    const dataToExport = selected.size > 0 
-      ? filteredExpenses.filter(e => selected.has(e.id))
-      : filteredExpenses;
-    
-    if (dataToExport.length === 0) {
-      toast.error('No expenses to export');
-      return;
-    }
-
-    const toastId = toast.loading('Generating PDF report...');
-    try {
-      const exportSummary = selected.size > 0 ? {
-        total: dataToExport.reduce((s, e) => s + e.amount, 0),
-        pending: dataToExport.filter(e => e.status === 'pending').reduce((s, e) => s + e.amount, 0),
-        approved: dataToExport.filter(e => e.status === 'approved').reduce((s, e) => s + e.amount, 0),
-        reimbursed: dataToExport.filter(e => e.status === 'reimbursed').reduce((s, e) => s + e.amount, 0),
-        rejected: dataToExport.filter(e => e.status === 'rejected').reduce((s, e) => s + e.amount, 0),
-        count: dataToExport.length,
-      } : summary;
-
-      const { invoiceNo } = await generateExpensesPDF(dataToExport, exportSummary, {
-        title: 'Expense Reimbursement Invoice',
-        billedTo: settings.billedTo,
-        billedFrom: settings.billedFrom,
-        shareMessage,
-      });
-
-      try {
-        const { reimbursementService } = await import('@/lib/reimbursement-service');
-        reimbursementService.addReport({
-          invoiceNo,
-          title: 'Reimbursement Claim',
-          expenseIds: dataToExport.map(e => e.id),
-          totalAmount: exportSummary.total,
-          count: dataToExport.length,
-        });
-      } catch (err) {
-        console.error('Failed to save reimbursement report:', err);
-      }
-
-      toast.success('Report generated successfully', { id: toastId });
-    } catch (error) {
-      console.error(error);
-      toast.error('Failed to generate PDF', { id: toastId });
-    }
-  };
-
-  const FilterPanel = () => (
-    <div className="space-y-4 p-1">
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Category</p>
-        <Select value={filterCategory} onValueChange={setFilterCategory}>
-          <SelectTrigger className="bg-muted/50 h-9">
-            <SelectValue placeholder="All Categories" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {categoryService.getAll().map((cat) => (
-              <SelectItem key={cat.id} value={cat.id}>{cat.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Status</p>
-        <div className="grid grid-cols-2 gap-2">
-          {['all', 'pending', 'approved', 'reimbursed', 'rejected'].map(s => (
-            <button
-              key={s}
-              onClick={() => setFilterStatus(s)}
-              className={cn(
-                "py-1.5 px-3 rounded-lg text-xs font-medium border capitalize transition-all",
-                filterStatus === s
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border text-muted-foreground hover:border-border/80"
-              )}
-            >
-              {s === 'all' ? 'All' : s}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Sort By</p>
-        <div className="grid grid-cols-2 gap-2">
-          {(['date', 'amount', 'vendor', 'status'] as SortKey[]).map(k => (
-            <button
-              key={k}
-              onClick={() => toggleSort(k)}
-              className={cn(
-                "py-1.5 px-3 rounded-lg text-xs font-medium border capitalize transition-all flex items-center justify-between",
-                sortKey === k
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border text-muted-foreground hover:border-border/80"
-              )}
-            >
-              {k}
-              {sortKey === k && (
-                <span className="text-[10px]">{sortDir === 'desc' ? '↓' : '↑'}</span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
+  const selectedList = useMemo(
+    () => filtered.filter((e) => selected.has(e.id)),
+    [filtered, selected]
   );
 
-  const groupedExpenses = useMemo(() => {
-    const groups: Record<string, { expenses: Expense[], total: number }> = {};
-    filteredExpenses.forEach(e => {
-      const date = e.date;
-      if (!groups[date]) groups[date] = { expenses: [], total: 0 };
-      groups[date].expenses.push(e);
-      groups[date].total += e.amount;
+  const handleExportPDF = async (shareMessage = '') => {
+    const list = selected.size > 0 ? selectedList : filtered;
+    const settings = settingsService.get();
+    const summary = {
+      total: list.reduce((s, e) => s + e.amount, 0),
+      pending: list.filter((e) => e.status === 'pending').reduce((s, e) => s + e.amount, 0),
+      approved: list.filter((e) => e.status === 'approved').reduce((s, e) => s + e.amount, 0),
+      reimbursed: list.filter((e) => e.status === 'reimbursed').reduce((s, e) => s + e.amount, 0),
+      rejected: list.filter((e) => e.status === 'rejected').reduce((s, e) => s + e.amount, 0),
+      count: list.length,
+    };
+    await generateExpensesPDF(list, summary, {
+      shareMessage,
+      billedTo: settings.billedTo,
+      billedFrom: settings.billedFrom,
     });
-    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [filteredExpenses]);
+    rewardBurst();
+    toast.success('PDF report generated');
+    setSelected(new Set());
+  };
+
+  const handleExportCSV = () => {
+    const list = selected.size > 0 ? selectedList : filtered;
+    exportCSV(list);
+    toast.success('CSV exported');
+    setSelected(new Set());
+  };
+
+  const activeFilterCount =
+    (filterCategory !== 'all' ? 1 : 0) +
+    (filterStatus !== 'all' ? 1 : 0) +
+    (filterDateRange !== 'all' ? 1 : 0) +
+    (filterTripId !== 'all' ? 1 : 0);
 
   return (
     <div className="space-y-4">
-      {selected.size > 0 && (
-        <div className="bg-card border border-primary/30 rounded-xl p-3 flex flex-col gap-3 animate-slide-right shadow-md">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-bold text-primary uppercase tracking-wider">{selected.size} Selected</span>
-            <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={clearSelection}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="flex flex-wrap gap-1.5 flex-1">
-              {(['approved', 'reimbursed', 'rejected'] as ExpenseStatus[]).map(s => (
-                <Button key={s} size="sm" variant="outline" className="h-8 text-[10px] px-2.5 capitalize font-bold" onClick={() => { 
-                  onBatchStatus?.(Array.from(selected), s); 
-                  if (s === 'reimbursed' || s === 'approved') rewardBurst();
-                  clearSelection(); 
-                }}>
-                  {s}
-                </Button>
-              ))}
-              <Button size="sm" variant="outline" className="h-8 text-[10px] px-2.5 text-destructive border-destructive/20 font-bold" onClick={() => { onBatchDelete?.(Array.from(selected)); clearSelection(); }}>
-                Delete
-              </Button>
-            </div>
-            <Button size="sm" className="h-8 text-[10px] px-3 bg-primary text-white font-bold" onClick={() => setExportDialogOpen(true)}>
-              Share PDF
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {title && (
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-base font-medium tracking-tight text-foreground">{title}</h2>
-          <span className="text-xs font-mono text-muted-foreground tabular-nums">
-            {filteredExpenses.length} {filteredExpenses.length === 1 ? 'item' : 'items'}
-          </span>
-        </div>
-      )}
-
-      {showTypeTabs && (
-        <div className="flex bg-surface-2 p-1 rounded-xl w-full border border-border/50">
-        {(['all', 'personal', 'reimbursable'] as const).map(t => {
-          const active = filterType === t;
-          const count = expenses.filter(e => {
-            if (t === 'all') return true;
-            if (t === 'personal') return !e.isReimbursement;
-            return e.isReimbursement;
-          }).length;
-          
-          return (
-            <button
-              key={t}
-              onClick={() => {
-                haptics.selection();
-                setFilterType(t);
-              }}
-              className={cn(
-                "flex-1 flex flex-col items-center justify-center gap-1 py-3 rounded-xl transition-all duration-300",
-                active 
-                  ? "bg-card text-primary shadow-sm border border-border" 
-                  : "text-muted-foreground hover:text-foreground hover:bg-surface-3"
+      {/* Search Bar & Filter Chips */}
+      <div className="space-y-2.5">
+        {searchOpen ? (
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <input
+                type="text"
+                autoFocus
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search merchant, notes, category…"
+                className="w-full min-h-[48px] pl-10 pr-10 rounded-input bg-surface-2 text-foreground type-body placeholder:text-subtle-foreground outline-none border border-primary/40"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setSearchOpen(false);
+              }}
+              className="min-h-[48px] px-3 type-label font-medium text-primary"
             >
-              <div className="flex items-center gap-1.5">
-                {t === 'personal' ? <Tag className="h-3 w-3" /> : t === 'reimbursable' ? <Briefcase className="h-3 w-3" /> : <SlidersHorizontal className="h-3 w-3" />}
-                <span className="capitalize text-[10px] font-black uppercase tracking-widest">{t}</span>
-              </div>
-              <span className={cn(
-                "text-[9px] font-medium opacity-60",
-                active ? "text-primary" : "text-muted-foreground"
-              )}>
-                {count} items
-              </span>
+              Done
             </button>
-          );
-        })}
+          </div>
+        ) : null}
+
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-1 px-1">
+          {!searchOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.light();
+                setSearchOpen(true);
+              }}
+              aria-label="Search expenses"
+              className="h-10 w-10 shrink-0 rounded-full bg-surface-2 flex items-center justify-center text-muted-foreground active:scale-95 transition-transform"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          )}
+
+          <Chip
+            label={
+              filterCategory === 'all'
+                ? 'Category'
+                : categoryService.getById(filterCategory).label
+            }
+            selected={filterCategory !== 'all'}
+            onClick={() => setFilterSheetMode('category')}
+          />
+          <Chip
+            label={filterStatus === 'all' ? 'Status' : STATUS_DOT[filterStatus as ExpenseStatus]?.label || filterStatus}
+            selected={filterStatus !== 'all'}
+            onClick={() => setFilterSheetMode('status')}
+          />
+          <Chip
+            label={
+              filterDateRange === 'all'
+                ? 'Date'
+                : filterDateRange === '7d'
+                ? 'Last 7d'
+                : 'Last 30d'
+            }
+            selected={filterDateRange !== 'all'}
+            onClick={() => setFilterSheetMode('date')}
+          />
+          {trips.length > 0 && (
+            <Chip
+              label={
+                filterTripId === 'all'
+                  ? 'Trip'
+                  : trips.find((t) => t.id === filterTripId)?.name || 'Trip'
+              }
+              selected={filterTripId !== 'all'}
+              onClick={() => setFilterSheetMode('trip')}
+            />
+          )}
+          {activeFilterCount > 0 && (
+            <Chip
+              label="Clear"
+              icon={X}
+              onClick={() => {
+                setFilterCategory('all');
+                setFilterStatus('all');
+                setFilterDateRange('all');
+                setFilterTripId('all');
+              }}
+            />
+          )}
+        </div>
       </div>
+
+      {/* Grouped Ledger */}
+      {dayGroups.length === 0 ? (
+        <EmptyState
+          icon={Receipt}
+          message={
+            search || activeFilterCount > 0
+              ? 'No expenses match your current filters.'
+              : 'No expenses logged yet.'
+          }
+          ctaLabel={activeFilterCount > 0 || search ? 'Reset filters' : undefined}
+          onCta={() => {
+            setSearch('');
+            setFilterCategory('all');
+            setFilterStatus('all');
+            setFilterDateRange('all');
+            setFilterTripId('all');
+          }}
+        />
+      ) : (
+        <div className="space-y-5">
+          {dayGroups.map((group) => (
+            <section key={group.key} className="space-y-2">
+              <div className="sticky top-0 z-10 py-1.5 px-1 bg-background/90 backdrop-blur-sm flex items-center justify-between">
+                <span className="type-label font-semibold text-muted-foreground">
+                  {group.label}
+                </span>
+                <span className="type-label font-mono tabular-nums text-foreground">
+                  {formatCurrency(group.total)}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {group.items.map((exp) => {
+                  const cfg = categoryService.getById(exp.category);
+                  const Icon = iconMap[cfg.iconName] || Receipt;
+                  const share = calculateUserShare(exp);
+                  const dot = exp.isReimbursement ? STATUS_DOT[exp.status] : undefined;
+                  const isSel = selected.has(exp.id);
+
+                  return (
+                    <ListRow
+                      key={exp.id}
+                      icon={isSel ? Check : Icon}
+                      iconColor={isSel ? '#5659E8' : cfg.gradientFrom}
+                      title={exp.vendor}
+                      subtitle={`${cfg.label} · ${format(new Date(exp.date), 'h:mm a')}`}
+                      amount={`${exp.type === 'credit' ? '+' : ''}${formatCurrency(share, exp.currency)}`}
+                      amountTone={exp.type === 'credit' ? 'positive' : 'default'}
+                      statusDotColor={dot?.color}
+                      statusLabel={dot?.label}
+                      selected={isSel}
+                      onClick={() => {
+                        if (selected.size > 0) toggleSelect(exp.id);
+                        else setSelectedExpense(exp);
+                      }}
+                      onLongPress={() => toggleSelect(exp.id)}
+                      swipeLeft={{
+                        label: 'Delete',
+                        icon: Trash2,
+                        onTrigger: () => onDeleteExpense(exp.id),
+                      }}
+                      swipeRight={{
+                        label: 'Edit',
+                        icon: Edit,
+                        onTrigger: () => setEditingExpense(exp),
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
       )}
 
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.6} />
-          <Input placeholder="Search" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 bg-card border-border h-9 rounded-lg" />
-        </div>
-        <div className="flex bg-surface-2 p-0.5 rounded-lg border border-border">
-          <button onClick={() => { setViewMode('cards'); haptics.selection(); }} className={cn("h-8 w-8 flex items-center justify-center rounded-md transition-colors", viewMode === 'cards' ? "bg-card text-foreground border border-border" : "text-muted-foreground hover:text-foreground")} aria-label="Card view"><MoreVertical className="h-3.5 w-3.5 rotate-90" strokeWidth={1.6} /></button>
-          <button onClick={() => { setViewMode('table'); haptics.selection(); }} className={cn("h-8 w-8 flex items-center justify-center rounded-md transition-colors", viewMode === 'table' ? "bg-card text-foreground border border-border" : "text-muted-foreground hover:text-foreground")} aria-label="Table view"><ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.6} /></button>
-        </div>
-        <Button 
-          variant="outline" 
-          size="icon" 
-          onClick={toggleSelectAll} 
-          className={cn(
-            "h-9 w-9 shrink-0 rounded-lg bg-card border-border text-muted-foreground hover:text-foreground",
-            isAllReimbursableSelected && "text-primary border-primary/40 bg-primary/10"
-          )}
-          title={isAllReimbursableSelected ? "Deselect all" : "Select all"}
+      {/* Multi-select Bottom Action Bar */}
+      {selected.size > 0 && (
+        <div
+          className="fixed inset-x-4 z-50 flex justify-center"
+          style={{ bottom: 'calc(max(14px, var(--safe-area-bottom, 0px) + 10px) + 74px)' }}
         >
-          {isAllReimbursableSelected ? (
-            <CheckSquare className="h-4 w-4 text-primary" strokeWidth={1.6} />
-          ) : (
-            <Square className="h-4 w-4" strokeWidth={1.6} />
-          )}
-        </Button>
+          <div className="w-full max-w-[410px] rounded-dock bg-surface-1 shadow-xl border border-border p-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setSelected(new Set())}
+              className="min-h-[44px] px-3 rounded-full bg-surface-2 type-label font-semibold text-foreground"
+            >
+              {selected.size} selected · Clear
+            </button>
 
-        <Button 
-          variant="outline" 
-          size="icon" 
-          onClick={() => {
-            haptics.selection();
-            setNfcReceiveOpen(true);
-          }} 
-          className="h-9 w-9 shrink-0 rounded-lg bg-card border-border text-muted-foreground hover:text-foreground"
-          title="Receive contactless expense (NFC)"
-        >
-          <Radio className="h-4 w-4" strokeWidth={1.6} />
-        </Button>
-        <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 rounded-lg bg-card border-border"><SlidersHorizontal className="h-4 w-4" strokeWidth={1.6} /></Button>
-          </SheetTrigger>
-          <SheetContent side="bottom" className="bg-card rounded-t-2xl border-t border-border pb-12"><FilterPanel /></SheetContent>
-        </Sheet>
+            <div className="flex items-center gap-1.5">
+              {onBatchStatus && (
+                <button
+                  type="button"
+                  aria-label="Mark approved"
+                  onClick={() => {
+                    onBatchStatus(Array.from(selected), 'approved');
+                    setSelected(new Set());
+                  }}
+                  className="h-11 w-11 rounded-full bg-success/15 text-success flex items-center justify-center"
+                >
+                  <CheckCircle2 className="h-5 w-5" />
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Export selected"
+                onClick={() => setExportDialogOpen(true)}
+                className="h-11 w-11 rounded-full bg-primary-container text-primary-on-container flex items-center justify-center"
+              >
+                <Download className="h-5 w-5" />
+              </button>
+              {onBatchDelete && (
+                <button
+                  type="button"
+                  aria-label="Delete selected"
+                  onClick={() => {
+                    onBatchDelete(Array.from(selected));
+                    setSelected(new Set());
+                  }}
+                  className="h-11 w-11 rounded-full bg-destructive/15 text-destructive flex items-center justify-center"
+                >
+                  <Trash2 className="h-5 w-5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
-        <ContactlessExchangeModal
-          isOpen={nfcReceiveOpen}
-          onClose={() => setNfcReceiveOpen(false)}
-          defaultMode="receive"
-        />
-      </div>
-
-      <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-        {viewMode === 'cards' ? (
-          <PullToRefresh onRefresh={handleRefresh}>
-            <div className="space-y-8 py-2">
-              {groupedExpenses.length === 0 ? (
-                 <div className="py-20 text-center">
-                    <div className="h-16 w-16 rounded-full bg-muted/20 flex items-center justify-center mx-auto mb-4 border border-dashed border-border">
-                      <Receipt className="h-8 w-8 text-muted-foreground/30" />
-                    </div>
-                    <p className="font-bold text-muted-foreground">No matches found</p>
-                    <p className="text-xs text-muted-foreground/60 mt-1">Try adjusting your filters or search terms</p>
-                 </div>
-              ) : groupedExpenses.map(([date, { expenses: groupExpenses, total }]) => (
-                <div key={date} className="space-y-2.5">
-                   <div className="flex items-center justify-between px-1">
-                      <h4 className="text-xs font-medium text-muted-foreground">
-                        {format(new Date(date), 'EEEE, MMM d')}
-                      </h4>
-                      <p className="text-xs font-medium text-muted-foreground tabular-nums">
-                        <span className="text-foreground">{formatCurrency(total)}</span>
-                      </p>
-                   </div>
-                    <div className="space-y-3">
-                     {groupExpenses.map(expense => (
-                       <div
-                         key={expense.id}
-                         data-expense-id={expense.id}
-                         onMouseDown={(e) => handleMouseDown(e, expense.id)}
-                         onMouseEnter={() => handleMouseEnter(expense.id)}
-                         onTouchStart={(e) => handleTouchStart(e, expense.id)}
-                         className="select-none"
-                       >
-                         <ExpenseItem
-                           expense={expense}
-                           isSelected={selected.has(expense.id)}
-                           onToggleSelect={toggleSelect}
-                           onView={setSelectedExpense}
-                           onEdit={setEditingExpense}
-                           onDelete={onDeleteExpense}
-                           onStatusChange={handleStatusChange}
-                         />
-                       </div>
-                     ))}
-                    </div>
-                </div>
+      {/* Filter Sheet */}
+      <Sheet
+        open={!!filterSheetMode}
+        onOpenChange={(open) => !open && setFilterSheetMode(null)}
+        title={
+          filterSheetMode === 'category'
+            ? 'Filter by category'
+            : filterSheetMode === 'status'
+            ? 'Filter by status'
+            : filterSheetMode === 'trip'
+            ? 'Filter by trip'
+            : 'Filter by date'
+        }
+      >
+        <div className="pb-2">
+          {filterSheetMode === 'category' && (
+            <div className="flex flex-wrap gap-2">
+              <Chip
+                label="All categories"
+                selected={filterCategory === 'all'}
+                onClick={() => {
+                  setFilterCategory('all');
+                  setFilterSheetMode(null);
+                }}
+              />
+              {categories.map((c) => (
+                <Chip
+                  key={c.id}
+                  label={c.label}
+                  icon={iconMap[c.iconName] || SlidersHorizontal}
+                  tintColor={c.gradientFrom}
+                  selected={filterCategory === c.id}
+                  onClick={() => {
+                    setFilterCategory(c.id);
+                    setFilterSheetMode(null);
+                  }}
+                />
               ))}
             </div>
-          </PullToRefresh>
-        ) : (
-          <div className="rounded-xl border border-border bg-card overflow-hidden overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="bg-surface-2/60 border-b border-border">
-                  <th className="px-4 py-3 w-10"><Checkbox checked={isAllReimbursableSelected} onCheckedChange={toggleSelectAll} /></th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Vendor</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground text-right">Amount</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground">Status</th>
-                  <th className="px-4 py-3 w-10"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filteredExpenses.map(expense => (
-                  <tr key={expense.id} className={cn("hover:bg-surface-2/50 transition-colors cursor-pointer", selected.has(expense.id) ? "bg-primary/5" : "")} onClick={() => toggleSelect(expense.id)}>
-                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}><Checkbox checked={selected.has(expense.id)} onCheckedChange={() => toggleSelect(expense.id)} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-sm font-medium text-foreground">{expense.vendor}</p>
-                        {expense.isReimbursement && <Briefcase className="h-3 w-3 text-primary" strokeWidth={1.6} />}
-                      </div>
-                      <p className="text-xs text-muted-foreground font-mono mt-0.5">{format(new Date(expense.date), 'dd/MM/yy')}</p>
-                    </td>
-                    <td className="px-4 py-3 text-right text-sm font-mono font-medium tabular-nums text-foreground">{formatCurrency(expense.amount)}</td>
-                    <td className="px-4 py-3">
-                      {expense.isReimbursement && (
-                        <Badge className={cn("text-xs font-medium capitalize", STATUS_COLORS[expense.status])}>{expense.status}</Badge>
-                      )}
-                    </td>
-                    <td className="p-4" onClick={e => e.stopPropagation()}>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-card border-border rounded-lg min-w-[120px] shadow-lg">
-                          <DropdownMenuItem onClick={() => setSelectedExpense(expense)} className="gap-2 text-xs font-medium"><Eye className="h-3.5 w-3.5" /> View</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setEditingExpense(expense)} className="gap-2 text-xs font-medium"><Edit className="h-3.5 w-3.5" /> Edit</DropdownMenuItem>
-                          <DropdownMenuSeparator className="bg-border/50" />
-                          <DropdownMenuItem className="text-destructive gap-2 text-xs font-medium" onClick={() => onDeleteExpense(expense.id)}><Trash2 className="h-3.5 w-3.5" /> Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+          )}
 
-      <ExpenseDetailView 
-        expense={selectedExpense} 
-        onClose={() => setSelectedExpense(null)} 
+          {filterSheetMode === 'status' && (
+            <ChipRow
+              value={filterStatus}
+              onChange={(val) => {
+                setFilterStatus(val);
+                setFilterSheetMode(null);
+              }}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'pending', label: 'Pending', tintColor: '#E3A440' },
+                { value: 'approved', label: 'Approved', tintColor: '#36A66B' },
+                { value: 'reimbursed', label: 'Reimbursed', tintColor: '#5659E8' },
+                { value: 'rejected', label: 'Rejected', tintColor: '#DC6666' },
+              ]}
+            />
+          )}
+
+          {filterSheetMode === 'date' && (
+            <ChipRow
+              value={filterDateRange}
+              onChange={(val) => {
+                setFilterDateRange(val as 'all' | '7d' | '30d');
+                setFilterSheetMode(null);
+              }}
+              options={[
+                { value: 'all', label: 'All time' },
+                { value: '7d', label: 'Last 7 days' },
+                { value: '30d', label: 'Last 30 days' },
+              ]}
+            />
+          )}
+
+          {filterSheetMode === 'trip' && (
+            <div className="flex flex-wrap gap-2">
+              <Chip
+                label="All trips"
+                selected={filterTripId === 'all'}
+                onClick={() => {
+                  setFilterTripId('all');
+                  setFilterSheetMode(null);
+                }}
+              />
+              {trips.map((t) => (
+                <Chip
+                  key={t.id}
+                  label={t.name}
+                  selected={filterTripId === t.id}
+                  onClick={() => {
+                    setFilterTripId(t.id);
+                    setFilterSheetMode(null);
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </Sheet>
+
+      {/* Detail & Edit */}
+      <ExpenseDetailView
+        expense={selectedExpense}
+        onClose={() => setSelectedExpense(null)}
         onEdit={(exp) => {
           setEditingExpense(exp);
           setSelectedExpense(null);
         }}
         onDelete={(id) => {
-          onDeleteExpense(id);
           setSelectedExpense(null);
+          onDeleteExpense(id);
         }}
         onUpdateExpense={(updated) => {
           onUpdateExpense(updated);
-          if (selectedExpense && selectedExpense.id === updated.id) {
-            setSelectedExpense(updated);
-          }
+          if (selectedExpense?.id === updated.id) setSelectedExpense(updated);
         }}
       />
 
-      <ImageViewer src={viewingReceipt || ''} isOpen={!!viewingReceipt} onClose={() => setViewingReceipt(null)} title="Receipt" />
-      <Dialog open={!!editingExpense} onOpenChange={open => !open && setEditingExpense(null)}>
-        <DialogContent className="bg-card w-[95vw] sm:max-w-xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-0 sm:p-6 rounded-2xl border-border shadow-xl">
-          <DialogHeader className="sr-only">
-            <DialogTitle>Edit Expense</DialogTitle>
-          </DialogHeader>
-          {editingExpense && <ExpenseForm onSubmit={exp => { onUpdateExpense(exp); setEditingExpense(null); }} initialData={editingExpense} isEdit onClose={() => setEditingExpense(null)} />}
-        </DialogContent>
-      </Dialog>
-      <ExportDialog isOpen={exportDialogOpen} onClose={() => setExportDialogOpen(false)} onConfirm={handleExportPDF} title="Export PDF" count={filteredExpenses.length} />
+      {editingExpense && (
+        <ExpenseForm
+          open={!!editingExpense}
+          onOpenChange={(open) => !open && setEditingExpense(null)}
+          onSubmit={(exp) => {
+            onUpdateExpense(exp);
+            setEditingExpense(null);
+          }}
+          initialData={editingExpense}
+          isEdit
+          trigger={null}
+        />
+      )}
+
+      <ExportDialog
+        isOpen={exportDialogOpen}
+        onClose={() => setExportDialogOpen(false)}
+        onConfirm={handleExportPDF}
+        title="Export Expenses"
+        count={selected.size > 0 ? selected.size : filtered.length}
+      />
+
+      {/* Quick CSV/PDF buttons when not in multi-select */}
+      {filtered.length > 0 && selected.size === 0 && (
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="min-h-[40px] px-3.5 rounded-full bg-surface-2 type-micro font-semibold text-muted-foreground flex items-center gap-1.5"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            <span>CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportDialogOpen(true)}
+            className="min-h-[40px] px-3.5 rounded-full bg-primary-container text-primary-on-container type-micro font-semibold flex items-center gap-1.5"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>PDF</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

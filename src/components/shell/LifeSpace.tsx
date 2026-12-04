@@ -2,7 +2,7 @@ import React, { Suspense, useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import { LIFE_MODULES, LifeModuleId } from '@/lib/nav-config';
-import { fuelService, mileageService, Vehicle, FuelLog } from '@/lib/modules-storage';
+import { VehicleRate, FuelLog } from '@/types/modules';
 import { tripService } from '@/lib/trip-service';
 import { foodService } from '@/lib/food-service';
 import { gymService } from '@/lib/gym-storage';
@@ -29,7 +29,7 @@ const MediaDashboard = React.lazy(() =>
 interface LifeSpaceProps {
   activeModule: LifeModuleId | null;
   onSelectModule: (mod: LifeModuleId | null) => void;
-  vehicles: Vehicle[];
+  vehicles: VehicleRate[];
   logs: FuelLog[];
   onAddExpense: (expense: Expense) => void;
   onRefreshGarage: () => void;
@@ -67,7 +67,7 @@ export function LifeSpace({
 
     let gymCount = 0;
     try {
-      gymCount = gymService.getWorkouts().length;
+      gymCount = gymService.getWorkoutLogs().length;
     } catch {
       gymCount = 0;
     }

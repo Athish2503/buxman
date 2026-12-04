@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { RotateCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { RotateCcw, Camera, Repeat, ChevronRight } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import { ExpenseList } from '@/components/expense-list';
 import { ReceiptWallet } from '@/components/receipt-wallet';
 import { RecurringManager } from '@/components/recurring-manager';
+import { haptics } from '@/lib/haptics';
+import { Card, FullScreenSheet } from '@/components/ui/m';
 
 interface ExpensesModuleProps {
   expenses: Expense[];
@@ -25,73 +26,114 @@ export function ExpensesModule({
   onBatchDelete,
   onBatchStatus,
 }: ExpensesModuleProps) {
-  const [subTab, setSubTab] = useState<'all' | 'wallet'>('all');
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [recurringOpen, setRecurringOpen] = useState(false);
 
   return (
     <div className="space-y-5">
+      {/* Header Row with Sync SMS tonal button */}
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-module-finance" />
-            <h1 className="text-page-heading text-foreground">Expenses</h1>
-          </div>
-          <p className="text-sm text-muted-foreground mt-0.5">Personal daily spending and recurring entries</p>
-        </div>
+        <p className="type-label text-muted-foreground">
+          Daily spending &amp; personal ledger
+        </p>
         <button
           type="button"
-          onClick={() => window.dispatchEvent(new Event('trigger-sms-scan'))}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-[12px] bg-card hover:bg-selected border border-border text-foreground hover:text-primary text-xs font-medium transition-colors shrink-0 shadow-xs"
+          onClick={() => {
+            haptics.selection();
+            window.dispatchEvent(new Event('trigger-sms-scan'));
+          }}
+          className="min-h-[40px] px-3.5 rounded-full bg-primary-container text-primary-on-container type-label font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
         >
-          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
           <span>Sync SMS</span>
         </button>
       </div>
 
-      <div className="flex bg-surface-2 p-1 rounded-[12px] border border-border w-full sm:w-fit">
-        <button
-          onClick={() => setSubTab('all')}
-          className={cn(
-            'flex-1 sm:flex-initial px-4 py-1.5 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms]',
-            subTab === 'all' ? 'bg-card text-primary font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
-          )}
+      {/* Two Compact Entry Cards: Receipt Wallet & Recurring */}
+      <div className="grid grid-cols-2 gap-3">
+        <Card
+          interactive
+          padding="sm"
+          onClick={() => {
+            haptics.selection();
+            setWalletOpen(true);
+          }}
+          className="flex items-center justify-between gap-2"
         >
-          Log
-        </button>
-        <button
-          onClick={() => setSubTab('wallet')}
-          className={cn(
-            'flex-1 sm:flex-initial px-4 py-1.5 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms]',
-            subTab === 'wallet' ? 'bg-card text-primary font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
-          )}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-9 w-9 rounded-tile bg-primary-container text-primary-on-container flex items-center justify-center shrink-0">
+              <Camera className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="type-label font-semibold text-foreground truncate">
+                Wallet
+              </p>
+              <p className="type-micro text-muted-foreground truncate">Receipts</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-subtle-foreground shrink-0" />
+        </Card>
+
+        <Card
+          interactive
+          padding="sm"
+          onClick={() => {
+            haptics.selection();
+            setRecurringOpen(true);
+          }}
+          className="flex items-center justify-between gap-2"
         >
-          Receipt wallet
-        </button>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="h-9 w-9 rounded-tile flex items-center justify-center shrink-0"
+              style={{ backgroundColor: '#39AFA11F', color: '#39AFA1' }}
+            >
+              <Repeat className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="type-label font-semibold text-foreground truncate">
+                Recurring
+              </p>
+              <p className="type-micro text-muted-foreground truncate">Bills &amp; subs</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-subtle-foreground shrink-0" />
+        </Card>
       </div>
 
-      {subTab === 'all' && (
-        <div className="space-y-4">
-          <div className="rounded-[20px] border border-border bg-card p-4 sm:p-5 shadow-sm">
-            <RecurringManager onAddExpense={onAddExpense} />
-          </div>
-          <ExpenseList
-            expenses={expenses}
-            initialFilterType="personal"
-            showTypeTabs={false}
-            title="Personal expenses"
-            onUpdateExpense={onUpdateExpense}
-            onDeleteExpense={onDeleteExpense}
-            onDeleteAll={onDeleteAll}
-            onBatchDelete={onBatchDelete}
-            onBatchStatus={onBatchStatus}
-          />
-        </div>
-      )}
+      {/* Personal Expense Ledger */}
+      <ExpenseList
+        expenses={expenses}
+        initialFilterType="personal"
+        showTypeTabs={false}
+        onUpdateExpense={onUpdateExpense}
+        onDeleteExpense={onDeleteExpense}
+        onDeleteAll={onDeleteAll}
+        onBatchDelete={onBatchDelete}
+        onBatchStatus={onBatchStatus}
+      />
 
-      {subTab === 'wallet' && (
-        <div className="rounded-[20px] border border-border bg-card p-4 sm:p-5 shadow-sm">
-          <ReceiptWallet expenses={expenses} onAddExpense={onAddExpense} />
-        </div>
-      )}
+      {/* Receipt Wallet FullScreenSheet */}
+      <FullScreenSheet
+        open={walletOpen}
+        onOpenChange={setWalletOpen}
+        navigationStyle="back"
+        title="Receipt Wallet"
+        subtitle="Scan & convert receipts"
+      >
+        <ReceiptWallet expenses={expenses} onAddExpense={onAddExpense} />
+      </FullScreenSheet>
+
+      {/* Recurring Manager FullScreenSheet */}
+      <FullScreenSheet
+        open={recurringOpen}
+        onOpenChange={setRecurringOpen}
+        navigationStyle="back"
+        title="Recurring Bills"
+        subtitle="Subscriptions & auto-entries"
+      >
+        <RecurringManager onAddExpense={onAddExpense} />
+      </FullScreenSheet>
     </div>
   );
 }

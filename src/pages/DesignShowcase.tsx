@@ -96,7 +96,7 @@ export default function DesignShowcase() {
         </div>
       }
       pinned={
-        <SegmentedControl
+        <SegmentedControl<'expenses' | 'claims' | 'splits' | 'charts'>
           value={seg}
           onChange={setSeg}
           options={[

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, X, Sparkles } from 'lucide-react';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
 import { wrappedService } from '@/lib/wrapped-service';
@@ -10,7 +10,10 @@ interface MonthlyWrappedBannerProps {
   onDismiss?: () => void;
 }
 
-export const MonthlyWrappedBanner: React.FC<MonthlyWrappedBannerProps> = ({ onOpenWrapped, onDismiss }) => {
+export const MonthlyWrappedBanner: React.FC<MonthlyWrappedBannerProps> = ({
+  onOpenWrapped,
+  onDismiss,
+}) => {
   const data = wrappedService.getMonthlyWrappedData();
 
   const handleTap = () => {
@@ -29,61 +32,45 @@ export const MonthlyWrappedBanner: React.FC<MonthlyWrappedBannerProps> = ({ onOp
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={handleTap}
-      className="relative overflow-hidden rounded-[24px] p-5 sm:p-6 cursor-pointer bg-indigo-gradient text-white shadow-glow transition-[transform,box-shadow] duration-[150ms] active:scale-[0.99] select-none"
+      className="relative overflow-hidden rounded-card p-5 cursor-pointer bg-hero-surface text-white shadow-glow active:scale-[0.985] transition-transform select-none"
     >
-      {/* Subtle geometric ring accent */}
-      <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full border border-white/15 bg-white/[0.04]" />
-      <div className="pointer-events-none absolute -right-4 -top-4 h-20 w-20 rounded-full border border-white/10" />
+      {/* Story-ring preview accent */}
+      <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border-2 border-white/20 bg-white/[0.05]" />
 
       {onDismiss && (
         <button
+          type="button"
           onClick={handleDismiss}
-          className="relative z-10 absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
-          title="Dismiss banner"
-          aria-label="Dismiss banner"
+          aria-label="Dismiss monthly recap"
+          className="absolute top-2 right-2 z-10 h-11 w-11 rounded-full flex items-center justify-center text-white/80 active:bg-white/15 transition-colors"
         >
-          <X className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <X className="w-4 h-4" />
         </button>
       )}
 
-      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-7">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-medium text-white">
-              {data.monthName} summary
-            </span>
-            {data.financialScore >= 750 && (
-              <span className="text-[11px] font-medium text-white/80">
-                · {data.healthScoreBadge}
-              </span>
-            )}
-          </div>
-
-          <h3 className="font-display text-base sm:text-lg font-semibold text-white">
-            Monthly spending & activity recap
-          </h3>
-
-          <div className="flex items-center gap-4 pt-0.5 text-xs text-white/80 tabular-nums">
-            <span>
-              <strong className="font-semibold text-white">{formatEditorialCurrency(data.totalSpent, data.currency)}</strong> spent
-            </span>
-            <span>
-              <strong className="font-semibold text-white">{data.workoutCount}</strong> workouts
-            </span>
-            <span>
-              <strong className="font-semibold text-white">{data.transactionCount}</strong> entries
-            </span>
+      <div className="relative z-10 flex items-center gap-4 pr-8">
+        <div className="h-12 w-12 rounded-full p-0.5 bg-gradient-to-tr from-white/90 to-white/30 shrink-0">
+          <div className="h-full w-full rounded-full bg-primary-deep flex items-center justify-center">
+            <Sparkles className="h-5 w-5 text-white" />
           </div>
         </div>
 
-        <button
-          type="button"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-white/95 text-[#383BB5] text-xs font-semibold transition-colors shrink-0 self-start sm:self-center shadow-xs"
-        >
-          <span>View recap</span>
-          <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
-        </button>
+        <div className="min-w-0 flex-1">
+          <span className="type-micro text-white/80 font-medium">
+            {data.monthName} Wrapped
+          </span>
+          <h3 className="type-title-s text-white truncate">
+            Your monthly recap is ready
+          </h3>
+          <p className="type-micro text-white/80 font-mono tabular-nums mt-0.5 truncate">
+            {formatEditorialCurrency(data.totalSpent, data.currency)} · {data.transactionCount} entries · {data.workoutCount} workouts
+          </p>
+        </div>
+
+        <ArrowRight className="h-5 w-5 text-white/90 shrink-0" />
       </div>
     </div>
   );
