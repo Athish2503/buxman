@@ -83,14 +83,13 @@ export function SMSExpenseNudge({ onAdd }: SMSExpenseNudgeProps) {
   return (
     <AnimatePresence>
       {detected && (
-        <div className="fixed inset-x-4 top-10 z-[100] flex justify-center pointer-events-none">
-          <motion.div
-            initial={{ y: -80, opacity: 0, scale: 0.96 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: -80, opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-sm garage-glass shadow-xl rounded-[24px] overflow-hidden pointer-events-auto"
-          >
+        <motion.div
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full mb-4 bg-surface-1 rounded-card shadow-xs dark:shadow-none border border-primary/20 overflow-hidden"
+        >
             <div className="p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -163,7 +162,6 @@ export function SMSExpenseNudge({ onAdd }: SMSExpenseNudgeProps) {
               </Button>
             </div>
           </motion.div>
-        </div>
       )}
     </AnimatePresence>
   );

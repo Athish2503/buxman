@@ -181,12 +181,12 @@ export const GlobalLiveWorkoutBar: React.FC = () => {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 50, scale: 0.95 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="fixed z-[90] left-3 right-3 sm:left-auto sm:right-6 sm:w-96"
+          className="fixed z-[45] inset-x-4 flex justify-center pointer-events-none"
           style={{
-            bottom: 'max(90px, calc(env(safe-area-inset-bottom, 20px) + 75px))',
+            bottom: 'calc(max(14px, var(--safe-area-bottom, 0px) + 10px) + 74px)',
           }}
         >
-          <div className="bg-card/95 border border-border rounded-2xl p-3 shadow-lg backdrop-blur-xl flex items-center justify-between gap-3 text-foreground">
+          <div className="w-full max-w-[410px] pointer-events-auto bg-surface-1/95 border border-border/60 rounded-full px-3.5 py-2 shadow-lg backdrop-blur-xl flex items-center justify-between gap-2 text-foreground">
             {/* Left: Status & Info */}
             <div
               onClick={() => {
