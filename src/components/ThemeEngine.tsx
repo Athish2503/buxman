@@ -38,6 +38,7 @@ export function ThemeEngine() {
     
     // Use a custom event instead
     window.addEventListener('settings-updated', applyTheme);
+    window.addEventListener('storage-hydrated', applyTheme);
     
     // Also re-apply when theme (dark/light) changes
     const themeObserver = new MutationObserver(() => applyTheme());
@@ -45,6 +46,7 @@ export function ThemeEngine() {
 
     return () => {
       window.removeEventListener('settings-updated', applyTheme);
+      window.removeEventListener('storage-hydrated', applyTheme);
       themeObserver.disconnect();
     };
   }, []);

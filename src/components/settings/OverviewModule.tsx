@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import {
   Building,
   Zap,
@@ -14,7 +14,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { settingsService } from '@/lib/settings';
 import { UserAvatarIcon, getAvatarOption } from '@/lib/avatar-icons';
-import { useTheme, ThemePreference } from '@/hooks/useTheme';
+import { useTheme, ThemePreference, ThemeTransitionOrigin, runThemeTransition } from '@/hooks/useTheme';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
@@ -36,17 +36,20 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
   const routerNavigate = useNavigate();
   const { preference, resolvedTheme, trueBlack, setTheme, setTrueBlack } = useTheme();
   const [settings, setSettings] = useState(() => settingsService.get());
+  const lastTapOriginRef = useRef<ThemeTransitionOrigin | undefined>(undefined);
 
   const profile = settings.userProfile;
   const displayName = profile?.nickname || profile?.name || 'Set up profile';
   const avatarIcon = profile?.avatarIcon || 'Zap';
   const iconOption = getAvatarOption(avatarIcon);
 
-  const handleAccentChange = (hex: string) => {
+  const handleAccentChange = (hex: string, e: React.MouseEvent) => {
     haptics.selection();
     const updated = { ...settings, accentColor: hex === '#5659E8' ? '' : hex };
-    setSettings(updated);
-    settingsService.save(updated);
+    runThemeTransition({ x: e.clientX, y: e.clientY }, () => {
+      setSettings(updated);
+      settingsService.save(updated);
+    });
   };
 
   const activeAccent = (settings.accentColor || '#5659E8').toLowerCase();
@@ -82,19 +85,30 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
           Appearance
         </p>
         <Card className="space-y-4">
-          <SegmentedControl<ThemePreference>
-            size="sm"
-            value={preference}
-            onChange={setTheme}
-            options={[
-              { value: 'light', label: 'Light' },
-              { value: 'dark', label: 'Dark' },
-              { value: 'system', label: 'System' },
-            ]}
-          />
+          <div
+            onPointerDown={(e) => {
+              lastTapOriginRef.current = { x: e.clientX, y: e.clientY };
+            }}
+          >
+            <SegmentedControl<ThemePreference>
+              size="sm"
+              value={preference}
+              onChange={(next) => setTheme(next, lastTapOriginRef.current)}
+              options={[
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' },
+                { value: 'system', label: 'System' },
+              ]}
+            />
+          </div>
 
           {resolvedTheme === 'dark' && (
-            <div className="flex items-center justify-between pt-1">
+            <div
+              onPointerDown={(e) => {
+                lastTapOriginRef.current = { x: e.clientX, y: e.clientY };
+              }}
+              className="flex items-center justify-between pt-1"
+            >
               <div>
                 <p className="type-title-s text-foreground">True black (OLED)</p>
                 <p className="type-micro text-muted-foreground">Pure #000 canvas in dark mode</p>
@@ -103,7 +117,7 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
                 checked={trueBlack}
                 onCheckedChange={(v) => {
                   haptics.selection();
-                  setTrueBlack(v);
+                  setTrueBlack(v, lastTapOriginRef.current);
                 }}
               />
             </div>
@@ -119,7 +133,7 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
                     key={sw.hex}
                     type="button"
                     aria-label={sw.label}
-                    onClick={() => handleAccentChange(sw.hex)}
+                    onClick={(e) => handleAccentChange(sw.hex, e)}
                     className={cn(
                       'h-8 w-8 rounded-full transition-transform active:scale-90',
                       isActive && 'ring-2 ring-offset-2 ring-offset-surface-1 ring-foreground scale-110'

@@ -19,6 +19,9 @@ export const storageEngine = {
         }
       }
       console.log('[Storage Engine] Native preferences synced to memory.');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('storage-hydrated'));
+      }
     } catch (e) {
       console.error('[Storage Engine] Failed to sync native preferences:', e);
     }

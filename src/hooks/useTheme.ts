@@ -1,7 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
+import { flushSync } from 'react-dom';
+import { storageEngine } from '@/lib/storage-engine';
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 export type ResolvedTheme = 'dark' | 'light';
+export interface ThemeTransitionOrigin {
+  x: number;
+  y: number;
+}
 
 const STORAGE_KEY = 'reimburse_theme';
 const TRUE_BLACK_KEY = 'reimburse_true_black';
@@ -37,6 +43,56 @@ function applyThemeToDom(resolved: ResolvedTheme, trueBlack: boolean) {
   }
 }
 
+/**
+ * Expands the new theme/accent from the tap origin using the View Transitions API,
+ * falling back to an immediate update when unsupported or under reduced motion.
+ */
+export function runThemeTransition(
+  origin: ThemeTransitionOrigin | undefined,
+  applyChange: () => void
+) {
+  const doc = document as any;
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (!doc.startViewTransition || reducedMotion) {
+    applyChange();
+    return;
+  }
+
+  const x = origin?.x ?? window.innerWidth / 2;
+  const y = origin?.y ?? window.innerHeight / 2;
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  const transition = doc.startViewTransition(() => {
+    flushSync(() => {
+      applyChange();
+    });
+  });
+
+  transition.ready
+    .then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 460,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        }
+      );
+    })
+    .catch(() => {});
+}
+
 export function useTheme() {
   const [preference, setPreferenceState] = useState<ThemePreference>(() => {
     if (typeof window === 'undefined') return 'dark';
@@ -57,12 +113,14 @@ export function useTheme() {
   );
 
   const setTheme = useCallback(
-    (next: ThemePreference) => {
-      localStorage.setItem(STORAGE_KEY, next);
-      setPreferenceState(next);
+    (next: ThemePreference, origin?: ThemeTransitionOrigin) => {
+      storageEngine.set(STORAGE_KEY, next);
       const resolved = resolveTheme(next);
-      setResolvedTheme(resolved);
-      applyThemeToDom(resolved, trueBlack);
+      runThemeTransition(origin, () => {
+        setPreferenceState(next);
+        setResolvedTheme(resolved);
+        applyThemeToDom(resolved, trueBlack);
+      });
       window.dispatchEvent(
         new CustomEvent('theme-changed', {
           detail: { preference: next, resolved, trueBlack },
@@ -73,11 +131,13 @@ export function useTheme() {
   );
 
   const setTrueBlack = useCallback(
-    (next: boolean) => {
-      localStorage.setItem(TRUE_BLACK_KEY, String(next));
-      setTrueBlackState(next);
+    (next: boolean, origin?: ThemeTransitionOrigin) => {
+      storageEngine.set(TRUE_BLACK_KEY, String(next));
       const resolved = resolveTheme(preference);
-      applyThemeToDom(resolved, next);
+      runThemeTransition(origin, () => {
+        setTrueBlackState(next);
+        applyThemeToDom(resolved, next);
+      });
       window.dispatchEvent(
         new CustomEvent('theme-changed', {
           detail: { preference, resolved, trueBlack: next },
@@ -92,6 +152,26 @@ export function useTheme() {
     setResolvedTheme(resolved);
     applyThemeToDom(resolved, trueBlack);
   }, [preference, trueBlack]);
+
+  // Re-sync after native Capacitor Preferences hydrate localStorage on startup
+  useEffect(() => {
+    const handleHydrated = () => {
+      const storedPref = localStorage.getItem(STORAGE_KEY) as ThemePreference | null;
+      const validPref: ThemePreference =
+        storedPref === 'dark' || storedPref === 'light' || storedPref === 'system'
+          ? storedPref
+          : preference;
+      const storedTb = localStorage.getItem(TRUE_BLACK_KEY) === 'true';
+      const resolved = resolveTheme(validPref);
+      setPreferenceState(validPref);
+      setTrueBlackState(storedTb);
+      setResolvedTheme(resolved);
+      applyThemeToDom(resolved, storedTb);
+    };
+
+    window.addEventListener('storage-hydrated', handleHydrated);
+    return () => window.removeEventListener('storage-hydrated', handleHydrated);
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -127,9 +207,12 @@ export function useTheme() {
     };
   }, [preference, trueBlack]);
 
-  const toggle = useCallback(() => {
-    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
-  }, [resolvedTheme, setTheme]);
+  const toggle = useCallback(
+    (origin?: ThemeTransitionOrigin) => {
+      setTheme(resolvedTheme === 'dark' ? 'light' : 'dark', origin);
+    },
+    [resolvedTheme, setTheme]
+  );
 
   return {
     theme: resolvedTheme,
