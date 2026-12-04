@@ -19,6 +19,22 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
   const [interimTranscript, setInterimTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
+  const isListeningRef = useRef(false);
+  const transcriptRef = useRef('');
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      if (recognitionRef.current && isListeningRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (autoStart) {
@@ -36,7 +52,7 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
       return;
     }
 
-    if (isListening) {
+    if (isListeningRef.current) {
       stopListening();
       return;
     }
@@ -67,15 +83,16 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
       recognition.continuous = true;
       recognition.maxAlternatives = 1;
 
-      let silenceTimer: any;
       const resetSilenceTimer = () => {
-        clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(() => {
-          if (isListening) stopListening();
+        if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = setTimeout(() => {
+          if (isListeningRef.current) stopListening();
         }, 4000); // 4 seconds of silence to stop
       };
 
       recognition.onstart = () => {
+        isListeningRef.current = true;
+        transcriptRef.current = '';
         setIsListening(true);
         setError(null);
         setTranscript('');
@@ -99,8 +116,10 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
         }
 
         if (final) {
-          setTranscript(prev => prev + ' ' + final);
-          parseTranscript(final);
+          const accumulated = `${transcriptRef.current} ${final}`.trim();
+          transcriptRef.current = accumulated;
+          setTranscript(accumulated);
+          parseTranscript(accumulated);
         }
         setInterimTranscript(interim);
       };
@@ -111,17 +130,20 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
           setError('no-speech');
           haptics.warning();
         } else if (event.error === 'not-allowed') {
+          isListeningRef.current = false;
           setIsListening(false);
           toast.error('Microphone access denied');
         } else {
+          isListeningRef.current = false;
           setIsListening(false);
           toast.error(`Recognition error: ${event.error}`);
         }
       };
 
       recognition.onend = () => {
+        isListeningRef.current = false;
         setIsListening(false);
-        clearTimeout(silenceTimer);
+        if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
       };
 
       try {
@@ -133,8 +155,14 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
   };
 
   const stopListening = () => {
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    isListeningRef.current = false;
     if (recognitionRef.current) {
-      recognitionRef.current.stop();
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // ignore stop errors
+      }
     }
     setIsListening(false);
   };
@@ -155,6 +183,7 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
         type="button"
         variant="outline"
         size="icon"
+        aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
         onClick={startListening}
         className={cn(
           "h-10 w-10 rounded-full transition-all duration-500 relative z-10",
@@ -206,7 +235,7 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
               initial={{ opacity: 0, y: 10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="fixed bottom-24 left-4 right-4 md:absolute md:bottom-full md:mb-6 md:left-1/2 md:-translate-x-1/2 md:w-80 md:right-auto glass p-4 rounded-2xl border border-primary/20 shadow-2xl z-[100] text-center"
+              className="fixed bottom-24 left-4 right-4 mx-auto max-w-sm glass p-4 rounded-2xl border border-primary/20 shadow-2xl z-[100] text-center"
             >
               <div className="flex items-center justify-center gap-2 mb-2">
                 <div className="flex gap-1">
@@ -227,9 +256,11 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
                   : (interimTranscript || transcript || "Say something like \"Spent 500 at Starbucks yesterday for coffee\"")
                 }
               </p>
-              <button 
+              <button
+                type="button"
+                aria-label="Stop voice input"
                 onClick={(e) => { e.stopPropagation(); stopListening(); }}
-                className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-muted border border-border flex items-center justify-center"
+                className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center"
               >
                 <X className="h-3 w-3" />
               </button>

@@ -348,19 +348,22 @@ export function FloatingAddMenu({
               top: fabRect.top + fabRect.height / 2,
             }}
           >
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 6 }}
+            <div
               className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
               style={{ left: 0, top: -(arcRadius + 52) }}
             >
-              <div className="px-4 py-1.5 rounded-full bg-surface-1 shadow-md whitespace-nowrap">
-                <span className="type-label font-semibold text-foreground">
-                  {highlightedAction ? highlightedAction.label : 'Slide to select'}
-                </span>
-              </div>
-            </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+              >
+                <div className="px-4 py-1.5 rounded-full bg-surface-1 shadow-md whitespace-nowrap">
+                  <span className="type-label font-semibold text-foreground">
+                    {highlightedAction ? highlightedAction.label : 'Slide to select'}
+                  </span>
+                </div>
+              </motion.div>
+            </div>
 
             {arcActions.map((action, i) => {
               const Icon = action.icon;
@@ -380,7 +383,7 @@ export function FloatingAddMenu({
                   transition={{ duration: 0.18, delay: i * 0.015 }}
                   onClick={() => handleAction(action.id)}
                   aria-label={action.label}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                  className="absolute w-12 h-12 -ml-6 -mt-6 flex items-center justify-center"
                 >
                   <div
                     className={cn(

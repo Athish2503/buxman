@@ -1,12 +1,15 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { format } from 'date-fns';
-import { Plus, MapPin, ArrowRight, ArrowLeft, Check } from 'lucide-react';
+import { Plus, MapPin, ArrowRight, ArrowLeft, Check, Camera, Loader2 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { DiningExperience, Dish, PriceRange } from '@/types/food';
 import { foodService } from '@/lib/food-service';
+import { ocrService } from '@/lib/ocr-service';
+import { Capacitor } from '@capacitor/core';
+import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { DishEditor } from './DishEditor';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
@@ -85,6 +88,8 @@ export function DiningEntryForm({
   });
   const [mapOpen, setMapOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isScanningBill, setIsScanningBill] = useState(false);
+  const billInputRef = useRef<HTMLInputElement>(null);
 
   const {
     setValue,
@@ -124,6 +129,19 @@ export function DiningEntryForm({
           cuisine: initialData.cuisine || '',
           priceRange: initialData.priceRange || 'mid',
           address: initialData.location?.address || '',
+        });
+      } else {
+        setDishes([]);
+        setExpandedDishId(null);
+        setOverallRating(4);
+        setOverallNotes('');
+        setResolvedCoords({});
+        reset({
+          restaurantName: '',
+          visitDate: format(new Date(), 'yyyy-MM-dd'),
+          cuisine: '',
+          priceRange: 'mid',
+          address: '',
         });
       }
     }
@@ -195,8 +213,92 @@ export function DiningEntryForm({
     setIsOpen(false);
   };
 
+  const processBillImage = async (base64Image: string) => {
+    setIsScanningBill(true);
+    haptics.medium();
+    try {
+      const parsed = await ocrService.scanRestaurantReceipt(base64Image);
+      setValue('restaurantName', parsed.restaurantName, { shouldValidate: true });
+      if (parsed.visitDate) setValue('visitDate', parsed.visitDate);
+      if (parsed.cuisine) setValue('cuisine', parsed.cuisine);
+      if (parsed.priceRange) setValue('priceRange', parsed.priceRange);
+      if (parsed.address) setValue('address', parsed.address);
+
+      if (parsed.dishes.length > 0) {
+        const mappedDishes: Dish[] = parsed.dishes.map((d) => ({
+          id: crypto.randomUUID(),
+          name: d.name,
+          status: 'liked',
+          notes: d.qty > 1 ? `Qty ${d.qty} × ${d.unitPrice}` : '',
+          price: d.price,
+          images: [],
+        }));
+        setDishes(mappedDishes);
+        setExpandedDishId(mappedDishes[0].id);
+        toast.success(`Detected ${mappedDishes.length} ${mappedDishes.length === 1 ? 'dish' : 'dishes'} from ${parsed.restaurantName}`);
+      } else {
+        toast.info(`Scanned ${parsed.restaurantName}. No line-item dishes detected — add them in Step 2.`);
+      }
+
+      if (parsed.totalAmount && !overallNotes.trim()) {
+        const taxPart = parsed.taxAmount ? ` (Tax: ${parsed.taxAmount})` : '';
+        setOverallNotes(`Bill Total: ${parsed.totalAmount}${taxPart}`);
+      }
+      haptics.success();
+    } catch (err) {
+      console.error('Bill scan failed:', err);
+      toast.error('Could not read bill clearly. Try a sharper photo.');
+    } finally {
+      setIsScanningBill(false);
+    }
+  };
+
+  const handleScanBillClick = async () => {
+    if (isScanningBill) return;
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const photo = await CapacitorCamera.getPhoto({
+          quality: 90,
+          allowEditing: false,
+          resultType: CameraResultType.DataUrl,
+          source: CameraSource.Prompt,
+        });
+        if (photo.dataUrl) {
+          await processBillImage(photo.dataUrl);
+        }
+      } catch (err: any) {
+        if (!String(err?.message || '').toLowerCase().includes('cancel')) {
+          toast.error('Camera unavailable');
+        }
+      }
+      return;
+    }
+    billInputRef.current?.click();
+  };
+
+  const handleBillFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        processBillImage(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   return (
     <>
+      <input
+        ref={billInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleBillFileChange}
+        className="hidden"
+      />
       {trigger && (
         <div
           onClick={() => {
@@ -215,6 +317,23 @@ export function DiningEntryForm({
         subtitle={`Step ${step} of 3 · ${
           step === 1 ? 'Restaurant' : step === 2 ? 'Dishes' : 'Review'
         }`}
+        headerRight={
+          !isEdit ? (
+            <button
+              type="button"
+              onClick={handleScanBillClick}
+              disabled={isScanningBill}
+              className="h-9 px-3 rounded-full bg-primary-container text-primary-on-container type-micro font-semibold flex items-center gap-1.5 press-scale disabled:opacity-60"
+            >
+              {isScanningBill ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Camera className="h-3.5 w-3.5" />
+              )}
+              <span>{isScanningBill ? 'Scanning…' : 'Scan Bill'}</span>
+            </button>
+          ) : undefined
+        }
         footer={
           <div className="flex items-center gap-2.5">
             {step > 1 && (

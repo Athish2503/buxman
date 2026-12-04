@@ -1,12 +1,16 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, Search, Filter, Utensils, 
   ChefHat, Map as MapIcon, Sparkles, TrendingUp,
-  History, Calendar, Share2, Star, Heart, Layers
+  History, Calendar, Share2, Star, Heart, Layers,
+  Camera, Loader2
 } from 'lucide-react';
 import { DiningExperience, DiningRecommendation } from '@/types/food';
 import { foodService } from '@/lib/food-service';
+import { ocrService } from '@/lib/ocr-service';
+import { Capacitor } from '@capacitor/core';
+import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { ExperienceCard } from './ExperienceCard';
 import { DiningEntryForm } from './DiningEntryForm';
 import { ShareExperienceModal } from './ShareExperienceModal';
@@ -51,6 +55,9 @@ export function DiningDashboard() {
   const [showRecDeleteDialog, setShowRecDeleteDialog] = useState(false);
   const [idRecToDelete, setIdRecToDelete] = useState<string | null>(null);
   const [convertingExperience, setConvertingExperience] = useState<DiningExperience | null>(null);
+  const [scannedExperience, setScannedExperience] = useState<DiningExperience | null>(null);
+  const [isScanningBill, setIsScanningBill] = useState(false);
+  const snapBillInputRef = useRef<HTMLInputElement>(null);
   
   // Advanced Shared Card Engine Integration state
   const [sharingExperience, setSharingExperience] = useState<DiningExperience | null>(null);
@@ -62,6 +69,89 @@ export function DiningDashboard() {
 
   const handleRefreshRecs = () => {
     setRecommendations(foodService.getRecommendations());
+  };
+
+  const processSnapBillImage = async (base64Image: string) => {
+    setIsScanningBill(true);
+    haptics.medium();
+    try {
+      const parsed = await ocrService.scanRestaurantReceipt(base64Image);
+      const dishes = parsed.dishes.map((d) => ({
+        id: crypto.randomUUID(),
+        name: d.name,
+        status: 'liked' as const,
+        notes: d.qty > 1 ? `Qty ${d.qty} × ${d.unitPrice}` : '',
+        price: d.price,
+        images: [],
+      }));
+
+      const taxPart = parsed.taxAmount ? ` (Tax: ${parsed.taxAmount})` : '';
+      const overallNotes = parsed.totalAmount
+        ? `Bill Total: ${parsed.totalAmount}${taxPart}`
+        : undefined;
+
+      setScannedExperience({
+        id: crypto.randomUUID(),
+        restaurantName: parsed.restaurantName,
+        visitDate: parsed.visitDate,
+        cuisine: parsed.cuisine,
+        priceRange: parsed.priceRange,
+        location: parsed.address ? { address: parsed.address } : undefined,
+        dishes,
+        overallRating: 4,
+        overallNotes,
+        createdAt: new Date().toISOString(),
+      });
+
+      if (dishes.length > 0) {
+        toast.success(`Detected ${dishes.length} ${dishes.length === 1 ? 'dish' : 'dishes'} from ${parsed.restaurantName}`);
+      } else {
+        toast.info(`Scanned ${parsed.restaurantName}. Review and add dishes if needed.`);
+      }
+      haptics.success();
+    } catch (err) {
+      console.error('Snap bill OCR failed:', err);
+      toast.error('Could not read restaurant bill. Try a clearer photo.');
+    } finally {
+      setIsScanningBill(false);
+    }
+  };
+
+  const handleSnapBillClick = async () => {
+    if (isScanningBill) return;
+    haptics.selection();
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const photo = await CapacitorCamera.getPhoto({
+          quality: 90,
+          allowEditing: false,
+          resultType: CameraResultType.DataUrl,
+          source: CameraSource.Prompt,
+        });
+        if (photo.dataUrl) {
+          await processSnapBillImage(photo.dataUrl);
+        }
+      } catch (err: any) {
+        if (!String(err?.message || '').toLowerCase().includes('cancel')) {
+          toast.error('Camera unavailable');
+        }
+      }
+      return;
+    }
+    snapBillInputRef.current?.click();
+  };
+
+  const handleSnapBillFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        processSnapBillImage(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   useEffect(() => {
@@ -244,6 +334,33 @@ export function DiningDashboard() {
             </div>
           </div>
           
+          <input
+            ref={snapBillInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleSnapBillFileChange}
+            className="hidden"
+          />
+
+          {activeSection === 'journal' && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isScanningBill}
+              onClick={handleSnapBillClick}
+              aria-label="Snap restaurant bill"
+              className="h-10 px-3.5 rounded-[10px] border-border bg-surface-2 hover:bg-surface-3 font-medium text-sm gap-2 transition-colors press-scale"
+            >
+              {isScanningBill ? (
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              ) : (
+                <Camera className="h-4 w-4 text-primary" />
+              )}
+              <span>{isScanningBill ? 'Scanning…' : 'Snap Bill'}</span>
+            </Button>
+          )}
+
           <Button 
             size="sm"
             onClick={() => {
@@ -700,6 +817,18 @@ export function DiningDashboard() {
         initialData={editingExperience || undefined}
         isEdit={true}
         onSubmit={handleRefresh}
+      />
+
+      {/* Prefilled DiningEntryForm from Snap Bill OCR */}
+      <DiningEntryForm
+        open={!!scannedExperience}
+        onOpenChange={(open) => !open && setScannedExperience(null)}
+        initialData={scannedExperience || undefined}
+        isEdit={false}
+        onSubmit={() => {
+          handleRefresh();
+          setScannedExperience(null);
+        }}
       />
 
       {/* Recommendation Entry Forms */}
