@@ -30,7 +30,7 @@ export const WrappedSlideCover: React.FC<WrappedSlideCoverProps> = ({
         transition={{ duration: 0.25, ease: MOTION_EASE }}
       >
         <div className="w-16 h-16 rounded-full bg-white/15 ring-2 ring-white/25 flex items-center justify-center">
-          <UserAvatarIcon name={data.avatarIcon} className="w-8 h-8 text-white" />
+          <UserAvatarIcon iconId={data.avatarIcon} className="w-8 h-8 text-white" />
         </div>
       </motion.div>
 

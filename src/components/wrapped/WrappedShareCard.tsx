@@ -34,7 +34,7 @@ export const WrappedShareCard: React.FC<WrappedShareCardProps> = ({ data }) => {
           </div>
 
           <div className="w-8 h-8 rounded-full bg-white/15 border border-white/20 flex items-center justify-center">
-            <UserAvatarIcon name={data.avatarIcon} className="w-4 h-4 text-white" />
+            <UserAvatarIcon iconId={data.avatarIcon} className="w-4 h-4 text-white" />
           </div>
         </div>
 

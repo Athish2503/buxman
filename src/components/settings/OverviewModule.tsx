@@ -1,112 +1,236 @@
-import { User, Building, Zap, LayoutGrid, Target, Lock, Database, AppWindow, Music, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Building,
+  Zap,
+  LayoutGrid,
+  Target,
+  Lock,
+  Database,
+  Plus,
+  Music,
+  ChevronRight,
+  Terminal,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { settingsService } from '@/lib/settings';
-import { UserAvatarIcon, getAvatarOption } from '@/lib/avatar-icons.tsx';
-
-const ModuleCard = ({
-  icon: Icon,
-  title,
-  description,
-  onClick,
-  iconId,
-}: {
-  icon?: React.ElementType;
-  title: string;
-  description: string;
-  onClick: () => void;
-  color?: string;
-  iconId?: string;
-}) => (
-  <button
-    onClick={onClick}
-    className="w-full flex items-center gap-3.5 p-4 rounded-[18px] border border-border bg-card shadow-xs hover:border-primary/25 hover:bg-selected/30 transition-[border-color,background-color] duration-[150ms] text-left group"
-  >
-    {iconId ? (
-      <UserAvatarIcon iconId={iconId} className="h-10 w-10 rounded-[12px] border border-border bg-selected text-primary" iconClassName="h-5 w-5" />
-    ) : (
-      <div className="h-10 w-10 rounded-[12px] bg-selected/70 flex items-center justify-center shrink-0">
-        {Icon ? <Icon className="h-4.5 w-4.5 text-primary transition-colors" strokeWidth={1.75} /> : null}
-      </div>
-    )}
-    <div className="flex-1 min-w-0">
-      <h4 className="font-medium text-sm text-foreground">{title}</h4>
-      <p className="text-xs text-muted-foreground truncate mt-0.5">{description}</p>
-    </div>
-    <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" strokeWidth={1.6} />
-  </button>
-);
+import { UserAvatarIcon, getAvatarOption } from '@/lib/avatar-icons';
+import { useTheme, ThemePreference } from '@/hooks/useTheme';
+import { haptics } from '@/lib/haptics';
+import { cn } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
+import { Card, ListRow, SegmentedControl } from '@/components/ui/m';
 
 interface OverviewModuleProps {
   onNavigate: (tab: any) => void;
 }
 
+const ACCENT_SWATCHES = [
+  { label: 'Indigo', hex: '#5659E8' },
+  { label: 'Emerald', hex: '#36A66B' },
+  { label: 'Ocean', hex: '#479BCB' },
+  { label: 'Amber', hex: '#E9A13B' },
+  { label: 'Lavender', hex: '#9255D8' },
+];
+
 export function OverviewModule({ onNavigate }: OverviewModuleProps) {
-  const settings = settingsService.get();
+  const routerNavigate = useNavigate();
+  const { preference, resolvedTheme, trueBlack, setTheme, setTrueBlack } = useTheme();
+  const [settings, setSettings] = useState(() => settingsService.get());
+
   const profile = settings.userProfile;
   const displayName = profile?.nickname || profile?.name || 'Set up profile';
   const avatarIcon = profile?.avatarIcon || 'Zap';
   const iconOption = getAvatarOption(avatarIcon);
 
-  return (
-    <div className="grid grid-cols-1 gap-2.5">
-      <ModuleCard
-        iconId={avatarIcon}
-        title="Personal profile"
-        description={`${displayName} · ${iconOption.label} avatar, name, and persona`}
-        onClick={() => onNavigate('profile')}
-      />
-      <ModuleCard
-        icon={Music}
-        title="Spotify integration"
-        description="Global Spotify account and workout playlists"
-        onClick={() => onNavigate('spotify')}
-      />
-      <ModuleCard
-        icon={Building}
-        title="Organization"
-        description="Company and personal billing details"
-        onClick={() => onNavigate('organization')}
-      />
-      <ModuleCard
-        icon={Zap}
-        title="Smart features"
-        description="Auto-detection and notification tools"
-        onClick={() => onNavigate('smart')}
-      />
-      <ModuleCard
-        icon={LayoutGrid}
-        title="Categories"
-        description="Manage expense types, icons, and visibility"
-        onClick={() => onNavigate('categories')}
-      />
-      <ModuleCard
-        icon={AppWindow}
-        title="Navigation layout"
-        description="Customize main menu and quick actions"
-        onClick={() => onNavigate('navigation')}
-      />
-      <ModuleCard
-        icon={Target}
-        title="Budgeting"
-        description="Set spending limits and goals"
-        onClick={() => onNavigate('budgets')}
-      />
-      <ModuleCard
-        icon={Lock}
-        title="Security & appearance"
-        description="Biometrics, theme, and system preferences"
-        onClick={() => onNavigate('security')}
-      />
-      <ModuleCard
-        icon={Database}
-        title="Data management"
-        description="Backup, restore, and erase application data"
-        onClick={() => onNavigate('data')}
-      />
+  const handleAccentChange = (hex: string) => {
+    haptics.selection();
+    const updated = { ...settings, accentColor: hex === '#5659E8' ? '' : hex };
+    setSettings(updated);
+    settingsService.save(updated);
+  };
 
-      <div className="mt-6 mb-2 text-center">
-        <p className="text-xs font-mono text-muted-foreground">Buxman v1.1.0</p>
-        <p className="text-[11px] font-mono text-muted-foreground/60 mt-0.5">Native revision 2</p>
-      </div>
+  const activeAccent = (settings.accentColor || '#5659E8').toLowerCase();
+
+  return (
+    <div className="space-y-6 pb-4">
+      {/* Top Profile Card */}
+      <Card
+        interactive
+        onClick={() => {
+          haptics.selection();
+          onNavigate('profile');
+        }}
+        className="flex items-center gap-3.5"
+      >
+        <UserAvatarIcon
+          iconId={avatarIcon}
+          className="h-14 w-14 rounded-card bg-primary-container text-primary-on-container shadow-none shrink-0"
+          iconClassName="h-7 w-7"
+        />
+        <div className="flex-1 min-w-0">
+          <h2 className="type-title-m text-foreground truncate">{displayName}</h2>
+          <p className="type-label text-muted-foreground truncate">
+            {iconOption.label} · {settings.currency}
+          </p>
+        </div>
+        <ChevronRight className="h-5 w-5 text-subtle-foreground shrink-0" />
+      </Card>
+
+      {/* Group 1: Appearance */}
+      <section className="space-y-2.5">
+        <p className="type-micro text-subtle-foreground uppercase tracking-wider px-1">
+          Appearance
+        </p>
+        <Card className="space-y-4">
+          <SegmentedControl<ThemePreference>
+            size="sm"
+            value={preference}
+            onChange={setTheme}
+            options={[
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+              { value: 'system', label: 'System' },
+            ]}
+          />
+
+          {resolvedTheme === 'dark' && (
+            <div className="flex items-center justify-between pt-1">
+              <div>
+                <p className="type-title-s text-foreground">True black (OLED)</p>
+                <p className="type-micro text-muted-foreground">Pure #000 canvas in dark mode</p>
+              </div>
+              <Switch
+                checked={trueBlack}
+                onCheckedChange={(v) => {
+                  haptics.selection();
+                  setTrueBlack(v);
+                }}
+              />
+            </div>
+          )}
+
+          <div className="flex items-center justify-between pt-1">
+            <span className="type-label text-muted-foreground">Accent</span>
+            <div className="flex items-center gap-2">
+              {ACCENT_SWATCHES.map((sw) => {
+                const isActive = activeAccent === sw.hex.toLowerCase();
+                return (
+                  <button
+                    key={sw.hex}
+                    type="button"
+                    aria-label={sw.label}
+                    onClick={() => handleAccentChange(sw.hex)}
+                    className={cn(
+                      'h-8 w-8 rounded-full transition-transform active:scale-90',
+                      isActive && 'ring-2 ring-offset-2 ring-offset-surface-1 ring-foreground scale-110'
+                    )}
+                    style={{ backgroundColor: sw.hex }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      {/* Group 2: Budgets & Categories */}
+      <section className="space-y-2">
+        <p className="type-micro text-subtle-foreground uppercase tracking-wider px-1">
+          Budgets &amp; Categories
+        </p>
+        <div className="space-y-2">
+          <ListRow
+            icon={Target}
+            iconColor="#5659E8"
+            title="Budgets"
+            subtitle="Monthly spending limits per category"
+            onClick={() => onNavigate('budgets')}
+          />
+          <ListRow
+            icon={LayoutGrid}
+            iconColor="#E9A13B"
+            title="Categories"
+            subtitle="Icons, colors, and custom types"
+            onClick={() => onNavigate('categories')}
+          />
+        </div>
+      </section>
+
+      {/* Group 3: Smart Features */}
+      <section className="space-y-2">
+        <p className="type-micro text-subtle-foreground uppercase tracking-wider px-1">
+          Smart Features
+        </p>
+        <div className="space-y-2">
+          <ListRow
+            icon={Zap}
+            iconColor="#39AFA1"
+            title="Auto-capture & SMS"
+            subtitle="Notification listener, SMS sync & overlay"
+            onClick={() => onNavigate('smart')}
+          />
+          <ListRow
+            icon={Plus}
+            iconColor="#5659E8"
+            title="Quick Add shortcuts"
+            subtitle="Customize center + grid actions"
+            onClick={() => onNavigate('navigation')}
+          />
+        </div>
+      </section>
+
+      {/* Group 4: Security & Data */}
+      <section className="space-y-2">
+        <p className="type-micro text-subtle-foreground uppercase tracking-wider px-1">
+          Security &amp; Data
+        </p>
+        <div className="space-y-2">
+          <ListRow
+            icon={Lock}
+            iconColor="#657FAD"
+            title="Security & Haptics"
+            subtitle="Biometric app lock and tactile feedback"
+            onClick={() => onNavigate('security')}
+          />
+          <ListRow
+            icon={Database}
+            iconColor="#479BCB"
+            title="Data & Backup"
+            subtitle="Google Drive sync, JSON export & reset"
+            onClick={() => onNavigate('data')}
+          />
+          <ListRow
+            icon={Terminal}
+            iconColor="#777783"
+            title="Diagnostics"
+            subtitle="Native bridge & notification logs"
+            onClick={() => routerNavigate('/diagnostics')}
+          />
+        </div>
+      </section>
+
+      {/* Group 5: Integrations */}
+      <section className="space-y-2">
+        <p className="type-micro text-subtle-foreground uppercase tracking-wider px-1">
+          Integrations
+        </p>
+        <div className="space-y-2">
+          <ListRow
+            icon={Music}
+            iconColor="#36A66B"
+            title="Spotify"
+            subtitle="Workout music playback controls"
+            onClick={() => onNavigate('spotify')}
+          />
+          <ListRow
+            icon={Building}
+            iconColor="#9255D8"
+            title="Organization & Billing"
+            subtitle="Billed To / From details for PDF claims"
+            onClick={() => onNavigate('organization')}
+          />
+        </div>
+      </section>
     </div>
   );
 }

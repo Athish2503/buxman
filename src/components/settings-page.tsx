@@ -30,6 +30,20 @@ import { DataManagementModule } from './settings/DataManagementModule';
 import { NavigationSettingsModule } from './settings/NavigationSettingsModule';
 import { SpotifySettingsModule } from './settings/SpotifySettingsModule';
 import { Field } from './settings/Common';
+import { FullScreenSheet } from '@/components/ui/m';
+
+const TAB_TITLES: Record<SettingsTab, string> = {
+  overview: 'You',
+  profile: 'Personal Profile',
+  spotify: 'Spotify',
+  organization: 'Organization & Billing',
+  smart: 'Smart Features',
+  categories: 'Categories',
+  budgets: 'Budgets',
+  security: 'Security & Haptics',
+  navigation: 'Quick Add Shortcuts',
+  data: 'Data & Backup',
+};
 
 type SettingsTab = 'overview' | 'profile' | 'spotify' | 'organization' | 'smart' | 'security' | 'categories' | 'budgets' | 'data' | 'navigation';
 
@@ -200,38 +214,18 @@ export function SettingsPage({ theme, onThemeToggle }: SettingsPageProps) {
 
   return (
     <>
-      <div className="max-w-2xl mx-auto pb-20">
-        <div className="mb-6">
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">Settings</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Preferences, categories, budgets, and data</p>
-        </div>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {renderActiveModule()}
-          </motion.div>
-        </AnimatePresence>
-
-        {activeTab !== 'overview' && (
-          <div className="mt-8 text-center pt-6 border-t border-border">
-            <p className="text-xs text-muted-foreground mb-3">Changes are saved automatically</p>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => setActiveTab('overview')}
-              className="gap-1.5"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={1.6} /> Back to settings
-            </Button>
-          </div>
-        )}
+      <div className="pb-6">
+        <OverviewModule onNavigate={setActiveTab} />
       </div>
+
+      <FullScreenSheet
+        open={activeTab !== 'overview'}
+        onOpenChange={(open) => !open && setActiveTab('overview')}
+        navigationStyle="back"
+        title={TAB_TITLES[activeTab]}
+      >
+        <div className="pt-2 pb-8">{renderActiveModule()}</div>
+      </FullScreenSheet>
 
       {createPortal(
         <AnimatePresence>

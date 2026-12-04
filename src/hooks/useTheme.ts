@@ -4,6 +4,7 @@ export type ThemePreference = 'dark' | 'light' | 'system';
 export type ResolvedTheme = 'dark' | 'light';
 
 const STORAGE_KEY = 'reimburse_theme';
+const TRUE_BLACK_KEY = 'reimburse_true_black';
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === 'undefined') return 'light';
@@ -14,19 +15,25 @@ function resolveTheme(pref: ThemePreference): ResolvedTheme {
   return pref === 'system' ? getSystemTheme() : pref;
 }
 
-function applyThemeToDom(resolved: ResolvedTheme) {
+function applyThemeToDom(resolved: ResolvedTheme, trueBlack: boolean) {
   const root = document.documentElement;
   if (resolved === 'dark') {
     root.classList.add('dark');
     root.classList.remove('light');
+    if (trueBlack) root.classList.add('true-black');
+    else root.classList.remove('true-black');
   } else {
     root.classList.remove('dark');
+    root.classList.remove('true-black');
     root.classList.add('light');
   }
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', resolved === 'dark' ? '#111116' : '#F5F5F8');
+    meta.setAttribute(
+      'content',
+      resolved === 'dark' ? (trueBlack ? '#000000' : '#111116') : '#F5F5F8'
+    );
   }
 }
 
@@ -40,24 +47,51 @@ export function useTheme() {
     return 'dark';
   });
 
+  const [trueBlack, setTrueBlackState] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(TRUE_BLACK_KEY) === 'true';
+  });
+
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
     resolveTheme(preference)
   );
 
-  const setTheme = useCallback((next: ThemePreference) => {
-    localStorage.setItem(STORAGE_KEY, next);
-    setPreferenceState(next);
-    const resolved = resolveTheme(next);
-    setResolvedTheme(resolved);
-    applyThemeToDom(resolved);
-    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { preference: next, resolved } }));
-  }, []);
+  const setTheme = useCallback(
+    (next: ThemePreference) => {
+      localStorage.setItem(STORAGE_KEY, next);
+      setPreferenceState(next);
+      const resolved = resolveTheme(next);
+      setResolvedTheme(resolved);
+      applyThemeToDom(resolved, trueBlack);
+      window.dispatchEvent(
+        new CustomEvent('theme-changed', {
+          detail: { preference: next, resolved, trueBlack },
+        })
+      );
+    },
+    [trueBlack]
+  );
+
+  const setTrueBlack = useCallback(
+    (next: boolean) => {
+      localStorage.setItem(TRUE_BLACK_KEY, String(next));
+      setTrueBlackState(next);
+      const resolved = resolveTheme(preference);
+      applyThemeToDom(resolved, next);
+      window.dispatchEvent(
+        new CustomEvent('theme-changed', {
+          detail: { preference, resolved, trueBlack: next },
+        })
+      );
+    },
+    [preference]
+  );
 
   useEffect(() => {
     const resolved = resolveTheme(preference);
     setResolvedTheme(resolved);
-    applyThemeToDom(resolved);
-  }, [preference]);
+    applyThemeToDom(resolved, trueBlack);
+  }, [preference, trueBlack]);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -65,8 +99,12 @@ export function useTheme() {
       if (preference === 'system') {
         const resolved = getSystemTheme();
         setResolvedTheme(resolved);
-        applyThemeToDom(resolved);
-        window.dispatchEvent(new CustomEvent('theme-changed', { detail: { preference, resolved } }));
+        applyThemeToDom(resolved, trueBlack);
+        window.dispatchEvent(
+          new CustomEvent('theme-changed', {
+            detail: { preference, resolved, trueBlack },
+          })
+        );
       }
     };
 
@@ -76,6 +114,9 @@ export function useTheme() {
         setPreferenceState(detail.preference);
         setResolvedTheme(detail.resolved);
       }
+      if (typeof detail?.trueBlack === 'boolean' && detail.trueBlack !== trueBlack) {
+        setTrueBlackState(detail.trueBlack);
+      }
     };
 
     media.addEventListener('change', handleMediaChange);
@@ -84,7 +125,7 @@ export function useTheme() {
       media.removeEventListener('change', handleMediaChange);
       window.removeEventListener('theme-changed', handleExternalChange);
     };
-  }, [preference]);
+  }, [preference, trueBlack]);
 
   const toggle = useCallback(() => {
     setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
@@ -94,6 +135,8 @@ export function useTheme() {
     theme: resolvedTheme,
     preference,
     resolvedTheme,
+    trueBlack,
+    setTrueBlack,
     setTheme,
     toggle,
   };
