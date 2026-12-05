@@ -1,0 +1,164 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding:
+    calc(24px + var(--safe-area-top, 0px))
+    calc(24px + var(--safe-area-right, 0px))
+    calc(24px + var(--safe-area-bottom, 0px))
+    calc(24px + var(--safe-area-left, 0px));
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.22), transparent 55%),
+    var(--hero-surface, linear-gradient(135deg, #4346C8 0%, #5659E8 55%, #7374F0 100%));
+  color: #ffffff;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  opacity: 1;
+  transition: opacity 220ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.fadingOut {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-bottom: 24px;
+}
+
+.buxWrap {
+  width: min(62vw, 240px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wordmark {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(28px, 8vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  opacity: 0;
+  animation: splashFadeUp 0.6s 2.3s ease-out both;
+}
+
+.tagline {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.85);
+  opacity: 0;
+  text-align: center;
+  animation: splashFadeUp 0.6s 2.5s ease-out both;
+}
+
+.bar {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: calc(10% + var(--safe-area-bottom, 0px));
+  height: 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #ffffff;
+  border-radius: 5px;
+  animation: splashBarFill 3s 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.barIndeterminate {
+  display: block;
+  height: 100%;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.35) 0%,
+    #ffffff 50%,
+    rgba(255, 255, 255, 0.35) 100%
+  );
+  border-radius: 5px;
+  animation: splashBarIndeterminate 1.2s ease-in-out infinite;
+}
+
+/* Reduced motion: show final static frame immediately */
+.reduced .wordmark,
+.reduced .tagline {
+  opacity: 1;
+  transform: translateY(0);
+  animation: none !important;
+}
+
+.reduced .barFill {
+  width: 100%;
+  animation: none !important;
+}
+
+.reduced.fadingOut {
+  transition-duration: 120ms;
+}
+
+@keyframes splashFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splashBarFill {
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes splashBarIndeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordmark,
+  .tagline {
+    opacity: 1;
+    transform: translateY(0);
+    animation: none !important;
+  }
+
+  .barFill {
+    width: 100%;
+    animation: none !important;
+  }
+
+  .barIndeterminate {
+    width: 100%;
+    transform: none;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Scaled and centered inside the Android 12+ 66dp circular safe zone -->
+    <group
+        android:translateX="54"
+        android:translateY="54"
+        android:scaleX="0.38"
+        android:scaleY="0.38">
+        <group
+            android:translateX="-104"
+            android:translateY="-136">
+
+            <!-- Wallet clasp strap: rect x=150 y=112 w=26 h=36 rx=13 -->
+            <path
+                android:fillColor="#E6E7FD"
+                android:pathData="M163,112 L163,112 A13,13 0 0,1 176,125 L176,135 A13,13 0 0,1 163,148 L163,148 A13,13 0 0,1 150,135 L150,125 A13,13 0 0,1 163,112 Z" />
+
+            <!-- Clasp button: circle cx=163 cy=130 r=5 -->
+            <path
+                android:fillColor="#5659E8"
+                android:pathData="M163,125 A5,5 0 1,1 163,135 A5,5 0 1,1 163,125 Z" />
+
+            <!-- Wallet body: rect x=40 y=70 w=120 h=124 rx=38 -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M78,70 L122,70 A38,38 0 0,1 160,108 L160,156 A38,38 0 0,1 122,194 L78,194 A38,38 0 0,1 40,156 L40,108 A38,38 0 0,1 78,70 Z" />
+
+            <!-- Coin slot: rect x=72 y=70 w=56 h=9 rx=4.5 -->
+            <path
+                android:fillColor="#383BB5"
+                android:pathData="M76.5,70 L123.5,70 A4.5,4.5 0 0,1 128,74.5 L128,74.5 A4.5,4.5 0 0,1 123.5,79 L76.5,79 A4.5,4.5 0 0,1 72,74.5 L72,74.5 A4.5,4.5 0 0,1 76.5,70 Z" />
+
+            <!-- Left foot: ellipse cx=76 cy=196 rx=16 ry=7 -->
+            <path
+                android:fillColor="#E6E7FD"
+                android:pathData="M60,196 A16,7 0 1,0 92,196 A16,7 0 1,0 60,196 Z" />
+
+            <!-- Right foot: ellipse cx=124 cy=196 rx=16 ry=7 -->
+            <path
+                android:fillColor="#E6E7FD"
+                android:pathData="M108,196 A16,7 0 1,0 140,196 A16,7 0 1,0 108,196 Z" />
+
+            <!-- Left eye: ellipse cx=79 cy=122 rx=7 ry=9 -->
+            <path
+                android:fillColor="#24242D"
+                android:pathData="M72,122 A7,9 0 1,0 86,122 A7,9 0 1,0 72,122 Z" />
+
+            <!-- Right eye: ellipse cx=121 cy=122 rx=7 ry=9 -->
+            <path
+                android:fillColor="#24242D"
+                android:pathData="M114,122 A7,9 0 1,0 128,122 A7,9 0 1,0 114,122 Z" />
+
+            <!-- Eye highlights -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M78.6,118 A2.4,2.4 0 1,0 83.4,118 A2.4,2.4 0 1,0 78.6,118 Z" />
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M120.6,118 A2.4,2.4 0 1,0 125.4,118 A2.4,2.4 0 1,0 120.6,118 Z" />
+
+            <!-- Cheeks -->
+            <path
+                android:fillColor="#FFB3C1"
+                android:fillAlpha="0.75"
+                android:pathData="M56,143 A8,8 0 1,0 72,143 A8,8 0 1,0 56,143 Z" />
+            <path
+                android:fillColor="#FFB3C1"
+                android:fillAlpha="0.75"
+                android:pathData="M128,143 A8,8 0 1,0 144,143 A8,8 0 1,0 128,143 Z" />
+
+            <!-- Smile -->
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#24242D"
+                android:strokeWidth="4"
+                android:strokeLineCap="round"
+                android:pathData="M90,142 Q100,156 110,142" />
+        </group>
+    </group>
+</vector>
