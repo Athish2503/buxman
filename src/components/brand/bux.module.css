@@ -1,0 +1,242 @@
+.bux {
+  display: block;
+  overflow: visible;
+}
+
+.pop,
+.squish,
+.eye,
+.sparki,
+.spin,
+.coin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.squish {
+  transform-origin: 50% 100%;
+}
+
+.pop {
+  transform: scale(1);
+  transform-origin: 50% 100%;
+}
+
+.coin {
+  transform: translateY(-110px);
+}
+
+.spark {
+  opacity: 0;
+}
+
+.sparki {
+  transform: scale(0);
+}
+
+/* ── Splash pose: full 3s entrance + coin drop + idle float ── */
+.poseSplash .pop {
+  transform: scale(0);
+  animation:
+    buxPop 0.55s 0.1s cubic-bezier(0.3, 1.5, 0.5, 1) both,
+    buxFloat 2.4s 2.7s ease-in-out infinite;
+}
+
+.poseSplash .coin {
+  animation: buxCoin 1.3s 0.65s cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+
+.poseSplash .spin {
+  animation: buxSpin 0.5s 0.65s linear 2;
+}
+
+.poseSplash .squish {
+  animation: buxSquish 0.6s 1.95s ease-out both;
+}
+
+.poseSplash .eye {
+  animation: buxBlink 3.4s 2.7s infinite;
+}
+
+.poseSplash .spark {
+  animation: buxShow 0.1s 2s both;
+}
+
+.poseSplash .sparki {
+  animation: buxTwinkle 0.7s 2s ease-out both;
+}
+
+.poseSplash .spark2 {
+  animation-delay: 2.15s;
+}
+
+.poseSplash .spark2 .sparki {
+  animation-delay: 2.15s;
+}
+
+.poseSplash .spark3 {
+  animation-delay: 2.3s;
+}
+
+.poseSplash .spark3 .sparki {
+  animation-delay: 2.3s;
+}
+
+/* ── Idle pose: gentle float & blink ── */
+.poseIdle .pop {
+  transform: scale(1);
+  animation: buxFloat 2.4s ease-in-out infinite;
+}
+
+.poseIdle .eye {
+  animation: buxBlink 3.4s 0.6s infinite;
+}
+
+.poseIdle .coin {
+  display: none;
+}
+
+/* ── Static / Reduced-motion final frame ── */
+.reducedMotion .pop {
+  transform: scale(1);
+  animation: none !important;
+}
+
+.reducedMotion .squish,
+.reducedMotion .eye,
+.reducedMotion .spin {
+  animation: none !important;
+}
+
+.reducedMotion .coin {
+  display: none;
+}
+
+.reducedMotion .spark {
+  opacity: 1;
+  animation: none !important;
+}
+
+.reducedMotion .sparki {
+  transform: scale(1) rotate(90deg);
+  animation: none !important;
+}
+
+@keyframes buxPop {
+  0% {
+    transform: scale(0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes buxFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes buxCoin {
+  0% {
+    transform: translateY(-110px);
+  }
+  45% {
+    transform: translateY(46px);
+  }
+  60% {
+    transform: translateY(18px);
+  }
+  78% {
+    transform: translateY(46px);
+  }
+  100% {
+    transform: translateY(112px);
+  }
+}
+
+@keyframes buxSpin {
+  0% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.1);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes buxSquish {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.1, 0.86);
+  }
+  65% {
+    transform: scale(0.96, 1.1);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes buxBlink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes buxShow {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes buxTwinkle {
+  0% {
+    transform: scale(0) rotate(0deg);
+  }
+  60% {
+    transform: scale(1.3) rotate(90deg);
+  }
+  100% {
+    transform: scale(1) rotate(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poseSplash *,
+  .poseIdle * {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .poseSplash .pop,
+  .poseIdle .pop {
+    transform: scale(1);
+  }
+
+  .poseSplash .coin {
+    display: none;
+  }
+
+  .poseSplash .spark {
+    opacity: 1;
+  }
+
+  .poseSplash .sparki {
+    transform: scale(1) rotate(90deg);
+  }
+}

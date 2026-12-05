@@ -18,8 +18,9 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splashBackground</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_bux_splash</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
+        <item name="android:windowBackground">@drawable/splash_legacy</item>
     </style>
 
     <style name="TranslucentDialogTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">

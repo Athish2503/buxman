@@ -7,12 +7,15 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Base64
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.getcapacitor.BridgeActivity
@@ -20,6 +23,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 
 class MainActivity : BridgeActivity() {
+    private var keepSplashOnScreen: Boolean = true
     private var pendingTransaction: String? = null
     private var transactionReceiver: BroadcastReceiver? = null
     private var safeTopDp: Int = 0
@@ -28,6 +32,12 @@ class MainActivity : BridgeActivity() {
     private var safeRightDp: Int = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
+        Handler(Looper.getMainLooper()).postDelayed({
+            keepSplashOnScreen = false
+        }, 6000L)
+
         registerPlugin(FinancialNotificationPlugin::class.java)
         super.onCreate(savedInstanceState)
 
@@ -94,6 +104,13 @@ class MainActivity : BridgeActivity() {
     }
 
     inner class NativeBridge {
+        @JavascriptInterface
+        fun hideSplash() {
+            runOnUiThread {
+                keepSplashOnScreen = false
+            }
+        }
+
         @JavascriptInterface
         fun getSafeAreaInsets(): String {
             return "{\"top\":$safeTopDp,\"bottom\":$safeBottomDp,\"left\":$safeLeftDp,\"right\":$safeRightDp}"

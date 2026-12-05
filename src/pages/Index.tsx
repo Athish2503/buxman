@@ -54,7 +54,7 @@ const pageVariants = {
   exit: { opacity: 0 },
 };
 
-const Index = () => {
+const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
   const reduceMotion = useReducedMotion();
   const [expenses, setExpenses] = useState(() => storageService.getExpenses());
   const [logs, setLogs] = useState(() => fuelService.getLogs());
@@ -200,7 +200,7 @@ const Index = () => {
   const hideDock = dockHiddenByScroll || !!activeLifeModule || autoOpenExpenseForm;
 
   return (
-    <BiometricLock enabled={!!settings.biometricLock}>
+    <BiometricLock enabled={!!settings.biometricLock} deferPrompt={splashActive}>
       <PermissionGuard>
         <GlobalLiveWorkoutBar />
 

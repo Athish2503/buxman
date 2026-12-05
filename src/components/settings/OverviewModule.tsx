@@ -220,6 +220,15 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
             subtitle="Native bridge & notification logs"
             onClick={() => routerNavigate('/diagnostics')}
           />
+          {import.meta.env.DEV && (
+            <ListRow
+              icon={Terminal}
+              iconColor="#5659E8"
+              title="Replay Splash Screen"
+              subtitle="Dev-only: preview cold-start Bux animation"
+              onClick={() => window.dispatchEvent(new CustomEvent('dev-replay-splash'))}
+            />
+          )}
         </div>
       </section>
 

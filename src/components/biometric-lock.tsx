@@ -9,9 +9,11 @@ import { haptics } from '@/lib/haptics';
 interface BiometricLockProps {
   children: React.ReactNode;
   enabled: boolean;
+  /** When true, holds the lock screen without triggering the native prompt until splash dismisses. */
+  deferPrompt?: boolean;
 }
 
-export function BiometricLock({ children, enabled }: BiometricLockProps) {
+export function BiometricLock({ children, enabled, deferPrompt = false }: BiometricLockProps) {
   const [isLocked, setIsLocked] = useState(enabled);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const isAuthenticatingRef = useRef(false);
@@ -19,8 +21,8 @@ export function BiometricLock({ children, enabled }: BiometricLockProps) {
 
   useEffect(() => {
     if (enabled) {
-      // If we are currently locked, try to auth immediately
-      if (isLocked && !isAuthenticatingRef.current) {
+      // If we are currently locked and splash has dismissed, try to auth immediately
+      if (isLocked && !deferPrompt && !isAuthenticatingRef.current) {
         handleAuth();
       }
       
@@ -60,18 +62,17 @@ export function BiometricLock({ children, enabled }: BiometricLockProps) {
     } else {
       setIsLocked(false);
     }
-  }, [enabled, isLocked]);
+  }, [enabled, isLocked, deferPrompt]);
 
-  // Handle re-auth when isLocked becomes true
+  // Handle re-auth when isLocked becomes true and splash is no longer active
   useEffect(() => {
-    if (enabled && isLocked && !isAuthenticatingRef.current) {
-      // Add a small delay for the initial load to prevent collision with splash screen exit animations
+    if (enabled && isLocked && !deferPrompt && !isAuthenticatingRef.current) {
       const timer = setTimeout(() => {
         handleAuth();
-      }, 500);
+      }, 150);
       return () => clearTimeout(timer);
     }
-  }, [isLocked, enabled]);
+  }, [isLocked, enabled, deferPrompt]);
 
   const handleAuth = async () => {
     if (isAuthenticatingRef.current) return;
