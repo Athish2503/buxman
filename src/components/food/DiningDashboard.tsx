@@ -13,6 +13,7 @@ import { Capacitor } from '@capacitor/core';
 import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { ExperienceCard } from './ExperienceCard';
 import { DiningEntryForm } from './DiningEntryForm';
+import { EmptyState } from '@/components/ui/m';
 import { ShareExperienceModal } from './ShareExperienceModal';
 import { CulinaryMap } from './CulinaryMap';
 import { RecommendationCard } from './RecommendationCard';
@@ -492,22 +493,17 @@ export function DiningDashboard() {
       {/* Dynamic Content Area */}
       {activeSection === 'recommendations' ? (
         filteredRecommendations.length === 0 ? (
-          <div className="py-24 flex flex-col items-center justify-center text-center space-y-5">
-            <div className="h-20 w-20 rounded-2xl bg-surface-2 border border-border flex items-center justify-center shadow-sm">
-              <Sparkles className="h-9 w-9 text-primary" strokeWidth={1.6} />
-            </div>
-            <div className="max-w-xs space-y-1.5">
-              <h3 className="text-xl font-semibold tracking-tight text-foreground">Wishlist is empty</h3>
-              <p className="text-muted-foreground text-sm">Save restaurant recommendations, what to try there, and who recommended them to try later.</p>
-            </div>
-            <Button 
-              variant="outline" 
-              onClick={() => setIsRecEntryFormOpen(true)}
-              className="h-10 px-6 rounded-xl border-border text-primary hover:bg-selected font-medium text-xs"
-            >
-              Add recommendation
-            </Button>
-          </div>
+          <EmptyState
+            icon={Sparkles}
+            mascot={recommendations.length === 0}
+            message={
+              recommendations.length === 0
+                ? 'Wishlist is empty. Save restaurant recommendations and dishes to try later.'
+                : 'No recommendations match your current filter.'
+            }
+            ctaLabel={recommendations.length === 0 ? 'Add recommendation' : undefined}
+            onCta={recommendations.length === 0 ? () => setIsRecEntryFormOpen(true) : undefined}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <AnimatePresence mode="popLayout">

@@ -84,6 +84,7 @@ export function TripsModule() {
       {trips.length === 0 ? (
         <EmptyState
           icon={Plane}
+          mascot
           message="No trips yet. Create a trip to track group expenses and settle up."
           ctaLabel="Create trip"
           onCta={() => setIsCreating(true)}

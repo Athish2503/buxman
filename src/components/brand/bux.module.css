@@ -3,25 +3,42 @@
   overflow: visible;
 }
 
+/* Shared transform helpers */
 .pop,
 .squish,
 .eye,
 .sparki,
 .spin,
-.coin {
+.coin,
+.loadingBody,
+.loadingCoin,
+.loadingEyes,
+.loadingLid,
+.emptyBody,
+.emptyGhost,
+.emptyLid,
+.successJump,
+.successTab,
+.successBadge,
+.successConf {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.squish {
+.squish,
+.pop,
+.loadingBody,
+.emptyBody,
+.successJump {
   transform-origin: 50% 100%;
 }
 
-.pop {
-  transform: scale(1);
-  transform-origin: 50% 100%;
+/* Primary-container disc for light/dark/true-black surfaces */
+.disc {
+  fill: hsl(var(--primary-container));
 }
 
+/* ── 1. Splash pose: pop -> coin drop -> squish -> sparkles -> idle float ── */
 .coin {
   transform: translateY(-110px);
 }
@@ -34,7 +51,6 @@
   transform: scale(0);
 }
 
-/* ── Splash pose: full 3s entrance + coin drop + idle float ── */
 .poseSplash .pop {
   transform: scale(0);
   animation:
@@ -82,7 +98,7 @@
   animation-delay: 2.3s;
 }
 
-/* ── Idle pose: gentle float & blink ── */
+/* ── 2. Idle pose: gentle float & blink ── */
 .poseIdle .pop {
   transform: scale(1);
   animation: buxFloat 2.4s ease-in-out infinite;
@@ -92,36 +108,103 @@
   animation: buxBlink 3.4s 0.6s infinite;
 }
 
-.poseIdle .coin {
-  display: none;
+/* ── 3. Loading pose: 3-coin juggle, eye darting, o-mouth, bob ── */
+.poseLoading .loadingBody {
+  animation: buxBob 1.2s ease-in-out infinite;
 }
 
-/* ── Static / Reduced-motion final frame ── */
-.reducedMotion .pop {
+.poseLoading .loadingCoin {
+  animation: buxHop 1.2s ease-in-out infinite;
+}
+
+.poseLoading .loadingCoin2 {
+  animation-delay: 0.15s;
+}
+
+.poseLoading .loadingCoin3 {
+  animation-delay: 0.3s;
+}
+
+.poseLoading .loadingEyes {
+  animation: buxLook 2.4s ease-in-out infinite;
+}
+
+.poseLoading .loadingLid {
+  animation: buxBlink 3s infinite;
+}
+
+/* ── 4. Empty pose: gentle sway, blink, floating ghost coin ── */
+.poseEmpty .emptyBody {
+  animation: buxSway 3.2s ease-in-out infinite;
+}
+
+.poseEmpty .emptyGhost {
+  animation: buxGhost 2.4s ease-in-out infinite;
+}
+
+.poseEmpty .emptyLid {
+  animation: buxBlink 3.6s infinite;
+}
+
+/* ── 5. Success pose: jump, wave tab, confetti burst, check badge ── */
+.successBadge {
+  transform: scale(0);
+}
+
+.successConf {
+  opacity: 0;
+}
+
+.successTab {
+  transform-origin: 0 50%;
+}
+
+.poseSuccess .successJump {
+  animation: buxJump 1s 0.1s ease-out both;
+}
+
+.poseSuccess .successBadge {
+  animation: buxBadge 0.5s 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.poseSuccess .successTab {
+  animation: buxWave 0.5s 0.3s ease-in-out 3 alternate;
+}
+
+.poseSuccess .successConf {
+  animation: buxBurst 1.1s 0.45s ease-out both;
+}
+
+/* ── Static / Reduced-motion final frames ── */
+.staticFrame * {
+  animation: none !important;
+}
+
+.staticFrame .pop {
   transform: scale(1);
-  animation: none !important;
 }
 
-.reducedMotion .squish,
-.reducedMotion .eye,
-.reducedMotion .spin {
-  animation: none !important;
-}
-
-.reducedMotion .coin {
+.staticFrame .coin {
   display: none;
 }
 
-.reducedMotion .spark {
+.staticFrame .spark {
   opacity: 1;
-  animation: none !important;
 }
 
-.reducedMotion .sparki {
+.staticFrame .sparki {
   transform: scale(1) rotate(90deg);
-  animation: none !important;
 }
 
+.staticFrame .successBadge {
+  transform: scale(1);
+}
+
+.staticFrame .successConf {
+  opacity: 0;
+}
+
+/* ── Keyframes ── */
 @keyframes buxPop {
   0% {
     transform: scale(0);
@@ -215,28 +298,137 @@
   }
 }
 
+@keyframes buxBob {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.03, 0.97);
+  }
+}
+
+@keyframes buxHop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-26px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes buxLook {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes buxSway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes buxGhost {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes buxJump {
+  0% {
+    transform: scale(1, 1);
+  }
+  20% {
+    transform: scale(1.1, 0.88);
+  }
+  50% {
+    transform: translateY(-24px) scale(0.96, 1.07);
+  }
+  78% {
+    transform: translateY(0) scale(1.07, 0.92);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes buxBadge {
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes buxWave {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-28deg);
+  }
+}
+
+@keyframes buxBurst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(1) rotate(200deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .poseSplash *,
-  .poseIdle * {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
+  .bux * {
+    animation: none !important;
   }
 
-  .poseSplash .pop,
-  .poseIdle .pop {
+  .pop {
     transform: scale(1);
   }
 
-  .poseSplash .coin {
+  .coin {
     display: none;
   }
 
-  .poseSplash .spark {
+  .spark {
     opacity: 1;
   }
 
-  .poseSplash .sparki {
+  .sparki {
     transform: scale(1) rotate(90deg);
+  }
+
+  .successBadge {
+    transform: scale(1);
+  }
+
+  .successConf {
+    opacity: 0;
   }
 }

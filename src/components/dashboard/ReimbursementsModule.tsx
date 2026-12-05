@@ -20,6 +20,7 @@ import {
   FormField,
   MobileInput,
 } from '@/components/ui/m';
+import { BuxLoading } from '@/components/brand/BuxLoading';
 
 interface ReimbursementsModuleProps {
   expenses: Expense[];
@@ -368,6 +369,13 @@ export function ReimbursementsModule({
                 onChange={(e) => setShareMessage(e.target.value)}
               />
             </FormField>
+
+            {isGenerating && (
+              <BuxLoading
+                variant="inline"
+                messages={['Building claim PDF', 'Formatting receipts', 'Almost there']}
+              />
+            )}
           </div>
         )}
       </Sheet>

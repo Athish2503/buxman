@@ -12,6 +12,7 @@ import NotFound from "./pages/NotFound";
 import { storageEngine } from "./lib/storage-engine";
 
 import { SplashScreen } from "./components/brand/SplashScreen";
+import { BuxMilestoneHost } from "./components/brand/BuxMilestone";
 import { useTransactionListener } from "./hooks/useTransactionListener";
 import { FinancialPermissionGuidance } from "./components/financial-permission-guidance";
 import { permissions } from "./lib/permissions";
@@ -135,6 +136,7 @@ const App = () => {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <ThemeEngine />
+        <BuxMilestoneHost />
           <DynauraToaster
             position="top"
             offset={14}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { toast } from '@/lib/toast';
+import { triggerBuxMilestone } from '@/lib/bux-milestone';
 
 import { Expense, ExpenseStatus } from '@/types/expense';
 import { storageService } from '@/lib/storage';
@@ -145,10 +146,18 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
   }, [navigateToLegacyTab]);
 
   const handleAddExpense = (expense: Expense) => {
+    const isFirstExpense = expenses.length === 0;
     const updated = storageService.addExpense(expense);
     setExpenses(updated);
     toast.success('Expense added');
     haptics.success();
+    if (isFirstExpense) {
+      triggerBuxMilestone({
+        type: 'first-expense',
+        title: 'First expense logged!',
+        subtitle: 'Bux is officially keeping count.',
+      });
+    }
   };
 
   const handleUpdateExpense = (expense: Expense) => {

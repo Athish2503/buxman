@@ -14,6 +14,8 @@ import { googleDriveService } from '@/lib/google-drive';
 import { settingsService } from '@/lib/settings';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { BuxLoading } from '@/components/brand/BuxLoading';
+import { triggerBuxMilestone } from '@/lib/bux-milestone';
 
 interface DataManagementModuleProps {
   onBack: () => void;
@@ -377,6 +379,11 @@ export function DataManagementModule({
                       setIsSyncing(true);
                       try {
                         await googleDriveService.backup();
+                        triggerBuxMilestone({
+                          type: 'backup-completed',
+                          title: 'Backup complete',
+                          subtitle: 'Your data is safely backed up.',
+                        });
                       } finally {
                         setIsSyncing(false);
                       }
@@ -403,6 +410,13 @@ export function DataManagementModule({
                     <span className="text-[10px] uppercase tracking-widest">Restore Now</span>
                   </Button>
                 </div>
+
+                {isSyncing && (
+                  <BuxLoading
+                    variant="inline"
+                    messages={['Syncing your backup', 'Sorting your data', 'Almost there']}
+                  />
+                )}
 
                 <div className="flex justify-end pt-2">
                   <Button

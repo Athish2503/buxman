@@ -299,18 +299,33 @@ export function ExpenseList({
       {dayGroups.length === 0 ? (
         <EmptyState
           icon={Receipt}
+          mascot={!search && activeFilterCount === 0}
           message={
             search || activeFilterCount > 0
               ? 'No expenses match your current filters.'
-              : 'No expenses logged yet.'
+              : initialFilterType === 'reimbursable'
+                ? 'No claims yet. Mark an expense as reimbursable to track claims.'
+                : 'No expenses yet. Add your first expense and Bux will start keeping count.'
           }
-          ctaLabel={activeFilterCount > 0 || search ? 'Reset filters' : undefined}
+          ctaLabel={
+            search || activeFilterCount > 0
+              ? 'Reset filters'
+              : initialFilterType === 'reimbursable'
+                ? 'Add claim'
+                : 'Add first expense'
+          }
           onCta={() => {
-            setSearch('');
-            setFilterCategory('all');
-            setFilterStatus('all');
-            setFilterDateRange('all');
-            setFilterTripId('all');
+            if (search || activeFilterCount > 0) {
+              setSearch('');
+              setFilterCategory('all');
+              setFilterStatus('all');
+              setFilterDateRange('all');
+              setFilterTripId('all');
+            } else {
+              window.dispatchEvent(
+                new CustomEvent('app-deep-link', { detail: { url: 'add-expense' } })
+              );
+            }
           }}
         />
       ) : (

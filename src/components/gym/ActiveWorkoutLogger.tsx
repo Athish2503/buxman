@@ -17,6 +17,7 @@ import { gymService } from '@/lib/gym-storage';
 import { haptics } from '@/lib/haptics';
 import { audio } from '@/lib/audio';
 import { toast } from '@/lib/toast';
+import { triggerBuxMilestone } from '@/lib/bux-milestone';
 import { cn } from '@/lib/utils';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
 import { SpotifyGymWidget } from './SpotifyGymWidget';
@@ -231,6 +232,11 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     haptics.heavy();
     toast.success('Workout completed!');
+    triggerBuxMilestone({
+      type: 'workout-finished',
+      title: 'Workout complete!',
+      subtitle: 'Great session logged.',
+    });
     onFinish();
   };
 

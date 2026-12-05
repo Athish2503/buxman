@@ -22,6 +22,7 @@ import { tripService } from '@/lib/trip-service';
 import { settingsService } from '@/lib/settings';
 import { cn, formatCurrency } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
+import { triggerBuxMilestone } from '@/lib/bux-milestone';
 import { toast } from '@/lib/toast';
 import { audio } from '@/lib/audio';
 import { FriendSearchSelector } from '@/components/split/FriendSearchSelector';
@@ -257,9 +258,19 @@ export function SplitsModule() {
     storageService.updateExpense(updated);
     haptics.success();
     toast.success('Marked as settled');
+    triggerBuxMilestone({
+      type: 'split-settled',
+      title: 'Split settled!',
+      subtitle: 'Balance marked as paid.',
+    });
   };
 
   const handleSettleAllForPerson = (person: PersonBalance) => {
+    triggerBuxMilestone({
+      type: 'split-settled',
+      title: 'Split settled!',
+      subtitle: `All squared up with ${person.contactName}.`,
+    });
     person.unpaidExpenses.forEach((u) => handleMarkSplitPaid(u, person.contactId));
     setSettlePerson(null);
     setActivePersonId(null);
@@ -473,9 +484,14 @@ export function SplitsModule() {
       {filteredPeople.length === 0 ? (
         <EmptyState
           icon={Users}
-          message="All settled up! No pending split balances."
-          ctaLabel="Log an IOU"
-          onCta={() => setIsIouOpen(true)}
+          mascot={peopleBalances.length === 0}
+          message={
+            peopleBalances.length === 0
+              ? 'All settled up! No pending split balances.'
+              : 'No split balances match your filter.'
+          }
+          ctaLabel={peopleBalances.length === 0 ? 'Log an IOU' : undefined}
+          onCta={peopleBalances.length === 0 ? () => setIsIouOpen(true) : undefined}
         />
       ) : (
         <div className="space-y-2">

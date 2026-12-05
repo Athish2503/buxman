@@ -9,6 +9,7 @@ import { generateExpensesPDF } from '@/lib/pdf-generator';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency, cn, rewardBurst } from '@/lib/utils';
+import { triggerBuxMilestone } from '@/lib/bux-milestone';
 import { haptics } from '@/lib/haptics';
 import { settingsService } from '@/lib/settings';
 import { getCategoryConfig } from '@/lib/categories';
@@ -53,6 +54,11 @@ export function SentReportsList({ expenses }: SentReportsListProps) {
     rewardBurst();
     reimbursementService.markAsReimbursed(report.id);
     toast.success(`Report ${report.invoiceNo} marked as reimbursed!`);
+    triggerBuxMilestone({
+      type: 'claim-reimbursed',
+      title: 'Claim reimbursed',
+      subtitle: `Report ${report.invoiceNo} settled.`,
+    });
   };
 
   const handleResharePDF = async (report: ReimbursementReport, e: React.MouseEvent) => {

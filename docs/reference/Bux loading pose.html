@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bux loading pose</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#F5F5F8;--text:#24242D;--muted:#676773;--card:#fff;--line:#EBEBF0;--pill:#E6E7FD;--pill-fg:#2B2D8F;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111116;--text:#F3F3F8;--muted:#9F9FB2;--card:#1E1E28;--line:#2D2D3A;--pill:#25264A;--pill-fg:#C9CAFB}}
+:root[data-theme="dark"]{--bg:#111116;--text:#F3F3F8;--muted:#9F9FB2;--card:#1E1E28;--line:#2D2D3A;--pill:#25264A;--pill-fg:#C9CAFB}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 16px 40px}
+h1{font:800 22px 'Plus Jakarta Sans',system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+h2{font:800 15px 'Plus Jakarta Sans',system-ui,sans-serif;margin:0 0 10px}
+p.sub{margin:0;color:var(--muted);text-align:center;max-width:340px}
+.card{width:min(340px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px}
+.hero{border-radius:24px;aspect-ratio:1/1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.22),transparent 55%),linear-gradient(135deg,#4346C8 0%,#5659E8 55%,#7374F0 100%)}
+.hero svg{width:52%}
+.msg{color:#fff;font:600 15px Inter,system-ui,sans-serif;display:flex;align-items:baseline;gap:1px}
+.msg .d{display:inline-block;animation:dot 1.2s infinite}
+.msg .d:nth-child(2){animation-delay:.2s}.msg .d:nth-child(3){animation-delay:.4s}
+.row{display:flex;align-items:center;gap:12px;background:var(--pill);color:var(--pill-fg);border-radius:16px;padding:10px 14px;font-weight:600;font-size:14px}
+.row svg{width:44px;flex:none}
+.bux .coin,.bux .eyes,.bux .body{transform-box:fill-box;transform-origin:center}
+.bux .body{transform-origin:50% 100%;animation:bob 1.2s ease-in-out infinite}
+.bux .coin{animation:hop 1.2s ease-in-out infinite}
+.bux .c2{animation-delay:.15s}.bux .c3{animation-delay:.3s}
+.bux .eyes{animation:look 2.4s ease-in-out infinite}
+.bux .lid{transform-box:fill-box;transform-origin:center;animation:blink 3s infinite}
+@keyframes bob{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+@keyframes hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-26px)}60%{transform:translateY(0)}}
+@keyframes look{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-3px);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
+ul b{color:var(--text)}
+</style>
+</head>
+<body>
+<h1>Bux: loading pose</h1>
+<p class="sub">Bux juggles three coins while looking around. Use it for waits longer than about a second.</p>
+
+<div class="card">
+<div class="hero">
+<div id="big"></div>
+<div class="msg">Counting your coins<span class="d">.</span><span class="d">.</span><span class="d">.</span></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Small inline version</h2>
+<div class="row"><div id="small"></div><span>Syncing your claims…</span></div>
+</div>
+
+<div class="card">
+<h2>Where to use it</h2>
+<ul>
+<li><b>Full-screen waits:</b> OCR scanning, importing from SMS, building a claim PDF, restoring a backup.</li>
+<li><b>Inline waits:</b> sheets and cards that fetch or compute, at 40–48px next to a status line.</li>
+<li><b>Not for lists:</b> keep skeleton rows for expense, claim and dining lists, since they keep the layout stable.</li>
+<li><b>Rotating messages:</b> “Counting your coins”, “Sorting your receipts”, “Almost there”. Switch every 2–3 seconds on long waits.</li>
+<li><b>Accessibility:</b> pair it with a text status and <code>aria-live="polite"</code>. With reduced motion on, show the static pose.</li>
+</ul>
+</div>
+
+<svg id="bux" class="bux" viewBox="0 -60 200 280" role="img" aria-label="Bux juggling three coins while loading" style="display:none">
+<ellipse cx="100" cy="204" rx="52" ry="8" fill="#000" opacity=".18"/>
+<g class="coin c1"><circle cx="66" cy="38" r="12" fill="#FFC857" stroke="#E3A440" stroke-width="2.5"/><text x="66" y="43" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="13" fill="#B97A12">₹</text></g>
+<g class="coin c2"><circle cx="100" cy="30" r="12" fill="#FFC857" stroke="#E3A440" stroke-width="2.5"/><text x="100" y="35" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="13" fill="#B97A12">₹</text></g>
+<g class="coin c3"><circle cx="134" cy="38" r="12" fill="#FFC857" stroke="#E3A440" stroke-width="2.5"/><text x="134" y="43" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="13" fill="#B97A12">₹</text></g>
+<g class="body">
+<rect x="150" y="112" width="26" height="36" rx="13" fill="#E6E7FD"/><circle cx="163" cy="130" r="5" fill="#5659E8"/>
+<rect x="40" y="70" width="120" height="124" rx="38" fill="#fff"/>
+<rect x="72" y="70" width="56" height="9" rx="4.5" fill="#383BB5"/>
+<ellipse cx="76" cy="196" rx="16" ry="7" fill="#E6E7FD"/><ellipse cx="124" cy="196" rx="16" ry="7" fill="#E6E7FD"/>
+<g class="eyes"><g class="lid"><ellipse cx="79" cy="122" rx="7" ry="9" fill="#24242D"/><ellipse cx="121" cy="122" rx="7" ry="9" fill="#24242D"/></g>
+<circle cx="81" cy="118" r="2.4" fill="#fff"/><circle cx="123" cy="118" r="2.4" fill="#fff"/></g>
+<circle cx="64" cy="143" r="8" fill="#FFB3C1" opacity=".75"/><circle cx="136" cy="143" r="8" fill="#FFB3C1" opacity=".75"/>
+<ellipse cx="100" cy="148" rx="6" ry="5" fill="#24242D"/>
+</g>
+</svg>
+
+<script>
+(function(){
+var src=document.getElementById('bux');
+['big','small'].forEach(function(id){
+var c=src.cloneNode(true);c.removeAttribute('id');c.style.display='block';
+if(id==='small'){c.setAttribute('aria-hidden','true');}
+document.getElementById(id).appendChild(c);
+});
+})();
+</script>
+</body>
+</html>

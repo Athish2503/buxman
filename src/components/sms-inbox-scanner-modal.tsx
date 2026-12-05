@@ -21,6 +21,7 @@ import {
   StatTile,
   Card,
 } from '@/components/ui/m';
+import { BuxLoading } from '@/components/brand/BuxLoading';
 
 interface SmsInboxScannerModalProps {
   isOpen: boolean;
@@ -236,6 +237,14 @@ export function SmsInboxScannerModal({
             ]}
           />
         </div>
+
+        {/* Scanning Loading State */}
+        {isScanning && (
+          <BuxLoading
+            variant="hero"
+            messages={['Scanning SMS inbox', 'Sorting your receipts', 'Checking for duplicates']}
+          />
+        )}
 
         {/* Results Summary */}
         {scanResult && (

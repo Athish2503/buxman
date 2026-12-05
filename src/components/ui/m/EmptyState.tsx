@@ -2,6 +2,7 @@ import React from 'react';
 import { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
+import { Bux } from '@/components/brand/Bux';
 
 export interface EmptyStateProps {
   icon: LucideIcon;
@@ -9,6 +10,7 @@ export interface EmptyStateProps {
   ctaLabel?: string;
   onCta?: () => void;
   tintColor?: string;
+  mascot?: boolean;
   className?: string;
 }
 
@@ -18,6 +20,7 @@ export function EmptyState({
   ctaLabel,
   onCta,
   tintColor,
+  mascot = false,
   className,
 }: EmptyStateProps) {
   return (
@@ -27,15 +30,21 @@ export function EmptyState({
         className
       )}
     >
-      <div
-        className="h-14 w-14 rounded-tile flex items-center justify-center mb-4"
-        style={{
-          backgroundColor: tintColor ? `${tintColor}1F` : 'hsl(var(--primary-container))',
-          color: tintColor || 'hsl(var(--on-primary-container))',
-        }}
-      >
-        <Icon className="h-7 w-7" strokeWidth={1.8} />
-      </div>
+      {mascot ? (
+        <div className="mb-3">
+          <Bux pose="empty" size={140} surface="surface" decorative />
+        </div>
+      ) : (
+        <div
+          className="h-14 w-14 rounded-tile flex items-center justify-center mb-4"
+          style={{
+            backgroundColor: tintColor ? `${tintColor}1F` : 'hsl(var(--primary-container))',
+            color: tintColor || 'hsl(var(--on-primary-container))',
+          }}
+        >
+          <Icon className="h-7 w-7" strokeWidth={1.8} />
+        </div>
+      )}
       <p className="type-body text-muted-foreground max-w-[260px]">{message}</p>
       {ctaLabel && onCta && (
         <button

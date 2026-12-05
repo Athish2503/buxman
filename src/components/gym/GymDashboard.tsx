@@ -8,6 +8,7 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine
 } from 'recharts';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/m';
 import { WorkoutLog, BodyMetricLog, WorkoutRoutine } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
 import { GymEntryForm } from './GymEntryForm';
@@ -387,22 +388,17 @@ export const GymDashboard: React.FC = () => {
           </div>
 
           {workoutLogs.length === 0 ? (
-            <div className="text-center py-12 bg-card/40 border border-border/40 rounded-2xl p-6">
-              <Dumbbell className="w-10 h-10 text-muted-foreground mx-auto mb-2 opacity-50" />
-              <h4 className="text-sm font-semibold text-foreground">No activities logged yet</h4>
-              <p className="text-xs text-muted-foreground max-w-xs mx-auto mt-1 mb-4">
-                Log a workout or sport session (Badminton, Run, Walk, Biking) using Quick Log.
-              </p>
-              <Button
-                onClick={() => {
-                  setEditingLog(null);
-                  setIsGymFormOpen(true);
-                }}
-                className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold"
-              >
-                Log Activity
-              </Button>
-            </div>
+            <EmptyState
+              icon={Dumbbell}
+              mascot
+              message="No activities logged yet. Log a workout or sport session to get started."
+              ctaLabel="Log Activity"
+              onCta={() => {
+                setEditingLog(null);
+                setIsGymFormOpen(true);
+              }}
+              tintColor="#36A66B"
+            />
           ) : (
             <div className="space-y-2">
               {workoutLogs

@@ -14,6 +14,7 @@ import { useLongPress } from '@/hooks/useLongPress';
 import { notificationService } from '@/lib/notifications';
 import { ImageViewer } from './image-viewer';
 import { ocrService, ParsedOCRData } from '@/lib/ocr-service';
+import { BuxLoading } from '@/components/brand/BuxLoading';
 
 interface ReceiptWalletProps {
   expenses: Expense[];
@@ -224,15 +225,13 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
                 <div className="absolute inset-0 bg-black/10" />
               </div>
 
-              <div className="w-full space-y-2">
-                <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider text-primary">
-                  <span>{ocrStatus}</span>
-                  <span className="font-mono">{Math.floor(ocrProgress * 100)}%</span>
-                </div>
-                
-                {/* Custom glowing progress bar */}
+              <div className="w-full space-y-2.5">
+                <BuxLoading
+                  variant="inline"
+                  status={`${ocrStatus || 'Scanning receipt'} (${Math.floor(ocrProgress * 100)}%)`}
+                />
                 <div className="h-[6px] w-full bg-white/5 rounded-full overflow-hidden relative">
-                  <motion.div 
+                  <motion.div
                     className="absolute top-0 bottom-0 left-0 bg-gradient-primary rounded-full shadow-[0_0_8px_#8b5cf6]"
                     animate={{ width: `${ocrProgress * 100}%` }}
                     transition={{ duration: 0.1 }}

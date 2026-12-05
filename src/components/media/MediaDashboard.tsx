@@ -8,6 +8,7 @@ import {
   FolderHeart, Bookmark, Layers
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/m';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -701,30 +702,18 @@ export function MediaDashboard() {
       {/* ── Recommendations Grid / Kanban View ────────────────────────── */}
       <AnimatePresence mode="popLayout">
         {filteredList.length === 0 ? (
-          <motion.div
+          <EmptyState
             key="media-empty"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="py-16 flex flex-col items-center justify-center text-center space-y-4 glass rounded-[2.5rem] border border-border/30"
-          >
-            <div className="h-16 w-16 rounded-3xl bg-muted/30 flex items-center justify-center text-muted-foreground animate-pulse">
-              <Film className="h-8 w-8" />
-            </div>
-            <div>
-              <p className="font-bold text-base">No Recommendations Found</p>
-              <p className="text-xs text-muted-foreground max-w-xs mt-1 px-4">
-                {mediaList.length === 0
-                  ? "Your watchlist is empty. Ask friends for their favorite movies & series and log them here! 🎬"
-                  : "No items match your active search filter constraints. Try clearing filters."}
-              </p>
-            </div>
-            {mediaList.length === 0 && (
-              <Button onClick={handleOpenAdd} className="rounded-xl h-9 text-xs font-bold bg-primary text-white mt-2 px-4">
-                Log First Recommendation
-              </Button>
-            )}
-          </motion.div>
+            icon={Film}
+            mascot={mediaList.length === 0}
+            message={
+              mediaList.length === 0
+                ? 'Your watchlist is empty. Log movies & series recommended by friends!'
+                : 'No items match your active search filter constraints.'
+            }
+            ctaLabel={mediaList.length === 0 ? 'Log First Recommendation' : undefined}
+            onCta={mediaList.length === 0 ? handleOpenAdd : undefined}
+          />
         ) : viewMode === 'kanban' ? (
           <motion.div
             key="media-kanban"
