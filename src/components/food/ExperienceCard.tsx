@@ -16,6 +16,7 @@ import { format } from 'date-fns';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { FullScreenSheet } from '@/components/ui/m';
 
 interface ExperienceCardProps {
   experience: DiningExperience;
@@ -176,73 +177,40 @@ export const ExperienceCard = forwardRef<HTMLDivElement, ExperienceCardProps>(({
   }
 
   const cardContent = (
-    <div className="flex flex-col h-full">
-      {/* Sleek Typographic Header Panel */}
-      <div className="relative shrink-0 py-12 px-8 border-b border-white/5 bg-gradient-to-br from-primary/15 via-background/60 to-secondary/10 overflow-hidden">
-        {/* Abstract Glowing Mesh Backgrounds */}
-        <div className="absolute -top-12 -right-12 w-64 h-64 bg-primary/10 rounded-full blur-[60px] pointer-events-none" />
-        <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-secondary/5 rounded-full blur-[40px] pointer-events-none" />
-        
-        {/* Floating Headers */}
-        <div className="flex justify-between items-center mb-10 relative z-10">
-          <button 
-            onClick={(e) => { e.stopPropagation(); onClose?.(); }}
-            className="h-11 w-11 rounded-xl bg-white/5 backdrop-blur-xl border border-white/10 flex items-center justify-center text-white active:scale-90 hover:bg-white/10 transition-all shadow-xl"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          
-          <div className="flex gap-2">
-            <button 
-              onClick={(e) => { e.stopPropagation(); onShare?.(); }}
-              className="h-11 w-11 rounded-xl bg-white/5 backdrop-blur-xl border border-white/10 flex items-center justify-center text-white active:scale-90 hover:bg-white/10 transition-all shadow-xl"
-            >
-              <Share2 className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Restaurant Info Panel */}
+    <div className="flex flex-col">
+      {/* Typographic Header Panel */}
+      <div className="relative shrink-0 py-6 px-5 border-b border-border bg-surface-2/60 rounded-card overflow-hidden">
         <div className="relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1, duration: 0.4 }}
-          >
-            <div className="flex items-center gap-2.5 mb-4">
-              <Badge className="bg-primary text-white border-none text-[9px] font-black uppercase tracking-widest px-3.5 py-1.5 shadow-glow rounded-full">
-                {cuisine || 'Dining'}
-              </Badge>
-              <div className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-white/90 text-[9px] font-black uppercase tracking-widest">
-                {priceRange === 'budget' ? '₹' : priceRange === 'mid' ? '₹₹' : priceRange === 'premium' ? '₹₹₹' : '₹₹₹₹'}
-              </div>
-              {experience._visitCount && experience._visitCount > 1 && (
-                <div className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-muted-foreground text-[9px] font-black uppercase tracking-widest">
-                  {experience._visitCount} Visits
-                </div>
-              )}
+          <div className="flex items-center gap-2 mb-3 flex-wrap">
+            <Badge className="bg-primary text-primary-foreground border-none type-micro font-semibold px-3 py-1 rounded-full">
+              {cuisine || 'Dining'}
+            </Badge>
+            <div className="px-3 py-1 rounded-full bg-surface-1 border border-border text-foreground type-micro font-semibold">
+              {priceRange === 'budget' ? '₹' : priceRange === 'mid' ? '₹₹' : priceRange === 'premium' ? '₹₹₹' : '₹₹₹₹'}
             </div>
-            
-            <h2 className="text-4xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-              {restaurantName}
-            </h2>
-            
-            <div className="flex flex-wrap items-center gap-4 mt-4 text-white/60 text-[10px] font-black uppercase tracking-wider">
-              <div className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-primary/80" />
-                {visitDate ? format(new Date(visitDate), 'MMMM d, yyyy') : 'Undated Visit'}
+            {experience._visitCount && experience._visitCount > 1 && (
+              <div className="px-3 py-1 rounded-full bg-surface-1 border border-border text-muted-foreground type-micro font-semibold">
+                {experience._visitCount} Visits
               </div>
-              {location?.address && (
-                <>
-                  <div className="h-1 w-1 rounded-full bg-white/20" />
-                  <div className="flex items-center gap-1.5 max-w-[280px] sm:max-w-[400px] truncate">
-                    <MapPin className="h-3.5 w-3.5 text-rose-400" />
-                    <span className="truncate">{location.address}</span>
-                  </div>
-                </>
-              )}
+            )}
+          </div>
+
+          <h2 className="type-title-l text-foreground leading-tight break-words">
+            {restaurantName}
+          </h2>
+
+          <div className="flex flex-wrap items-center gap-3 mt-3 text-muted-foreground type-label">
+            <div className="flex items-center gap-1.5">
+              <Calendar className="h-4 w-4 text-primary shrink-0" />
+              <span>{visitDate ? format(new Date(visitDate), 'MMMM d, yyyy') : 'Undated Visit'}</span>
             </div>
-          </motion.div>
+            {location?.address && (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <MapPin className="h-4 w-4 text-destructive shrink-0" />
+                <span className="truncate">{location.address}</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -395,92 +363,87 @@ export const ExperienceCard = forwardRef<HTMLDivElement, ExperienceCardProps>(({
           </div>
         )}
 
-        {/* Integrated Floating Actions for Expanded View */}
-        <div className="fixed bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-background via-background/95 to-transparent border-t border-white/5 backdrop-blur-md z-50">
-          <div className="max-w-3xl mx-auto flex flex-row items-center gap-2.5 w-full">
-            <Button 
-              onClick={(e) => { e.stopPropagation(); onEdit?.(); }}
-              className="flex-1 h-12 rounded-xl bg-primary text-white hover:opacity-95 font-bold uppercase tracking-wider text-[10px] shadow-glow gap-1.5 border-none transition-all active:scale-95"
-            >
-              <Edit className="h-4 w-4" /> Edit
-            </Button>
-
-            <DiningEntryForm 
-              trigger={
-                <Button 
-                  variant="outline"
-                  className="flex-1 h-12 rounded-xl border border-white/10 bg-white/5 text-white hover:bg-white/10 font-bold uppercase tracking-wider text-[10px] gap-1.5 transition-all active:scale-95"
-                >
-                  <Utensils className="h-4 w-4" /> Revisit
-                </Button>
-              }
-              initialData={{
-                ...experience,
-                id: '', // New ID
-                visitDate: new Date().toISOString(),
-                dishes: [], // Start fresh with dishes
-                overallNotes: '',
-                overallRating: undefined,
-              }}
-            />
-
-            <Button 
-              variant="outline"
-              onClick={(e) => { e.stopPropagation(); handleCopyText(); }}
-              className="h-12 w-12 rounded-xl bg-card border border-white/10 text-white hover:bg-white/5 shrink-0 transition-all active:scale-90 flex items-center justify-center"
-            >
-              {copied ? <Check className="h-4.5 w-4.5 text-emerald-400" /> : <Copy className="h-4.5 w-4.5" />}
-            </Button>
-
-            <Button 
-              variant="outline"
-              onClick={(e) => { e.stopPropagation(); onDelete?.(); }}
-              className="h-12 w-12 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white transition-all shrink-0 active:scale-90 flex items-center justify-center"
-            >
-              <Trash2 className="h-4.5 w-4.5" />
-            </Button>
-          </div>
-        </div>
       </div>
     </div>
   );
 
-  // Expanded View via Portal
-  const expandedOverlay = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/95 backdrop-blur-2xl"
-        onClick={onClose}
-      />
-      <motion.div
-        layoutId={`card-${experience.id}`}
-        drag={isMobile ? "y" : false}
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={isMobile ? { top: 0, bottom: 0.8 } : 0}
-        onDragEnd={(_, info) => {
-          if (info.offset.y > 150 || info.velocity.y > 500) {
-            haptics.light();
-            onClose?.();
-          }
-        }}
-        className="relative w-full h-full sm:h-[94vh] sm:max-w-3xl sm:rounded-[3.5rem] bg-background overflow-hidden sm:border sm:border-white/10 shadow-[0_0_100px_rgba(0,0,0,0.5)] z-10 flex flex-col"
+  const expandedFooter = (
+    <div className="flex items-center gap-2.5 w-full">
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); onEdit?.(); }}
+        className="flex-1 min-h-[48px] rounded-tile bg-primary text-primary-foreground type-label font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
       >
-        {isMobile && (
-          <div className="flex justify-center pt-5 pb-2 shrink-0 bg-transparent absolute top-0 left-0 right-0 z-30 pointer-events-auto cursor-grab active:cursor-grabbing">
-            <div className="h-1.5 w-14 rounded-full bg-white/20 backdrop-blur-md" />
-          </div>
-        )}
-        <div className={cn("flex-1 overflow-y-auto no-scrollbar", isMobile ? "pt-6" : "")}>
-          {cardContent}
-        </div>
-      </motion.div>
+        <Edit className="h-4 w-4" />
+        <span>Edit</span>
+      </button>
+
+      <DiningEntryForm
+        trigger={
+          <button
+            type="button"
+            className="flex-1 min-h-[48px] rounded-tile bg-surface-2 border border-border text-foreground type-label font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+          >
+            <Utensils className="h-4 w-4" />
+            <span>Revisit</span>
+          </button>
+        }
+        initialData={{
+          ...experience,
+          id: '',
+          visitDate: new Date().toISOString(),
+          dishes: [],
+          overallNotes: '',
+          overallRating: undefined,
+        }}
+      />
+
+      <button
+        type="button"
+        aria-label="Copy experience summary"
+        onClick={(e) => { e.stopPropagation(); handleCopyText(); }}
+        className="h-12 w-12 rounded-tile bg-surface-2 border border-border text-foreground shrink-0 flex items-center justify-center active:scale-95 transition-transform"
+      >
+        {copied ? <Check className="h-5 w-5 text-success" /> : <Copy className="h-5 w-5" />}
+      </button>
+
+      <button
+        type="button"
+        aria-label="Delete experience"
+        onClick={(e) => { e.stopPropagation(); onDelete?.(); }}
+        className="h-12 w-12 rounded-tile bg-destructive/15 text-destructive shrink-0 flex items-center justify-center active:scale-95 transition-transform"
+      >
+        <Trash2 className="h-5 w-5" />
+      </button>
     </div>
   );
 
-  return createPortal(expandedOverlay, document.body);
+  return (
+    <FullScreenSheet
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose?.();
+      }}
+      navigationStyle="back"
+      title={restaurantName}
+      subtitle={cuisine || 'Dining'}
+      headerRight={
+        <button
+          type="button"
+          aria-label="Share experience"
+          onClick={(e) => { e.stopPropagation(); onShare?.(); }}
+          className="h-11 w-11 rounded-full flex items-center justify-center text-foreground active:bg-surface-2 transition-colors"
+        >
+          <Share2 className="h-5 w-5" />
+        </button>
+      }
+      footer={expandedFooter}
+    >
+      <div className="pt-2 pb-4">
+        {cardContent}
+      </div>
+    </FullScreenSheet>
+  );
 });
 
 ExperienceCard.displayName = "ExperienceCard";

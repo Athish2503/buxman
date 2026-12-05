@@ -28,24 +28,17 @@ export function Chip({
       ? { backgroundColor: `${tintColor}22`, color: tintColor }
       : undefined;
 
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => {
-        if (disabled) return;
-        haptics.selection();
-        onClick?.();
-      }}
-      style={customStyle}
-      className={cn(
-        'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-full type-label font-medium whitespace-nowrap shrink-0 transition-all active:scale-[0.96] disabled:opacity-45',
-        !selected && 'bg-surface-2 text-muted-foreground',
-        selected && !tintColor && 'bg-primary-container text-primary-on-container font-semibold',
-        selected && tintColor && 'font-semibold',
-        className
-      )}
-    >
+  const sharedClassName = cn(
+    'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full type-label font-medium whitespace-nowrap shrink-0 transition-all',
+    onClick && 'active:scale-[0.96] disabled:opacity-45',
+    !selected && 'bg-surface-2 text-muted-foreground',
+    selected && !tintColor && 'bg-primary-container text-primary-on-container font-semibold',
+    selected && tintColor && 'font-semibold',
+    className
+  );
+
+  const content = (
+    <>
       {Icon && (
         <Icon
           className="h-4 w-4 shrink-0"
@@ -53,6 +46,30 @@ export function Chip({
         />
       )}
       <span>{label}</span>
+    </>
+  );
+
+  if (!onClick) {
+    return (
+      <span style={customStyle} className={sharedClassName}>
+        {content}
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => {
+        if (disabled) return;
+        haptics.selection();
+        onClick();
+      }}
+      style={customStyle}
+      className={sharedClassName}
+    >
+      {content}
     </button>
   );
 }

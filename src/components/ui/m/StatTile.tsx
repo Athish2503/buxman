@@ -41,7 +41,7 @@ export function StatTile({
         }
       }}
       className={cn(
-        'rounded-tile bg-surface-1 p-4 flex flex-col justify-between gap-2.5 min-w-[136px] shadow-xs dark:shadow-none',
+        'rounded-tile bg-surface-1 p-4 flex flex-col justify-between gap-2.5 min-w-0 shadow-xs dark:shadow-none',
         onClick && 'active:scale-[0.98] transition-transform cursor-pointer',
         className
       )}

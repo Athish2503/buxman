@@ -203,14 +203,14 @@ export function ExpenseList({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search merchant, notes, category…"
-                className="w-full min-h-[48px] pl-10 pr-10 rounded-input bg-surface-2 text-foreground type-body placeholder:text-subtle-foreground outline-none border border-primary/40"
+                className="w-full min-h-[48px] pl-10 pr-12 rounded-input bg-surface-2 text-foreground text-[16px] leading-[22px] placeholder:text-subtle-foreground outline-none border border-primary/40"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full flex items-center justify-center text-muted-foreground active:bg-surface-3"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -238,7 +238,7 @@ export function ExpenseList({
                 setSearchOpen(true);
               }}
               aria-label="Search expenses"
-              className="h-10 w-10 shrink-0 rounded-full bg-surface-2 flex items-center justify-center text-muted-foreground active:scale-95 transition-transform"
+              className="h-11 w-11 shrink-0 rounded-full bg-surface-2 flex items-center justify-center text-muted-foreground active:scale-95 transition-transform"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -332,7 +332,7 @@ export function ExpenseList({
         <div className="space-y-5">
           {dayGroups.map((group) => (
             <section key={group.key} className="space-y-2">
-              <div className="sticky top-0 z-10 py-1.5 px-1 bg-background/90 backdrop-blur-sm flex items-center justify-between">
+              <div className="py-1.5 px-1 flex items-center justify-between">
                 <span className="type-label font-semibold text-muted-foreground">
                   {group.label}
                 </span>
@@ -585,17 +585,17 @@ export function ExpenseList({
           <button
             type="button"
             onClick={handleExportCSV}
-            className="min-h-[40px] px-3.5 rounded-full bg-surface-2 type-micro font-semibold text-muted-foreground flex items-center gap-1.5"
+            className="min-h-[44px] px-4 rounded-full bg-surface-2 type-label font-semibold text-muted-foreground flex items-center gap-1.5 active:scale-95 transition-transform"
           >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
+            <FileSpreadsheet className="h-4 w-4" />
             <span>CSV</span>
           </button>
           <button
             type="button"
             onClick={() => setExportDialogOpen(true)}
-            className="min-h-[40px] px-3.5 rounded-full bg-primary-container text-primary-on-container type-micro font-semibold flex items-center gap-1.5"
+            className="min-h-[44px] px-4 rounded-full bg-primary-container text-primary-on-container type-label font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
           >
-            <FileText className="h-3.5 w-3.5" />
+            <FileText className="h-4 w-4" />
             <span>PDF</span>
           </button>
         </div>

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Building,
   Zap,
@@ -37,6 +37,12 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
   const { preference, resolvedTheme, trueBlack, setTheme, setTrueBlack } = useTheme();
   const [settings, setSettings] = useState(() => settingsService.get());
   const lastTapOriginRef = useRef<ThemeTransitionOrigin | undefined>(undefined);
+
+  useEffect(() => {
+    const sync = () => setSettings(settingsService.get());
+    window.addEventListener('settings-updated', sync);
+    return () => window.removeEventListener('settings-updated', sync);
+  }, []);
 
   const profile = settings.userProfile;
   const displayName = profile?.nickname || profile?.name || 'Set up profile';
@@ -125,7 +131,7 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
 
           <div className="flex items-center justify-between pt-1">
             <span className="type-label text-muted-foreground">Accent</span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               {ACCENT_SWATCHES.map((sw) => {
                 const isActive = activeAccent === sw.hex.toLowerCase();
                 return (
@@ -134,12 +140,16 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
                     type="button"
                     aria-label={sw.label}
                     onClick={(e) => handleAccentChange(sw.hex, e)}
-                    className={cn(
-                      'h-8 w-8 rounded-full transition-transform active:scale-90',
-                      isActive && 'ring-2 ring-offset-2 ring-offset-surface-1 ring-foreground scale-110'
-                    )}
-                    style={{ backgroundColor: sw.hex }}
-                  />
+                    className="h-11 w-11 rounded-full flex items-center justify-center transition-transform active:scale-90"
+                  >
+                    <span
+                      className={cn(
+                        'h-7 w-7 rounded-full transition-transform',
+                        isActive && 'ring-2 ring-offset-2 ring-offset-surface-1 ring-foreground scale-110'
+                      )}
+                      style={{ backgroundColor: sw.hex }}
+                    />
+                  </button>
                 );
               })}
             </div>

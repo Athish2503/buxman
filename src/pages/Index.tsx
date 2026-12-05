@@ -211,7 +211,10 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
   return (
     <BiometricLock enabled={!!settings.biometricLock} deferPrompt={splashActive}>
       <PermissionGuard>
-        <GlobalLiveWorkoutBar />
+        <GlobalLiveWorkoutBar
+          dockHidden={hideDock}
+          suppressed={activeLifeModule === 'gym'}
+        />
 
         <div className="min-h-[100dvh] bg-background text-foreground max-w-[480px] mx-auto relative">
           <AnimatePresence mode="wait">

@@ -323,7 +323,7 @@ export function DiningEntryForm({
               type="button"
               onClick={handleScanBillClick}
               disabled={isScanningBill}
-              className="h-9 px-3 rounded-full bg-primary-container text-primary-on-container type-micro font-semibold flex items-center gap-1.5 press-scale disabled:opacity-60"
+              className="min-h-[44px] px-4 rounded-full bg-primary-container text-primary-on-container type-label font-semibold flex items-center gap-1.5 press-scale disabled:opacity-60"
             >
               {isScanningBill ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -389,7 +389,6 @@ export function DiningEntryForm({
                 value={restaurantName}
                 onChange={(e) => setValue('restaurantName', e.target.value, { shouldValidate: true })}
                 placeholder="e.g. Third Wave, Burma Burma"
-                autoFocus
               />
             </FormField>
 

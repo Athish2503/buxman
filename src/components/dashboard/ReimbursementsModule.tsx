@@ -154,7 +154,7 @@ export function ReimbursementsModule({
     <div className="space-y-5">
       {/* Sub-tabs: Claims | Sent reports */}
       <SegmentedControl<'claims' | 'sent'>
-        size="sm"
+        size="md"
         value={subTab}
         onChange={setSubTab}
         options={[
@@ -167,10 +167,10 @@ export function ReimbursementsModule({
         <>
           {/* Summary Hero Card */}
           <Card className="space-y-4">
-            <div className="flex items-baseline justify-between">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
                 <p className="type-label text-muted-foreground">Total claims</p>
-                <p className="type-title-l font-mono tabular-nums text-foreground mt-0.5">
+                <p className="type-title-l font-mono tabular-nums text-foreground mt-0.5 truncate">
                   {formatCurrency(total, settings.currency)}
                 </p>
               </div>
@@ -178,7 +178,7 @@ export function ReimbursementsModule({
                 <button
                   type="button"
                   onClick={openReportWizard}
-                  className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground type-label font-semibold flex items-center gap-1.5 shadow-glow active:scale-95 transition-transform"
+                  className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground type-label font-semibold flex items-center gap-1.5 shadow-glow active:scale-95 transition-transform shrink-0"
                 >
                   <FileText className="h-4 w-4" />
                   <span>Generate report</span>
@@ -200,27 +200,27 @@ export function ReimbursementsModule({
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-1">
-              <div>
-                <p className="type-micro text-muted-foreground flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-warning" /> Pending
+              <div className="min-w-0">
+                <p className="type-micro text-muted-foreground flex items-center gap-1 truncate">
+                  <span className="h-2 w-2 rounded-full bg-warning shrink-0" /> Pending
                 </p>
-                <p className="type-label font-mono tabular-nums font-semibold text-foreground mt-0.5">
+                <p className="type-label font-mono tabular-nums font-semibold text-foreground mt-0.5 truncate">
                   {formatCurrency(pending, settings.currency)}
                 </p>
               </div>
-              <div>
-                <p className="type-micro text-muted-foreground flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-success" /> Approved
+              <div className="min-w-0">
+                <p className="type-micro text-muted-foreground flex items-center gap-1 truncate">
+                  <span className="h-2 w-2 rounded-full bg-success shrink-0" /> Approved
                 </p>
-                <p className="type-label font-mono tabular-nums font-semibold text-foreground mt-0.5">
+                <p className="type-label font-mono tabular-nums font-semibold text-foreground mt-0.5 truncate">
                   {formatCurrency(approved, settings.currency)}
                 </p>
               </div>
-              <div>
-                <p className="type-micro text-muted-foreground flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-primary" /> Reimbursed
+              <div className="min-w-0">
+                <p className="type-micro text-muted-foreground flex items-center gap-1 truncate">
+                  <span className="h-2 w-2 rounded-full bg-primary shrink-0" /> Reimbursed
                 </p>
-                <p className="type-label font-mono tabular-nums font-semibold text-foreground mt-0.5">
+                <p className="type-label font-mono tabular-nums font-semibold text-foreground mt-0.5 truncate">
                   {formatCurrency(reimbursed, settings.currency)}
                 </p>
               </div>
@@ -319,13 +319,13 @@ export function ReimbursementsModule({
             </FormField>
 
             <Card tonal="surface-2" className="space-y-2">
-              <div className="flex justify-between type-label">
-                <span className="text-muted-foreground">Submitted To</span>
-                <span className="text-foreground font-medium">{settings.billedTo.name}</span>
+              <div className="flex justify-between gap-3 type-label">
+                <span className="text-muted-foreground shrink-0">Submitted To</span>
+                <span className="text-foreground font-medium truncate text-right">{settings.billedTo.name}</span>
               </div>
-              <div className="flex justify-between type-label">
-                <span className="text-muted-foreground">From</span>
-                <span className="text-foreground font-medium">{settings.billedFrom.name}</span>
+              <div className="flex justify-between gap-3 type-label">
+                <span className="text-muted-foreground shrink-0">From</span>
+                <span className="text-foreground font-medium truncate text-right">{settings.billedFrom.name}</span>
               </div>
               <div className="flex justify-between type-label pt-1 border-t border-border/50">
                 <span className="text-muted-foreground">Claimed ({selectedClaims.length} items)</span>

@@ -1,28 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Clock, Dumbbell, Plus, Trash2, Check, Zap, ChevronUp, Sparkles, X, Music
+  Dumbbell, Plus, Trash2, Check, ChevronUp
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { Button } from '@/components/ui/button';
 import { WorkoutLog, Exercise, LoggedExercise } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { ActiveWorkoutLogger } from './ActiveWorkoutLogger';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { Sheet } from '@/components/ui/m';
 
-export const GlobalLiveWorkoutBar: React.FC = () => {
+interface GlobalLiveWorkoutBarProps {
+  dockHidden?: boolean;
+  suppressed?: boolean;
+}
+
+export const GlobalLiveWorkoutBar: React.FC<GlobalLiveWorkoutBarProps> = ({
+  dockHidden = false,
+  suppressed = false,
+}) => {
   const [activeWorkout, setActiveWorkout] = useState<WorkoutLog | null>(() => gymService.getActiveWorkout());
   const [isLoggerOpen, setIsLoggerOpen] = useState<boolean>(false);
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState<boolean>(false);
@@ -174,95 +172,87 @@ export const GlobalLiveWorkoutBar: React.FC = () => {
 
   return (
     <>
-      {/* ── Persistent Floating Bar (Visible everywhere when session active) ── */}
-      {!isLoggerOpen && (
+      {/* ── Persistent Floating Bar (Visible when session active & not suppressed by full-screen Gym) ── */}
+      {!isLoggerOpen && !suppressed && (
         <motion.div
           initial={{ opacity: 0, y: 50, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 50, scale: 0.95 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="fixed z-[45] inset-x-4 flex justify-center pointer-events-none"
+          className="fixed z-[55] inset-x-4 flex justify-center pointer-events-none"
           style={{
-            bottom: 'calc(max(14px, var(--safe-area-bottom, 0px) + 10px) + 74px)',
+            bottom: dockHidden
+              ? 'max(14px, calc(var(--safe-area-bottom, 0px) + 10px))'
+              : 'calc(max(14px, var(--safe-area-bottom, 0px) + 10px) + 74px)',
           }}
         >
-          <div className="w-full max-w-[410px] pointer-events-auto bg-surface-1/95 border border-border/60 rounded-full px-3.5 py-2 shadow-lg backdrop-blur-xl flex items-center justify-between gap-2 text-foreground">
-            {/* Left: Status & Info */}
-            <div
+          <div className="w-full max-w-[410px] pointer-events-auto bg-surface-1/95 border border-border/60 rounded-full px-3 py-2 shadow-lg backdrop-blur-xl flex items-center justify-between gap-2 text-foreground">
+            {/* Left: Status & Info (Tap to expand) */}
+            <button
+              type="button"
               onClick={() => {
                 haptics.selection();
                 setIsLoggerOpen(true);
               }}
-              className="flex items-center gap-3 cursor-pointer flex-1 min-w-0"
+              aria-label={`Open active workout ${activeWorkout.name}`}
+              className="flex items-center gap-3 cursor-pointer flex-1 min-w-0 text-left active:opacity-80 transition-opacity"
             >
-              <div className="relative shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-success/12 border border-success/25 text-success">
+              <div className="relative shrink-0 flex items-center justify-center w-11 h-11 rounded-full bg-success/12 border border-success/25 text-success">
                 <Dumbbell className="w-5 h-5" />
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-success rounded-full ring-2 ring-card" />
+                <span className="absolute top-0 right-0 w-2.5 h-2.5 bg-success rounded-full ring-2 ring-surface-1" />
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-success">Live session</span>
-                  <span className="text-[11px] font-mono font-medium text-foreground bg-surface-2 border border-border px-1.5 py-0.5 rounded-md tabular-nums">
+                  <span className="type-micro font-semibold text-success">Live</span>
+                  <span className="type-micro font-mono font-medium text-foreground bg-surface-2 px-1.5 py-0.5 rounded-md tabular-nums">
                     {formatTime(elapsedSeconds)}
                   </span>
-                  <span className="text-[11px] text-success bg-success/10 border border-success/20 px-1.5 py-0.5 rounded-md font-medium flex items-center gap-1">
-                    <Music className="w-3 h-3" />
-                    Spotify
+                </div>
+                <div className="type-label font-semibold truncate text-foreground mt-0.5">
+                  {activeWorkout.name}{' '}
+                  <span className="type-micro text-muted-foreground font-normal">
+                    ({activeWorkout.exercises.length} ex)
                   </span>
                 </div>
-                <div className="text-xs font-medium truncate text-foreground mt-0.5">
-                  {activeWorkout.name} <span className="text-[11px] text-muted-foreground font-normal">({activeWorkout.exercises.length} ex)</span>
-                </div>
               </div>
-            </div>
+            </button>
 
-            {/* Right: Quick Action Controls */}
+            {/* Right: Quick Action Controls (all >= 44x44px) */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <Button
-                size="sm"
+              <button
+                type="button"
                 onClick={() => {
                   haptics.light();
                   setIsExerciseModalOpen(true);
                 }}
-                className="h-8 px-2.5 bg-surface-2 hover:bg-surface-3 text-foreground border border-border rounded-xl text-xs font-medium"
-                title="Add Exercise"
+                aria-label="Add exercise"
+                className="h-11 w-11 rounded-full bg-surface-2 active:bg-surface-3 text-foreground flex items-center justify-center transition-colors"
               >
-                <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline ml-1 text-xs">Add</span>
-              </Button>
+                <Plus className="w-5 h-5" />
+              </button>
 
-              <Button
-                size="sm"
+              <button
+                type="button"
                 onClick={handleFinishWorkout}
-                className="h-8 px-2.5 bg-success hover:bg-success/90 text-success-foreground rounded-xl text-xs font-medium"
-                title="Finish Workout"
+                aria-label="Finish workout"
+                className="h-11 px-3.5 rounded-full bg-success active:opacity-90 text-success-foreground flex items-center gap-1.5 type-label font-semibold transition-opacity"
               >
                 <Check className="w-4 h-4" />
-                <span className="hidden sm:inline ml-1 text-xs">Finish</span>
-              </Button>
+                <span>Done</span>
+              </button>
 
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setIsCancelModalOpen(true)}
-                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl"
-                title="Cancel Workout"
-              >
-                <X className="w-4 h-4" />
-              </Button>
-
-              <Button
-                size="sm"
+              <button
+                type="button"
                 onClick={() => {
                   haptics.selection();
                   setIsLoggerOpen(true);
                 }}
-                className="h-8 w-8 p-0 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl border border-primary/20"
-                title="Expand Workout View"
+                aria-label="Expand workout logger"
+                className="h-11 w-11 rounded-full bg-primary-container text-primary-on-container flex items-center justify-center active:scale-95 transition-transform"
               >
-                <ChevronUp className="w-4 h-4" />
-              </Button>
+                <ChevronUp className="w-5 h-5" />
+              </button>
             </div>
           </div>
         </motion.div>
@@ -297,31 +287,36 @@ export const GlobalLiveWorkoutBar: React.FC = () => {
         onSelectExercise={handleAddExerciseFromBar}
       />
 
-      {/* ── Global Cancel Confirmation Dialog ── */}
-      <AlertDialog open={isCancelModalOpen} onOpenChange={setIsCancelModalOpen}>
-        <AlertDialogContent className="max-w-xs sm:max-w-md bg-background/95 backdrop-blur-xl border-border/60 rounded-3xl p-5 shadow-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-base sm:text-lg font-extrabold text-foreground flex items-center gap-2">
-              <Trash2 className="w-5 h-5 text-destructive" />
-              Cancel Live Workout?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-muted-foreground">
-              Are you sure you want to discard this live session? All logged sets and progress in this session will be removed.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col sm:flex-row gap-2 mt-2">
-            <AlertDialogCancel className="rounded-xl text-xs h-10 border-border/60">
-              Keep Workout
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDiscard}
-              className="bg-destructive hover:bg-destructive/90 text-white rounded-xl text-xs h-10 font-bold shadow-md shadow-destructive/20"
+      {/* ── Global Cancel Confirmation Sheet ── */}
+      <Sheet
+        open={isCancelModalOpen}
+        onOpenChange={setIsCancelModalOpen}
+        title="Discard Live Workout?"
+        subtitle="All logged sets and progress in this session will be removed."
+        footer={
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCancelModalOpen(false)}
+              className="flex-1 min-h-[48px] rounded-tile bg-surface-2 type-label font-semibold text-foreground active:scale-[0.98] transition-transform"
             >
-              Yes, Discard Session
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              Keep Workout
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDiscard}
+              className="flex-1 min-h-[48px] rounded-tile bg-destructive text-destructive-foreground type-label font-semibold active:scale-[0.98] transition-transform"
+            >
+              Discard Session
+            </button>
+          </div>
+        }
+      >
+        <div className="py-2 flex items-center gap-3 text-muted-foreground type-body">
+          <Trash2 className="w-5 h-5 text-destructive shrink-0" />
+          <span>This action cannot be undone.</span>
+        </div>
+      </Sheet>
     </>
   );
 };

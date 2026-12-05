@@ -22,8 +22,10 @@ export function RichTextToolbar({ onAction, className }: RichTextToolbarProps) {
         <button
           key={btn.action}
           type="button"
+          onPointerDown={(e) => e.preventDefault()}
           onClick={() => onAction(btn.action)}
-          className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-background/80 hover:text-primary transition-all text-muted-foreground"
+          aria-label={btn.label}
+          className="h-10 w-10 flex items-center justify-center rounded-lg hover:bg-background/80 hover:text-primary active:scale-95 transition-all text-muted-foreground"
           title={btn.label}
         >
           <btn.icon className="h-4 w-4" />

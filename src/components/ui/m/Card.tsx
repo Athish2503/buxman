@@ -33,14 +33,28 @@ export function Card({
     'primary-container': 'bg-primary-container text-primary-on-container',
   }[tonal];
 
+  const isInteractive = !!(interactive || onClick);
+
   return (
     <div
+      role={isInteractive ? 'button' : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
       onClick={onClick}
+      onKeyDown={
+        isInteractive && onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick(e as unknown as React.MouseEvent<HTMLDivElement>);
+              }
+            }
+          : undefined
+      }
       className={cn(
         'rounded-card',
         bgClass,
         padClass,
-        (interactive || onClick) && 'active:scale-[0.985] transition-transform duration-150 cursor-pointer',
+        isInteractive && 'active:scale-[0.985] transition-transform duration-150 cursor-pointer',
         className
       )}
       {...props}
@@ -165,14 +179,18 @@ export function ListRow({
   const leftOpacity = useTransform(x, [20, 80], [0, 1]);
   const rightOpacity = useTransform(x, [-80, -20], [1, 0]);
   const longPressTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerStartRef = React.useRef<{ x: number; y: number } | null>(null);
+  const suppressNextClickRef = React.useRef(false);
 
   const swipeEnabled = !!(swipeLeft || swipeRight);
 
   const handleDragEnd = (_: any, info: PanInfo) => {
     if (info.offset.x > 84 && swipeRight) {
+      suppressNextClickRef.current = true;
       haptics.medium();
       swipeRight.onTrigger();
     } else if (info.offset.x < -84 && swipeLeft) {
+      suppressNextClickRef.current = true;
       haptics.medium();
       swipeLeft.onTrigger();
     }
@@ -185,15 +203,30 @@ export function ListRow({
     muted: 'text-muted-foreground',
   }[amountTone];
 
-  const startLongPress = () => {
+  const startLongPress = (e: React.PointerEvent) => {
     if (!onLongPress) return;
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
     longPressTimer.current = setTimeout(() => {
+      suppressNextClickRef.current = true;
       haptics.medium();
       onLongPress();
     }, 450);
   };
 
+  const moveLongPress = (e: React.PointerEvent) => {
+    if (!longPressTimer.current || !pointerStartRef.current) return;
+    const dist = Math.hypot(
+      e.clientX - pointerStartRef.current.x,
+      e.clientY - pointerStartRef.current.y
+    );
+    if (dist > 6) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
   const cancelLongPress = () => {
+    pointerStartRef.current = null;
     if (longPressTimer.current) {
       clearTimeout(longPressTimer.current);
       longPressTimer.current = null;
@@ -205,12 +238,17 @@ export function ListRow({
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onClick={() => {
+        if (suppressNextClickRef.current) {
+          suppressNextClickRef.current = false;
+          return;
+        }
         if (onClick) {
           haptics.light();
           onClick();
         }
       }}
       onPointerDown={startLongPress}
+      onPointerMove={moveLongPress}
       onPointerUp={cancelLongPress}
       onPointerCancel={cancelLongPress}
       onPointerLeave={cancelLongPress}
@@ -312,8 +350,9 @@ export function ListRow({
       )}
 
       <motion.div
-        style={{ x }}
+        style={{ x, touchAction: 'pan-y' }}
         drag="x"
+        dragDirectionLock
         dragConstraints={{ left: swipeLeft ? -110 : 0, right: swipeRight ? 110 : 0 }}
         dragElastic={0.2}
         dragSnapToOrigin

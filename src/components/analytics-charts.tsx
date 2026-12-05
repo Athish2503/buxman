@@ -161,14 +161,14 @@ export function SpendingTrendChart({ expenses }: ChartsProps) {
             </div>
           )}
           {/* Time scale pills */}
-          <div className="flex gap-0.5 p-0.5 rounded-[10px] bg-surface-2 border border-border">
+          <div className="flex gap-1 p-1 rounded-xl bg-surface-2 border border-border">
             {([1, 3, 6, 12] as const).map(s => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setScale(s)}
                 className={cn(
-                  'text-[11px] font-semibold px-2.5 py-1 rounded-[7px] transition-colors duration-150 min-h-[28px]',
+                  'type-micro font-semibold px-3 py-1.5 rounded-lg transition-colors duration-150 min-h-[38px]',
                   scale === s
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -588,9 +588,9 @@ export function WeeklyHeatmap({ expenses }: ChartsProps) {
                 key={di}
                 role="gridcell"
                 className={cn(
-                  "h-[14px] w-[14px] rounded-[3px] transition-all duration-150 hover:scale-125 active:scale-110",
+                  "h-5 w-5 rounded-[4px] transition-all duration-150 active:scale-110",
                   selectedDay?.dateStr === day.dateStr
-                    ? "ring-2 ring-primary ring-offset-1 ring-offset-background scale-125"
+                    ? "ring-2 ring-primary ring-offset-1 ring-offset-background scale-110"
                     : "hover:ring-1 hover:ring-primary/50"
                 )}
                 style={{ backgroundColor: getColor(day.amount) }}

@@ -11,7 +11,7 @@ import { mediaService } from '@/lib/media-service';
 import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
-import { Sheet } from '@/components/ui/m';
+import { Sheet, useBackHandler } from '@/components/ui/m';
 import { ExpenseForm } from './expense-form';
 import { VehicleLogForm } from './vehicle-log-form';
 import { DiningEntryForm } from './food/DiningEntryForm';
@@ -109,6 +109,15 @@ export function FloatingAddMenu({
   const openedByGestureRef = useRef(false);
   const startPointRef = useRef<{ x: number; y: number } | null>(null);
   const highlightedRef = useRef<string | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  useBackHandler(gestureOpen, () => {
+    setGestureOpen(false);
+    setHighlightedId(null);
+    highlightedRef.current = null;
+    onOpenChange?.(false);
+    return true;
+  });
 
   const [enabledIds, setEnabledIds] = useState<string[]>(
     () => settingsService.get().fabActions || ALL_FAB_ACTIONS.map((a) => a.id)
@@ -281,6 +290,10 @@ export function FloatingAddMenu({
       if (openedByGestureRef.current) {
         const target = highlightedRef.current;
         openedByGestureRef.current = false;
+        suppressNextClickRef.current = true;
+        setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 300);
         if (target) {
           haptics.medium();
           handleAction(target);
@@ -318,7 +331,10 @@ export function FloatingAddMenu({
   };
 
   const handleClick = () => {
-    if (openedByGestureRef.current) return;
+    if (openedByGestureRef.current || suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
     haptics.medium();
     const next = !sheetOpen;
     setSheetOpen(next);
@@ -428,6 +444,7 @@ export function FloatingAddMenu({
           )}
           style={{ touchAction: 'none' }}
           aria-label="Quick add"
+          aria-expanded={sheetOpen || gestureOpen}
         >
           <Plus className="h-6 w-6" strokeWidth={2.2} />
         </motion.button>

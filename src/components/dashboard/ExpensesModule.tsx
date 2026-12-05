@@ -42,7 +42,7 @@ export function ExpensesModule({
             haptics.selection();
             window.dispatchEvent(new Event('trigger-sms-scan'));
           }}
-          className="min-h-[40px] px-3.5 rounded-full bg-primary-container text-primary-on-container type-label font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
+          className="min-h-[44px] px-4 rounded-full bg-primary-container text-primary-on-container type-label font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
         >
           <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
           <span>Sync SMS</span>

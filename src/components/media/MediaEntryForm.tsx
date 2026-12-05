@@ -97,11 +97,26 @@ export function MediaEntryForm({
       setSelectedListIds(initialData.listIds || []);
     } else if (open && !initialData) {
       setTitle('');
+      setType('movie');
+      setSelectedFriendId('');
       setSuggestions([]);
       setGenres([]);
-      setNotes('');
-      setPosterUrl('');
       setStatus('to_watch');
+      setRating(5);
+      setNotes('');
+      setPlatform('');
+      setPosterUrl('');
+      setReleaseYear('');
+      setImdbId('');
+      setImdbRating('');
+      setPlot('');
+      setDirector('');
+      setActors('');
+      setRuntime('');
+      setRated('');
+      setAwards('');
+      setSelectedListIds([]);
+      setNewListName('');
     }
   }, [open, initialData]);
 
@@ -238,7 +253,6 @@ export function MediaEntryForm({
               }}
               placeholder="Search movies, series, anime…"
               className="pl-10 pr-10"
-              autoFocus
             />
             {isSearching && (
               <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-primary" />

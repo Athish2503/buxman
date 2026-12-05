@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string = string>({
       role="tablist"
       className={cn(
         'relative flex items-center p-1 rounded-full bg-surface-2 w-full',
-        size === 'sm' ? 'min-h-[40px]' : 'min-h-[46px]',
+        size === 'sm' ? 'min-h-[44px]' : 'min-h-[48px]',
         className
       )}
     >
@@ -52,7 +52,7 @@ export function SegmentedControl<T extends string = string>({
             }}
             className={cn(
               'relative z-10 flex-1 flex items-center justify-center gap-1.5 rounded-full px-3 transition-colors select-none',
-              size === 'sm' ? 'min-h-[32px] type-micro font-semibold' : 'min-h-[38px] type-label font-semibold',
+              size === 'sm' ? 'min-h-[36px] type-micro font-semibold' : 'min-h-[40px] type-label font-semibold',
               active ? 'text-foreground' : 'text-muted-foreground'
             )}
           >

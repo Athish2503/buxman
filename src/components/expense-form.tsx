@@ -732,9 +732,9 @@ export function ExpenseForm({
                       type="button"
                       aria-label="Remove receipt"
                       onClick={() => setReceiptPreview(null)}
-                      className="absolute top-3 right-3 h-8 w-8 rounded-full bg-destructive text-white flex items-center justify-center"
+                      className="absolute top-3 right-3 h-11 w-11 rounded-full bg-destructive text-white flex items-center justify-center shadow-md active:scale-95 transition-transform"
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-5 w-5" />
                     </button>
                   </div>
                 ) : (
@@ -755,20 +755,20 @@ export function ExpenseForm({
               </div>
 
               {/* Tags + Project */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField label="Project code" htmlFor="exp-proj">
                   <MobileInput
                     id="exp-proj"
                     value={watch('projectCode') || ''}
                     onChange={(e) => setValue('projectCode', e.target.value)}
                     placeholder="PROJ-2026"
-                    className="font-mono text-sm"
+                    className="font-mono"
                   />
                 </FormField>
 
                 <div className="space-y-1.5">
                   <span className="type-label text-muted-foreground px-1">Tags</span>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-2">
                     <Input
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
@@ -779,15 +779,15 @@ export function ExpenseForm({
                         }
                       }}
                       placeholder="Add tag"
-                      className="min-h-[48px] rounded-input bg-surface-2 border-transparent"
+                      className="min-h-[48px] text-[16px] rounded-input bg-surface-2 border-transparent"
                     />
                     <button
                       type="button"
                       onClick={addTag}
                       aria-label="Add tag"
-                      className="h-12 w-12 shrink-0 rounded-input bg-surface-2 flex items-center justify-center text-foreground"
+                      className="h-12 w-12 shrink-0 rounded-input bg-surface-2 flex items-center justify-center text-foreground active:scale-95 transition-transform"
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-5 w-5" />
                     </button>
                   </div>
                 </div>

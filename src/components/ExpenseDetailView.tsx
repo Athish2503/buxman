@@ -227,7 +227,7 @@ export function ExpenseDetailView({
                           <div className="h-9 w-9 rounded-full bg-primary-container text-primary-on-container flex items-center justify-center type-label font-semibold">
                             Me
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <p className="type-label font-semibold text-foreground">You</p>
                             {isLender ? (
                               <span className="type-micro text-primary">Lender</span>
@@ -249,7 +249,7 @@ export function ExpenseDetailView({
                                   scheduleSplitReminders(updated);
                                 }}
                                 className={cn(
-                                  'type-micro font-semibold px-2 py-0.5 rounded-full mt-0.5',
+                                  'min-h-[36px] px-3 py-1 rounded-full type-micro font-semibold mt-1 inline-flex items-center active:scale-95 transition-transform',
                                   expense.split.userPaid
                                     ? 'bg-success/15 text-success'
                                     : 'bg-warning/15 text-warning'
@@ -280,12 +280,12 @@ export function ExpenseDetailView({
                         key={member.contactId}
                         className="flex items-center justify-between p-3 rounded-tile bg-surface-2"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-full bg-surface-3 text-muted-foreground flex items-center justify-center type-label font-semibold uppercase">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="h-9 w-9 shrink-0 rounded-full bg-surface-3 text-muted-foreground flex items-center justify-center type-label font-semibold uppercase">
                             {name.slice(0, 2)}
                           </div>
-                          <div>
-                            <p className="type-label font-semibold text-foreground">{name}</p>
+                          <div className="min-w-0">
+                            <p className="type-label font-semibold text-foreground truncate">{name}</p>
                             {isLender ? (
                               <span className="type-micro text-primary">Lender</span>
                             ) : (
@@ -308,7 +308,7 @@ export function ExpenseDetailView({
                                   scheduleSplitReminders(updated);
                                 }}
                                 className={cn(
-                                  'type-micro font-semibold px-2 py-0.5 rounded-full mt-0.5',
+                                  'min-h-[36px] px-3 py-1 rounded-full type-micro font-semibold mt-1 inline-flex items-center active:scale-95 transition-transform',
                                   member.paid
                                     ? 'bg-success/15 text-success'
                                     : 'bg-warning/15 text-warning'

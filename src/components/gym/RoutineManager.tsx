@@ -156,20 +156,22 @@ export const RoutineManager: React.FC<RoutineManagerProps> = ({ onStartRoutine }
               <div>
                 <div className="flex items-center justify-between">
                   <h4 className="font-extrabold text-sm text-foreground">{routine.name}</h4>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
+                      aria-label="Edit routine"
                       onClick={() => handleOpenEdit(routine)}
-                      className="p-1 text-muted-foreground hover:text-emerald-400 transition-colors"
+                      className="h-10 w-10 rounded-full flex items-center justify-center text-muted-foreground hover:text-emerald-400 active:bg-surface-2 transition-colors"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
+                      aria-label="Delete routine"
                       onClick={() => handleDeleteRoutine(routine.id)}
-                      className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                      className="h-10 w-10 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive active:bg-destructive/10 transition-colors"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -214,7 +216,7 @@ export const RoutineManager: React.FC<RoutineManagerProps> = ({ onStartRoutine }
               <Button
                 type="button"
                 onClick={() => onStartRoutine(routine)}
-                className="w-full bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/30 rounded-xl text-xs font-bold h-9 mt-2"
+                className="w-full bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/30 rounded-xl text-xs font-bold min-h-[44px] mt-2"
               >
                 <Play className="w-3.5 h-3.5 mr-1.5 fill-current" /> Quickload & Start Routine
               </Button>
@@ -245,9 +247,8 @@ export const RoutineManager: React.FC<RoutineManagerProps> = ({ onStartRoutine }
                 placeholder="e.g. Push Day A (Chest & Shoulders)"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1 h-10 bg-muted/40 rounded-xl font-bold text-xs"
+                className="mt-1 h-12 bg-muted/40 rounded-xl font-bold text-[16px]"
                 required
-                autoFocus
               />
             </div>
 

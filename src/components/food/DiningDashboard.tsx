@@ -351,7 +351,7 @@ export function DiningDashboard() {
               disabled={isScanningBill}
               onClick={handleSnapBillClick}
               aria-label="Snap restaurant bill"
-              className="h-10 px-3.5 rounded-[10px] border-border bg-surface-2 hover:bg-surface-3 font-medium text-sm gap-2 transition-colors press-scale"
+              className="min-h-[44px] px-3.5 rounded-[10px] border-border bg-surface-2 hover:bg-surface-3 font-medium text-sm gap-2 transition-colors press-scale"
             >
               {isScanningBill ? (
                 <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -364,6 +364,7 @@ export function DiningDashboard() {
 
           <Button 
             size="sm"
+            aria-label={activeSection === 'journal' ? 'Add dining entry' : 'Add recommendation'}
             onClick={() => {
               haptics.selection();
               if (activeSection === 'journal') {
@@ -372,7 +373,7 @@ export function DiningDashboard() {
                 setIsRecEntryFormOpen(true);
               }
             }}
-            className="h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary-hover font-medium text-sm gap-2 transition-colors press-scale"
+            className="min-h-[44px] min-w-[44px] px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary-hover font-medium text-sm gap-2 transition-colors press-scale"
           >
             <Plus className="h-6 w-6" />
             <span className="hidden sm:inline">
@@ -395,7 +396,7 @@ export function DiningDashboard() {
               key={sec.id}
               onClick={() => { haptics.light(); setActiveSection(sec.id as any); setSelectedCuisine(null); }}
               className={cn(
-                "flex-1 sm:flex-none px-4 py-2 rounded-[9px] text-xs font-medium flex items-center justify-center gap-2 transition-[color,background-color] relative z-10",
+                "flex-1 sm:flex-none min-h-[44px] px-4 py-2 rounded-[9px] text-xs font-medium flex items-center justify-center gap-2 transition-[color,background-color] relative z-10",
                 isActive ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -430,7 +431,7 @@ export function DiningDashboard() {
                 key={tab.id}
                 onClick={() => { haptics.light(); setViewMode(tab.id as any); }}
                 className={cn(
-                  "shrink-0 px-3.5 py-2 rounded-[10px] text-xs font-medium flex items-center justify-center gap-2 transition-colors relative z-10 snap-center",
+                  "shrink-0 min-h-[44px] px-3.5 py-2 rounded-[10px] text-xs font-medium flex items-center justify-center gap-2 transition-colors relative z-10 snap-center",
                   isActive ? "text-white font-semibold" : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -457,35 +458,37 @@ export function DiningDashboard() {
             placeholder={activeSection === 'journal' ? "Search restaurants, cuisines, dishes, or locations" : "Search wishlist by restaurant, cuisine, or recommender"}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-11 pl-10 rounded-[14px] bg-card border-border text-sm shadow-xs"
+            className="h-12 pl-10 rounded-[14px] bg-card border-border text-[16px] shadow-xs"
           />
         </div>
 
-        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2 px-1">
-          <Badge 
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 -mx-5 px-5">
+          <button
+            type="button"
             onClick={() => { haptics.light(); setSelectedCuisine(null); }}
             className={cn(
-              "px-6 py-3 rounded-2xl cursor-pointer font-black text-[10px] uppercase tracking-[0.2em] transition-all shrink-0",
+              "min-h-[44px] px-5 rounded-full cursor-pointer font-semibold type-label transition-all shrink-0 active:scale-95",
               !selectedCuisine 
-                ? "bg-primary text-white shadow-[0_0_20px_rgba(var(--primary-rgb),0.3)]" 
-                : "bg-white/5 text-muted-foreground/60 border border-white/5 hover:bg-white/10 hover:text-white"
+                ? "bg-primary text-primary-foreground shadow-xs" 
+                : "bg-surface-2 text-muted-foreground hover:text-foreground"
             )}
           >
             All Cuisines
-          </Badge>
+          </button>
           {cuisines.map(c => (
-            <Badge 
+            <button
+              type="button"
               key={c}
               onClick={() => { haptics.light(); setSelectedCuisine(c); }}
               className={cn(
-                "px-6 py-3 rounded-2xl cursor-pointer font-black text-[10px] uppercase tracking-[0.2em] transition-all whitespace-nowrap shrink-0",
+                "min-h-[44px] px-5 rounded-full cursor-pointer font-semibold type-label transition-all whitespace-nowrap shrink-0 active:scale-95",
                 selectedCuisine === c 
-                  ? "bg-primary text-white shadow-[0_0_20px_rgba(var(--primary-rgb),0.3)]" 
-                  : "bg-white/5 text-muted-foreground/60 border border-white/5 hover:bg-white/10 hover:text-white"
+                  ? "bg-primary text-primary-foreground shadow-xs" 
+                  : "bg-surface-2 text-muted-foreground hover:text-foreground"
               )}
             >
               {c}
-            </Badge>
+            </button>
           ))}
         </div>
       </div>

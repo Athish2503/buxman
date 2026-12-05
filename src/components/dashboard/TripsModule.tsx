@@ -52,11 +52,14 @@ export function TripsModule() {
     setSelectedTripId(trip.id);
   };
 
-  const handleDeleteTrip = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const [tripToDelete, setTripToDelete] = useState<Trip | null>(null);
+
+  const confirmDeleteTrip = () => {
+    if (!tripToDelete) return;
     haptics.heavy();
-    tripService.deleteTrip(id);
+    tripService.deleteTrip(tripToDelete.id);
     setTrips(tripService.getTrips());
+    setTripToDelete(null);
     toast.success('Trip deleted');
   };
 
@@ -133,8 +136,12 @@ export function TripsModule() {
                   <button
                     type="button"
                     aria-label="Delete trip"
-                    onClick={(e) => handleDeleteTrip(trip.id, e)}
-                    className="h-10 w-10 rounded-full bg-white/15 flex items-center justify-center text-white shrink-0"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      haptics.light();
+                      setTripToDelete(trip);
+                    }}
+                    className="h-11 w-11 rounded-full bg-white/15 active:bg-white/25 flex items-center justify-center text-white shrink-0 transition-colors"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -164,7 +171,7 @@ export function TripsModule() {
         open={isCreating}
         onOpenChange={setIsCreating}
         title="New trip"
-        snap="75%"
+        snap="full"
         footer={
           <button
             type="button"
@@ -183,7 +190,6 @@ export function TripsModule() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="e.g. Goa Weekend, Tokyo 2026"
-              autoFocus
             />
           </FormField>
 
@@ -196,6 +202,37 @@ export function TripsModule() {
               onSelect={setNewParticipants}
             />
           </div>
+        </div>
+      </Sheet>
+
+      {/* Delete Trip Confirmation Sheet */}
+      <Sheet
+        open={!!tripToDelete}
+        onOpenChange={(open) => !open && setTripToDelete(null)}
+        title="Delete trip?"
+        subtitle={tripToDelete?.name}
+        footer={
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setTripToDelete(null)}
+              className="flex-1 min-h-[48px] rounded-tile bg-surface-2 type-label font-semibold text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmDeleteTrip}
+              className="flex-1 min-h-[48px] rounded-tile bg-destructive text-destructive-foreground type-label font-semibold"
+            >
+              Delete
+            </button>
+          </div>
+        }
+      >
+        <div className="py-2 flex items-center gap-3 text-muted-foreground type-body">
+          <Trash2 className="h-5 w-5 text-destructive shrink-0" />
+          <span>This will remove the trip and unlink its shared expenses.</span>
         </div>
       </Sheet>
 

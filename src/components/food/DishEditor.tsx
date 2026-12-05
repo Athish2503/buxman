@@ -151,22 +151,23 @@ export function DishEditor({ dish, isExpanded = true, onToggle, onChange, onRemo
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
+            aria-label="Remove dish"
             onClick={(e) => { e.stopPropagation(); onRemove(); }}
-            className="h-8 w-8 rounded-full flex items-center justify-center bg-destructive/10 hover:bg-destructive hover:text-white text-destructive transition-all active:scale-90"
-            title="Remove Item"
+            className="h-11 w-11 rounded-full flex items-center justify-center bg-destructive/10 active:bg-destructive active:text-white text-destructive transition-all active:scale-90"
           >
             <Trash2 className="h-4 w-4" />
           </button>
           
           <button
             type="button"
+            aria-label={isExpanded ? 'Collapse dish' : 'Expand dish'}
             onClick={(e) => { e.stopPropagation(); onToggle?.(); }}
-            className="h-8 w-8 rounded-full flex items-center justify-center bg-muted/40 hover:bg-muted text-muted-foreground shrink-0 transition-colors"
+            className="h-11 w-11 rounded-full flex items-center justify-center bg-surface-2 text-muted-foreground shrink-0 transition-colors"
           >
-            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
           </button>
         </div>
       </div>
@@ -179,39 +180,41 @@ export function DishEditor({ dish, isExpanded = true, onToggle, onChange, onRemo
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="space-y-4 pt-2"
+            className="space-y-4 pt-2 overflow-hidden"
           >
             {/* Price & Rating Input Row (stacked on mobile, side-by-side on desktop) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" onClick={(e) => e.stopPropagation()}>
               {/* Price Input */}
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/60 font-bold text-sm">₹</span>
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/60 font-bold text-base">₹</span>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   value={dish.price || ''}
                   onChange={(e) => onChange({ ...dish, price: e.target.value ? Number(e.target.value) : undefined })}
                   placeholder="Price"
-                  className="bg-background/50 border-border/40 font-bold h-10 pl-7 text-sm w-full"
+                  className="bg-surface-2 border-transparent font-semibold h-12 pl-8 text-[16px] w-full rounded-input"
                 />
               </div>
 
               {/* Rating Star Selector */}
-              <div className="flex items-center justify-between sm:justify-end gap-2 bg-background/30 p-1 px-3 rounded-lg border border-border/40 h-10">
-                <span className="text-xs text-muted-foreground font-bold sm:hidden">Rating:</span>
-                <div className="flex items-center gap-1">
+              <div className="flex items-center justify-between sm:justify-end gap-2 bg-surface-2 px-3 rounded-input h-12">
+                <span className="type-label text-muted-foreground font-medium sm:hidden">Rating</span>
+                <div className="flex items-center">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
                       key={star}
                       type="button"
+                      aria-label={`Rate ${star} stars`}
                       onClick={() => {
                         haptics.light();
                         onChange({ ...dish, rating: star });
                       }}
-                      className="p-0.5 transition-all active:scale-125"
+                      className="h-10 w-9 flex items-center justify-center transition-transform active:scale-125"
                     >
                       <Star 
                         className={cn(
-                          "h-4 w-4", 
+                          "h-5 w-5", 
                           (dish.rating || 0) >= star ? "text-amber-400 fill-amber-400" : "text-muted-foreground/30"
                         )} 
                       />
@@ -302,14 +305,15 @@ export function DishEditor({ dish, isExpanded = true, onToggle, onChange, onRemo
             <div className="space-y-2">
               <div className="flex flex-wrap gap-2">
                 {dish.images.map((img, idx) => (
-                  <div key={idx} className="relative h-20 w-20 rounded-xl overflow-hidden border border-border/40 shadow-sm group">
+                  <div key={idx} className="relative h-20 w-20 rounded-xl overflow-hidden border border-border shadow-sm">
                     <img src={img} alt="Dish" className="h-full w-full object-cover" />
                     <button
                       type="button"
+                      aria-label="Remove dish photo"
                       onClick={() => removeImage(idx)}
-                      className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                      className="absolute top-1 right-1 h-7 w-7 rounded-full bg-black/75 text-white flex items-center justify-center active:scale-90 transition-transform"
                     >
-                      <Trash2 className="h-5 w-5 text-white" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 ))}

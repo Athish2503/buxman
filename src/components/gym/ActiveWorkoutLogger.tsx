@@ -274,7 +274,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               aria-label="Spotify controls"
               onClick={() => setShowSpotify((s) => !s)}
               className={cn(
-                'h-10 w-10 rounded-full flex items-center justify-center',
+                'h-11 w-11 rounded-full flex items-center justify-center',
                 showSpotify
                   ? 'bg-success/15 text-success'
                   : 'bg-surface-2 text-muted-foreground'
@@ -286,7 +286,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               type="button"
               aria-label="Discard workout"
               onClick={() => setIsCancelSheetOpen(true)}
-              className="h-10 w-10 rounded-full bg-destructive/15 text-destructive flex items-center justify-center"
+              className="h-11 w-11 rounded-full bg-destructive/15 text-destructive flex items-center justify-center"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -463,28 +463,28 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                             type="button"
                             aria-label="Remove set"
                             onClick={() => handleRemoveSet(activeExIdx, sIdx)}
-                            className="h-9 w-9 rounded-full bg-surface-1 flex items-center justify-center text-muted-foreground"
+                            className="h-11 w-11 rounded-full bg-surface-1 flex items-center justify-center text-muted-foreground active:scale-95 transition-transform"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => handleToggleSetComplete(activeExIdx, sIdx)}
                           className={cn(
-                            'min-h-[40px] px-4 rounded-full type-micro font-semibold flex items-center gap-1 transition-colors',
+                            'min-h-[44px] px-4 rounded-full type-label font-semibold flex items-center gap-1.5 transition-colors active:scale-95',
                             s.completed
                               ? 'bg-success text-white'
                               : 'bg-primary-container text-primary-on-container'
                           )}
                         >
-                          <Check className="h-3.5 w-3.5" />
+                          <Check className="h-4 w-4" />
                           <span>{s.completed ? 'Done' : 'Complete'}</span>
                         </button>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <Stepper
                         label="Weight"
                         value={s.weightKg}

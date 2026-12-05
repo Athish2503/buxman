@@ -15,6 +15,7 @@ import { notificationService } from '@/lib/notifications';
 import { ImageViewer } from './image-viewer';
 import { ocrService, ParsedOCRData } from '@/lib/ocr-service';
 import { BuxLoading } from '@/components/brand/BuxLoading';
+import { Sheet } from '@/components/ui/m';
 
 interface ReceiptWalletProps {
   expenses: Expense[];
@@ -156,13 +157,18 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
         className="space-y-4"
       >
         <div className="flex items-center gap-3 mb-2">
-          <button onClick={() => setProcessingReceipt(null)} className="h-8 w-8 rounded-xl bg-muted/50 flex items-center justify-center">
-            <ArrowRight className="h-4 w-4 rotate-180" />
+          <button
+            type="button"
+            aria-label="Back to receipts"
+            onClick={() => setProcessingReceipt(null)}
+            className="h-11 w-11 rounded-full bg-surface-2 flex items-center justify-center active:scale-95 transition-transform"
+          >
+            <ArrowRight className="h-5 w-5 rotate-180" />
           </button>
-          <h2 className="font-bold">Process Receipt</h2>
+          <h2 className="type-title-s text-foreground">Process Receipt</h2>
         </div>
         
-        <div className="border border-border/40 rounded-xl p-2 bg-black/5 flex justify-center mb-4">
+        <div className="border border-border rounded-tile p-2 bg-surface-2 flex justify-center mb-4">
           <img 
             src={processingReceipt.imageUri} 
             alt="Receipt" 
@@ -171,6 +177,10 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
         </div>
 
         <ExpenseForm 
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setProcessingReceipt(null);
+          }}
           onSubmit={handleFormSubmit} 
           initialData={initialData}
           isEdit 
@@ -256,55 +266,34 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
         </button>
       </div>
 
-      <AnimatePresence>
-        {showSourcePicker && (
-          <div className="fixed inset-0 z-[100] flex items-end justify-center px-4 pb-8">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setShowSourcePicker(false)}
-            />
-            <motion.div
-              initial={{ y: "100%", opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: "100%", opacity: 0 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-sm bg-card border border-border/40 rounded-[32px] overflow-hidden shadow-2xl p-6"
-            >
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-lg font-bold">Capture Receipt</h3>
-                  <button onClick={() => setShowSourcePicker(false)} className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <button
-                    onClick={() => handleCapture(CameraSource.Camera)}
-                    className="flex flex-col items-center gap-3 p-6 rounded-3xl bg-primary/10 border border-primary/20 active:scale-95 transition-transform"
-                  >
-                    <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
-                      <CameraIcon className="h-6 w-6 text-white" />
-                    </div>
-                    <span className="text-sm font-bold">Take Photo</span>
-                  </button>
-                  <button
-                    onClick={() => handleCapture(CameraSource.Photos)}
-                    className="flex flex-col items-center gap-3 p-6 rounded-3xl bg-indigo-500/10 border border-indigo-500/20 active:scale-95 transition-transform"
-                  >
-                    <div className="h-12 w-12 rounded-2xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                      <ImageIcon className="h-6 w-6 text-white" />
-                    </div>
-                    <span className="text-sm font-bold">From Gallery</span>
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <Sheet
+        open={showSourcePicker}
+        onOpenChange={setShowSourcePicker}
+        title="Capture Receipt"
+      >
+        <div className="grid grid-cols-2 gap-3 pb-4">
+          <button
+            type="button"
+            onClick={() => handleCapture(CameraSource.Camera)}
+            className="flex flex-col items-center gap-3 p-6 rounded-card bg-primary/10 border border-primary/20 active:scale-95 transition-transform"
+          >
+            <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
+              <CameraIcon className="h-6 w-6 text-white" />
+            </div>
+            <span className="type-label font-semibold text-foreground">Take Photo</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCapture(CameraSource.Photos)}
+            className="flex flex-col items-center gap-3 p-6 rounded-card bg-indigo-500/10 border border-indigo-500/20 active:scale-95 transition-transform"
+          >
+            <div className="h-12 w-12 rounded-2xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+              <ImageIcon className="h-6 w-6 text-white" />
+            </div>
+            <span className="type-label font-semibold text-foreground">From Gallery</span>
+          </button>
+        </div>
+      </Sheet>
 
       {receipts.length === 0 ? (
         <div className="text-center py-12 border border-dashed border-border/40 rounded-2xl">

@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import QRCode from 'qrcode';
 import confetti from 'canvas-confetti';
 import { App } from '@capacitor/app';
+import { useBackHandler } from '@/components/ui/m';
 
 interface PaymentAppChooserModalProps {
   isOpen: boolean;
@@ -241,27 +242,40 @@ export function PaymentAppChooserModal({
     onClose();
   };
 
+  useBackHandler(isOpen, () => {
+    onClose();
+    return true;
+  });
+
   if (!isOpen) return null;
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200"
+      >
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 10 }}
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 40 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-[2.25rem] glass border border-white/10 shadow-2xl p-5 sm:p-6 text-foreground bg-background/90"
+          className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-surface-1 border border-border shadow-2xl p-5 sm:p-6 text-foreground"
+          style={{ paddingBottom: 'calc(max(20px, var(--safe-area-bottom, 0px)))' }}
         >
           {/* Close Button */}
           <button
+            type="button"
+            aria-label="Close"
             onClick={() => {
               haptics.light();
               onClose();
             }}
-            className="absolute right-4 top-4 h-8 w-8 rounded-full bg-muted/40 hover:bg-muted/70 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            className="absolute right-3 top-3 h-11 w-11 rounded-full bg-surface-2 active:bg-surface-3 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
 
           {/* Payee Profile & Amount Header */}
@@ -462,21 +476,23 @@ export function PaymentAppChooserModal({
               <div className="pt-1 border-t border-border/20 space-y-3">
                 <div className="flex items-center justify-between px-1">
                   <button
+                    type="button"
                     onClick={() => {
                       haptics.selection();
                       setShowQrCode(!showQrCode);
                     }}
-                    className="text-xs font-bold text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] px-2 type-label font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
                   >
-                    <QrCode className="h-3.5 w-3.5 text-primary" />
+                    <QrCode className="h-4 w-4 text-primary" />
                     <span>{showQrCode ? 'Hide QR Code' : 'Scan via QR Code'}</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleCopy(upiUrl, 'link')}
-                    className="text-xs font-bold text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+                    className="min-h-[44px] px-2 type-label font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
                   >
-                    {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedLink ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
                     <span>{copiedLink ? 'Link Copied' : 'Copy Pay Link'}</span>
                   </button>
                 </div>
@@ -526,13 +542,13 @@ export function PaymentAppChooserModal({
                       setHasReturnedFromApp(false);
                     }}
                     variant="outline"
-                    className="h-10 px-3 rounded-xl text-xs font-semibold border-white/10 hover:bg-white/5"
+                    className="min-h-[44px] px-4 rounded-xl text-xs font-semibold border-border hover:bg-surface-2"
                   >
                     Not Yet
                   </Button>
                   <Button
                     onClick={handleConfirmPaid}
-                    className="flex-1 h-10 rounded-xl font-bold text-xs gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
+                    className="flex-1 min-h-[44px] rounded-xl font-bold text-xs gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
                   >
                     <Check className="h-4 w-4 stroke-[3]" />
                     <span>Yes, Mark as Paid</span>

@@ -52,9 +52,10 @@ export function Screen({
 
   return (
     <div
+      data-scroll-container="true"
       onScroll={handleScroll}
       className={cn(
-        'min-h-[100dvh] w-full bg-background text-foreground overflow-y-auto overflow-x-hidden',
+        'h-[100dvh] w-full bg-background text-foreground overflow-y-auto overflow-x-hidden overscroll-y-contain',
         className
       )}
     >

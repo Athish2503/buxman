@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bell, Mic, MessageSquare, Fingerprint, Check, ArrowRight } from 'lucide-react';
+import { Bell, Mic, MessageSquare, Fingerprint, Check, ArrowRight, ChevronLeft } from 'lucide-react';
 import { permissions } from '@/lib/permissions';
 import { settingsService } from '@/lib/settings';
 import { metaService } from '@/lib/recurring';
@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import confetti from 'canvas-confetti';
 import { AVATAR_ICON_OPTIONS, UserAvatarIcon } from '@/lib/avatar-icons';
 import { Switch } from '@/components/ui/switch';
-import { ChipRow, FormField, MobileInput, Card } from '@/components/ui/m';
+import { ChipRow, FormField, MobileInput, Card, useBackHandler } from '@/components/ui/m';
 
 interface OnboardingProps {
   onComplete: () => void;
@@ -74,6 +74,11 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     onComplete();
   };
 
+  useBackHandler(step > 0, () => {
+    setStep((s) => (s === 2 ? 1 : 0));
+    return true;
+  });
+
   return (
     <div
       className="fixed inset-0 z-[9000] bg-background text-foreground flex flex-col justify-between px-screen"
@@ -82,18 +87,30 @@ export function Onboarding({ onComplete }: OnboardingProps) {
         paddingBottom: 'calc(max(20px, var(--safe-area-bottom, 0px)))',
       }}
     >
-      {/* Top Progress Dots + Optional Skip */}
+      {/* Top Progress Dots + Back & Optional Skip */}
       <div className="flex items-center justify-between h-12">
         <div className="flex items-center gap-2">
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className={cn(
-                'h-2 rounded-full transition-all duration-200',
-                step === i ? 'w-6 bg-primary' : 'w-2 bg-surface-3'
-              )}
-            />
-          ))}
+          {step > 0 && (
+            <button
+              type="button"
+              aria-label="Go back"
+              onClick={() => setStep((s) => (s === 2 ? 1 : 0))}
+              className="-ml-2 h-11 w-11 rounded-full flex items-center justify-center text-foreground active:bg-surface-2 transition-colors"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+          )}
+          <div className="flex items-center gap-2">
+            {[0, 1, 2].map((i) => (
+              <span
+                key={i}
+                className={cn(
+                  'h-2 rounded-full transition-all duration-200',
+                  step === i ? 'w-6 bg-primary' : 'w-2 bg-surface-3'
+                )}
+              />
+            ))}
+          </div>
         </div>
         {step === 2 && (
           <button
@@ -107,7 +124,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
       </div>
 
       {/* Step Content */}
-      <div className="flex-1 flex flex-col justify-center py-6 overflow-y-auto no-scrollbar">
+      <div className="flex-1 flex flex-col justify-start pt-4 py-6 overflow-y-auto no-scrollbar">
         {step === 0 && (
           <div className="space-y-6 text-center">
             <div className="mx-auto h-20 w-20 rounded-card bg-surface-1 shadow-glow flex items-center justify-center">
@@ -151,7 +168,6 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
                 placeholder="e.g. Alex"
-                autoFocus
               />
             </FormField>
 

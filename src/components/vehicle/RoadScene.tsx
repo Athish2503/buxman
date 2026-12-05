@@ -161,7 +161,7 @@ export const RoadScene: React.FC<RoadSceneProps> = ({
 
   return (
     <div
-      className="relative w-full h-[60vh] min-h-[420px] max-h-[640px] rounded-3xl overflow-hidden shadow-2xl border border-slate-800 bg-slate-950 select-none touch-none"
+      className="relative w-full h-[54vh] min-h-[380px] max-h-[600px] rounded-3xl overflow-hidden shadow-2xl border border-slate-800 bg-slate-950 select-none touch-pan-y"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}

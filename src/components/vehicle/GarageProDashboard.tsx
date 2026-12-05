@@ -87,7 +87,7 @@ const HealthGaugeCard: React.FC<HealthGaugeCardProps> = ({
           <button
             type="button"
             onClick={onSetup}
-            className="h-9 px-3 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 text-xs font-medium transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl bg-primary/10 text-primary hover:bg-primary/15 type-label font-semibold transition-colors cursor-pointer"
           >
             {setupLabel}
           </button>
@@ -318,7 +318,7 @@ export const GarageProDashboard: React.FC<GarageProDashboardProps> = ({
               <button
                 type="button"
                 onClick={handleMarkServiced}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-surface-2 hover:bg-surface-3 border border-border text-xs font-medium text-foreground transition-colors active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-surface-2 hover:bg-surface-3 border border-border type-label font-medium text-foreground transition-colors active:scale-95 cursor-pointer"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                 Mark serviced
@@ -368,7 +368,7 @@ export const GarageProDashboard: React.FC<GarageProDashboardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center p-0.5 garage-glass-pill rounded-xl">
+          <div className="flex items-center p-1 garage-glass-pill rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -376,7 +376,7 @@ export const GarageProDashboard: React.FC<GarageProDashboardProps> = ({
                 setChartTab('economy');
               }}
               className={cn(
-                'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer',
+                'min-h-[38px] px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
                 chartTab === 'economy'
                   ? 'bg-card/95 dark:bg-surface-3/95 text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
@@ -391,7 +391,7 @@ export const GarageProDashboard: React.FC<GarageProDashboardProps> = ({
                 setChartTab('price');
               }}
               className={cn(
-                'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer',
+                'min-h-[38px] px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
                 chartTab === 'price'
                   ? 'bg-card/95 dark:bg-surface-3/95 text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
@@ -403,7 +403,7 @@ export const GarageProDashboard: React.FC<GarageProDashboardProps> = ({
         </div>
 
         {activeChartData.length >= 2 ? (
-          <div className="h-44 w-full pt-1">
+          <div className="h-44 w-full pt-1 touch-pan-y">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={activeChartData}>
                 <defs>
@@ -426,7 +426,7 @@ export const GarageProDashboard: React.FC<GarageProDashboardProps> = ({
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  width={36}
+                  width={44}
                   tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
                   domain={['dataMin - 2', 'dataMax + 2']}
                 />
@@ -546,14 +546,14 @@ export const GarageProDashboard: React.FC<GarageProDashboardProps> = ({
                 const pct = Math.min(100, Math.max(4, (data.spent / total) * 100));
                 return (
                   <div key={name} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-foreground">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-foreground truncate min-w-0">
                         {name}{' '}
                         <span className="text-muted-foreground font-normal tabular-nums">
                           ({data.count})
                         </span>
                       </span>
-                      <span className="font-mono tabular-nums text-muted-foreground">
+                      <span className="font-mono tabular-nums text-muted-foreground shrink-0">
                         {formatCurrency(data.spent)}
                       </span>
                     </div>

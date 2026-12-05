@@ -134,7 +134,7 @@ export const GymDashboard: React.FC = () => {
     };
     gymService.saveActiveWorkout(newSession);
     setActiveWorkout(newSession);
-    setIsLiveWorkoutOpen(true);
+    window.dispatchEvent(new CustomEvent('start-live-workout'));
   };
 
   // Repeat a past workout
@@ -158,7 +158,7 @@ export const GymDashboard: React.FC = () => {
     };
     gymService.saveActiveWorkout(repeated);
     setActiveWorkout(repeated);
-    setIsLiveWorkoutOpen(true);
+    window.dispatchEvent(new CustomEvent('start-live-workout'));
     toast.success(`Duplicated "${log.name}" into live session!`);
   };
 
@@ -177,25 +177,19 @@ export const GymDashboard: React.FC = () => {
   }));
 
   return (
-    <div className="space-y-5 pb-20">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">Gym</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Workouts, body weight, and training volume
-          </p>
-        </div>
+    <div className="space-y-5 pb-6">
+      {/* Quick Action Bar */}
+      <div className="flex items-center justify-between gap-3">
+        <p className="type-label text-muted-foreground">
+          Workouts, body weight &amp; volume
+        </p>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <Button
-            onClick={handleStartLiveWorkout}
-            size="sm"
-            className="gap-1.5 shrink-0"
-          >
-            <Zap className="w-4 h-4" strokeWidth={1.6} /> Live session
-          </Button>
-        </div>
+        <Button
+          onClick={handleStartLiveWorkout}
+          className="min-h-[44px] px-4 rounded-full gap-1.5 shrink-0"
+        >
+          <Zap className="w-4 h-4" strokeWidth={1.8} /> Live session
+        </Button>
       </div>
 
       {/* ACTIVE WORKOUT PERSISTENT BANNER */}
@@ -332,17 +326,17 @@ export const GymDashboard: React.FC = () => {
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex bg-surface-2 p-1 rounded-[12px] border border-border gap-1 overflow-x-auto scrollbar-none">
+      <div className="flex bg-surface-2 p-1 rounded-[14px] border border-border gap-1 overflow-x-auto no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-1">
         {[
-          { id: 'workouts', label: 'Workout History' },
+          { id: 'workouts', label: 'History' },
           { id: 'routines', label: 'Routines' },
-          { id: 'weight', label: 'Weight Chart' },
-          { id: 'photos', label: 'Progress Photos' },
+          { id: 'weight', label: 'Weight' },
+          { id: 'photos', label: 'Photos' },
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`flex-1 px-3.5 py-2 rounded-[9px] text-xs font-medium transition-[color,background-color,box-shadow] duration-[180ms] whitespace-nowrap ${
+            className={`flex-1 min-h-[44px] px-3.5 py-2 rounded-[10px] type-label font-medium transition-[color,background-color,box-shadow] duration-[180ms] whitespace-nowrap ${
               activeTab === tab.id
                 ? 'bg-card text-primary font-semibold shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -360,12 +354,12 @@ export const GymDashboard: React.FC = () => {
           <MuscleHeatmap logs={workoutLogs} />
 
           {/* Activity Category Feed Filter Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar -mx-5 px-5">
             {[
-              { id: 'ALL', label: 'All Activities', icon: Zap },
-              { id: 'Gym', label: 'Gym Strength', icon: Dumbbell },
-              { id: 'Sports', label: 'Sports & Badminton', icon: Trophy },
-              { id: 'Cardio', label: 'Run, Walk & Biking', icon: Activity },
+              { id: 'ALL', label: 'All', icon: Zap },
+              { id: 'Gym', label: 'Strength', icon: Dumbbell },
+              { id: 'Sports', label: 'Sports', icon: Trophy },
+              { id: 'Cardio', label: 'Cardio', icon: Activity },
             ].map((f) => {
               const Icon = f.icon;
               const isSel = feedCategory === f.id;
@@ -374,13 +368,13 @@ export const GymDashboard: React.FC = () => {
                   key={f.id}
                   type="button"
                   onClick={() => { haptics.selection(); setFeedCategory(f.id as any); }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border flex items-center gap-1.5 ${
+                  className={`min-h-[44px] px-4 rounded-full type-label font-semibold whitespace-nowrap transition-all border flex items-center gap-1.5 shrink-0 ${
                     isSel
-                      ? 'bg-sky-500 text-white border-sky-400 shadow-sm shadow-sky-500/20'
-                      : 'bg-muted/40 text-muted-foreground border-border/40 hover:bg-muted/70'
+                      ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                      : 'bg-surface-2 text-muted-foreground border-border hover:bg-surface-3'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-4 h-4" />
                   {f.label}
                 </button>
               );

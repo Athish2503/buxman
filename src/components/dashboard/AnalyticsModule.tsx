@@ -161,7 +161,7 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
       <div className="flex items-center justify-between gap-2">
         <div className="flex-1 max-w-[240px]">
           <SegmentedControl<PeriodFilter>
-            size="sm"
+            size="md"
             value={period}
             onChange={setPeriod}
             options={[
@@ -181,9 +181,9 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
               audio.shimmer?.();
               setIsWrappedOpen(true);
             }}
-            className="min-h-[40px] px-3 rounded-full bg-primary-container text-primary-on-container type-micro font-semibold flex items-center gap-1"
+            className="min-h-[44px] px-3.5 rounded-full bg-primary-container text-primary-on-container type-label font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-4 w-4" />
             <span>Wrapped</span>
           </button>
           <button
@@ -193,7 +193,7 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
               exportCSV(filtered);
             }}
             aria-label="Export CSV"
-            className="h-10 w-10 rounded-full bg-surface-2 text-foreground flex items-center justify-center"
+            className="h-11 w-11 rounded-full bg-surface-2 text-foreground flex items-center justify-center active:scale-95 transition-transform"
           >
             <Download className="h-4 w-4" />
           </button>

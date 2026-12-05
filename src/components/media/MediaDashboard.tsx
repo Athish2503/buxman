@@ -60,7 +60,7 @@ export function MediaDashboard() {
   const [selectedFriendId, setSelectedFriendId] = useState<string>('all');
   const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
   const [selectedListId, setSelectedListId]     = useState<string>('all');
-  const [filtersOpen, setFiltersOpen]           = useState(true);
+  const [filtersOpen, setFiltersOpen]           = useState(false);
 
   // Custom Lists State
   const [customLists, setCustomLists]           = useState<CustomMediaList[]>(() => mediaService.getCustomLists());
@@ -321,9 +321,9 @@ export function MediaDashboard() {
             variant="outline"
             size="sm"
             onClick={() => handleOpenManageLists(undefined, false)}
-            className="h-9 px-3 rounded-[12px] text-xs font-medium gap-1.5 bg-selected/60 text-primary border-primary/20 hover:bg-selected shrink-0"
+            className="min-h-[44px] px-3.5 rounded-[12px] text-xs font-medium gap-1.5 bg-selected/60 text-primary border-primary/20 hover:bg-selected shrink-0"
           >
-            <FolderHeart className="h-3.5 w-3.5" />
+            <FolderHeart className="h-4 w-4" />
             <span>My Lists</span>
             {customLists.length > 0 && (
               <span className="px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-semibold tabular-nums">
@@ -337,26 +337,28 @@ export function MediaDashboard() {
             variant="outline"
             size="sm"
             onClick={() => handleOpenManageLists(undefined, true)}
-            className="h-9 px-3 rounded-[12px] text-xs font-medium gap-1.5 shrink-0"
+            className="min-h-[44px] px-3.5 rounded-[12px] text-xs font-medium gap-1.5 shrink-0"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span className="hidden xs:inline">New List</span>
+            <Plus className="h-4 w-4" />
+            <span>New List</span>
           </Button>
 
           {/* Surprise Me */}
           <Button
             onClick={handleSurpriseMe}
-            className="h-9 px-3 rounded-2xl text-xs font-bold gap-1.5 bg-amber-500/15 text-amber-400 border border-amber-500/20 hover:bg-amber-500/25 shadow-none shrink-0"
+            aria-label="Surprise Me"
+            className="min-h-[44px] px-3.5 rounded-2xl text-xs font-bold gap-1.5 bg-amber-500/15 text-amber-400 border border-amber-500/20 hover:bg-amber-500/25 shadow-none shrink-0"
           >
-            <Shuffle className="h-3.5 w-3.5" />
+            <Shuffle className="h-4 w-4" />
             <span className="hidden md:inline">Surprise Me</span>
           </Button>
 
           {/* Export PDF */}
           <Button
             onClick={handleExportPDF}
+            aria-label="Export PDF"
             disabled={isExporting || mediaList.length === 0}
-            className="h-9 px-3 rounded-2xl text-xs font-bold gap-1.5 bg-muted/30 text-muted-foreground border border-border/30 hover:bg-muted/50 shadow-none shrink-0"
+            className="min-h-[44px] px-3.5 rounded-2xl text-xs font-bold gap-1.5 bg-muted/30 text-muted-foreground border border-border/30 hover:bg-muted/50 shadow-none shrink-0"
           >
             {isExporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
             <span className="hidden md:inline">PDF</span>

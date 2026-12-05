@@ -13,17 +13,7 @@ import { triggerBuxMilestone } from '@/lib/bux-milestone';
 import { haptics } from '@/lib/haptics';
 import { settingsService } from '@/lib/settings';
 import { getCategoryConfig } from '@/lib/categories';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { Sheet } from '@/components/ui/m';
 
 interface SentReportsListProps {
   expenses: Expense[];
@@ -133,119 +123,108 @@ export function SentReportsList({ expenses }: SentReportsListProps) {
             key={report.id}
             onClick={() => toggleExpand(report.id)}
             className={cn(
-              "glass border rounded-2xl p-4 transition-all duration-300 relative overflow-hidden cursor-pointer",
-              isExpanded ? "border-primary/30 shadow-xl" : "border-white/5 hover:border-white/10"
+              "bg-surface-1 border rounded-card p-4 transition-all duration-200 relative overflow-hidden cursor-pointer shadow-xs dark:shadow-none",
+              isExpanded ? "border-primary/40" : "border-border"
             )}
           >
-            {/* Status gradient background glow */}
-            <div
-              className={cn(
-                "absolute top-0 right-0 w-32 h-32 rounded-full filter blur-[40px] opacity-10 pointer-events-none -mr-10 -mt-10 transition-all duration-500",
-                isReimbursed ? "bg-purple-500" : "bg-amber-500"
-              )}
-            />
-
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-sm tracking-tight">{report.title}</h3>
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="type-title-s text-foreground truncate">{report.title}</h3>
                   <Badge
                     variant="outline"
                     className={cn(
-                      "text-[9px] font-black uppercase tracking-wider py-0 px-2 rounded-full border-none",
+                      "type-micro font-semibold py-0.5 px-2.5 rounded-full border-none shrink-0",
                       isReimbursed
-                        ? "bg-purple-500/15 text-purple-400"
-                        : "bg-amber-500/15 text-amber-400 animate-pulse-glow"
+                        ? "bg-primary-container text-primary-on-container"
+                        : "bg-warning/15 text-warning"
                     )}
                   >
                     {isReimbursed ? 'Reimbursed' : 'Sent'}
                   </Badge>
                 </div>
-                <p className="text-[10px] text-muted-foreground/60 flex items-center gap-1">
-                  <Calendar className="h-3 w-3" />
-                  {format(new Date(report.date), 'do MMM yyyy, h:mm a')}
+                <p className="type-micro text-muted-foreground flex items-center gap-1">
+                  <Calendar className="h-3 w-3 shrink-0" />
+                  <span>{format(new Date(report.date), 'do MMM yyyy, h:mm a')}</span>
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8 rounded-xl text-muted-foreground/75 hover:text-foreground hover:bg-white/5"
+              <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="h-11 w-11 rounded-full flex items-center justify-center text-muted-foreground active:bg-surface-2 transition-colors"
                   onClick={(e) => handleResharePDF(report, e)}
-                  title="Reshare PDF"
+                  aria-label="Reshare PDF"
                 >
                   <Share2 className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8 rounded-xl text-muted-foreground/75 hover:text-destructive hover:bg-destructive/10"
+                </button>
+                <button
+                  type="button"
+                  className="h-11 w-11 rounded-full flex items-center justify-center text-muted-foreground active:bg-destructive/10 active:text-destructive transition-colors"
                   onClick={() => setReportToDelete(report.id)}
-                  title="Delete Report"
+                  aria-label="Delete Report"
                 >
                   <Trash2 className="h-4 w-4" />
-                </Button>
+                </button>
               </div>
             </div>
 
             {/* Metrics Row */}
-            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-b border-white/5 py-3">
-              <div className="space-y-0.5">
-                <span className="text-[8px] font-black text-muted-foreground/50 uppercase tracking-widest">Amount</span>
-                <p className="text-sm font-black font-mono tracking-tight">{formatCurrency(report.totalAmount)}</p>
+            <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-b border-border py-3">
+              <div className="space-y-0.5 min-w-0">
+                <span className="type-micro text-muted-foreground">Amount</span>
+                <p className="type-label font-mono tabular-nums font-semibold text-foreground truncate">{formatCurrency(report.totalAmount)}</p>
               </div>
-              <div className="space-y-0.5">
-                <span className="text-[8px] font-black text-muted-foreground/50 uppercase tracking-widest">Claims</span>
-                <p className="text-sm font-bold">{report.count} items</p>
+              <div className="space-y-0.5 min-w-0">
+                <span className="type-micro text-muted-foreground">Claims</span>
+                <p className="type-label font-semibold text-foreground">{report.count} items</p>
               </div>
-              <div className="space-y-0.5">
-                <span className="text-[8px] font-black text-muted-foreground/50 uppercase tracking-widest">Invoice No</span>
-                <p className="text-[10px] font-mono font-medium text-muted-foreground">{report.invoiceNo}</p>
+              <div className="space-y-0.5 min-w-0">
+                <span className="type-micro text-muted-foreground">Invoice No</span>
+                <p className="type-micro font-mono font-medium text-muted-foreground truncate">{report.invoiceNo}</p>
               </div>
             </div>
 
             {/* Quick Reimbursement Action Button */}
-            <div className="mt-4 flex items-center justify-between gap-3" onClick={e => e.stopPropagation()}>
-              <span className="text-[10px] text-muted-foreground/60 flex items-center gap-1">
-                {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                {isExpanded ? 'Hide claims list' : 'View claims list'}
+            <div className="mt-3.5 flex items-center justify-between gap-3" onClick={e => e.stopPropagation()}>
+              <span className="type-label text-muted-foreground flex items-center gap-1">
+                {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                {isExpanded ? 'Hide claims' : 'View claims'}
               </span>
 
-              <Button
-                size="sm"
-                variant={isReimbursed ? "ghost" : "default"}
+              <button
+                type="button"
                 onClick={() => !isReimbursed && handleMarkReimbursed(report)}
                 disabled={isReimbursed}
                 className={cn(
-                  "h-8 text-[10px] px-3.5 font-black uppercase tracking-wider rounded-xl gap-1.5 transition-all duration-300",
+                  "min-h-[44px] px-4 rounded-full type-label font-semibold flex items-center gap-1.5 transition-transform active:scale-95",
                   isReimbursed
-                    ? "bg-purple-500/10 text-purple-400 border border-purple-500/20 cursor-default"
-                    : "bg-emerald-500 hover:bg-emerald-600 text-white border-none shadow-md hover:scale-[1.02] press-scale"
+                    ? "bg-primary-container text-primary-on-container cursor-default active:scale-100"
+                    : "bg-success text-success-foreground shadow-xs"
                 )}
               >
                 {isReimbursed ? (
                   <>
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Reimbursed
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Reimbursed</span>
                   </>
                 ) : (
                   <>
-                    <Check className="h-3.5 w-3.5" />
-                    Mark Reimbursed
+                    <Check className="h-4 w-4" />
+                    <span>Mark Reimbursed</span>
                   </>
                 )}
-              </Button>
+              </button>
             </div>
 
             {/* Expandable Expense Details list */}
             {isExpanded && (
-              <div className="mt-4 pt-4 border-t border-white/5 space-y-2 animate-slide-down">
-                <div className="text-[9px] font-black text-muted-foreground/50 uppercase tracking-wider mb-2 px-0.5">
+              <div className="mt-4 pt-3 border-t border-border space-y-2">
+                <div className="type-micro text-muted-foreground font-semibold px-0.5">
                   Included Expenses ({reportExpenses.length})
                 </div>
                 {reportExpenses.length === 0 ? (
-                  <p className="text-xs text-muted-foreground/60 italic p-2 bg-white/5 rounded-xl text-center">
+                  <p className="type-label text-muted-foreground p-3 bg-surface-2 rounded-tile text-center">
                     All expenses from this report have been deleted.
                   </p>
                 ) : (
@@ -256,7 +235,7 @@ export function SentReportsList({ expenses }: SentReportsListProps) {
                       return (
                         <div
                           key={exp.id}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5 hover:border-white/10 transition-colors"
+                          className="flex items-center justify-between p-2.5 rounded-tile bg-surface-2"
                         >
                           <div className="flex items-center gap-2.5">
                             <div
@@ -301,26 +280,36 @@ export function SentReportsList({ expenses }: SentReportsListProps) {
         );
       })}
 
-      {/* Delete Confirmation Alert */}
-      <AlertDialog open={!!reportToDelete} onOpenChange={(open) => !open && setReportToDelete(null)}>
-        <AlertDialogContent className="rounded-3xl border-white/10 glass max-w-[90vw] sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold">Remove Report from History?</AlertDialogTitle>
-            <AlertDialogDescription className="text-muted-foreground">
-              Are you sure you want to delete this report from your history? The associated expenses will remain in your claims log.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl border-white/10 hover:bg-white/5">Cancel</AlertDialogCancel>
-            <AlertDialogAction
+      {/* Delete Confirmation Sheet */}
+      <Sheet
+        open={!!reportToDelete}
+        onOpenChange={(open) => !open && setReportToDelete(null)}
+        title="Remove Report?"
+        subtitle="The associated expenses will remain in your claims log."
+        footer={
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setReportToDelete(null)}
+              className="flex-1 min-h-[48px] rounded-tile bg-surface-2 type-label font-semibold text-foreground active:scale-[0.98] transition-transform"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
               onClick={confirmDelete}
-              className="rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-none"
+              className="flex-1 min-h-[48px] rounded-tile bg-destructive text-destructive-foreground type-label font-semibold active:scale-[0.98] transition-transform"
             >
               Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </button>
+          </div>
+        }
+      >
+        <div className="py-2 flex items-center gap-3 text-muted-foreground type-body">
+          <Trash2 className="h-5 w-5 text-destructive shrink-0" />
+          <span>This only removes the sent report entry from history.</span>
+        </div>
+      </Sheet>
     </div>
   );
 }

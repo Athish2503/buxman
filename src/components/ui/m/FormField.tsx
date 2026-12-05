@@ -57,7 +57,7 @@ export const MobileInput = React.forwardRef<HTMLInputElement, MobileInputProps>(
     <input
       ref={ref}
       className={cn(
-        'w-full min-h-[48px] px-4 rounded-input bg-surface-2 text-foreground type-body placeholder:text-subtle-foreground outline-none border transition-colors',
+        'w-full min-h-[48px] px-4 rounded-input bg-surface-2 text-foreground text-[16px] leading-[22px] placeholder:text-subtle-foreground outline-none border transition-colors',
         hasError
           ? 'border-destructive focus:border-destructive'
           : 'border-transparent focus:border-primary focus:bg-surface-1',

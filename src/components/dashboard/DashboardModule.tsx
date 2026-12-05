@@ -115,6 +115,7 @@ export function DashboardModule({
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const [wrappedBannerVisible, setWrappedBannerVisible] = useState(() =>
     !wrappedService.isMonthDismissedOrViewed()
   );
@@ -260,9 +261,10 @@ export function DashboardModule({
         color: '#E9A13B',
       },
     ];
-  }, []);
+  }, [refreshTick]);
 
   const handleRefresh = async () => {
+    setRefreshTick((t) => t + 1);
     window.dispatchEvent(new CustomEvent('expenses-updated'));
     await new Promise((r) => setTimeout(r, 350));
   };

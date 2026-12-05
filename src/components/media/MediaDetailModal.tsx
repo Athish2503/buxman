@@ -168,13 +168,23 @@ export function MediaDetailModal({
               </div>
             )}
 
-            <div className="min-w-0 flex-1 text-white">
+            <div className={cn('min-w-0 flex-1', item.posterUrl ? 'text-white' : 'text-foreground')}>
               <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-white/20 type-micro font-semibold uppercase">
+                <span
+                  className={cn(
+                    'px-2 py-0.5 rounded-full type-micro font-semibold uppercase',
+                    item.posterUrl ? 'bg-white/20 text-white' : 'bg-surface-3 text-foreground'
+                  )}
+                >
                   {item.type}
                 </span>
                 {item.releaseYear && (
-                  <span className="px-2 py-0.5 rounded-full bg-white/15 type-micro font-mono">
+                  <span
+                    className={cn(
+                      'px-2 py-0.5 rounded-full type-micro font-mono',
+                      item.posterUrl ? 'bg-white/15 text-white' : 'bg-surface-3 text-muted-foreground'
+                    )}
+                  >
                     {item.releaseYear}
                   </span>
                 )}
@@ -186,9 +196,16 @@ export function MediaDetailModal({
                 )}
               </div>
 
-              <h2 className="type-title-m text-white line-clamp-2">{item.title}</h2>
+              <h2 className={cn('type-title-m line-clamp-2', item.posterUrl ? 'text-white' : 'text-foreground')}>
+                {item.title}
+              </h2>
               {item.runtime && (
-                <p className="type-micro text-white/75 flex items-center gap-1 mt-1">
+                <p
+                  className={cn(
+                    'type-micro flex items-center gap-1 mt-1',
+                    item.posterUrl ? 'text-white/75' : 'text-muted-foreground'
+                  )}
+                >
                   <Clock className="h-3 w-3" /> {item.runtime}
                 </p>
               )}

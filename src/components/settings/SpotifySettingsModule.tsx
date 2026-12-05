@@ -62,29 +62,8 @@ export const SpotifySettingsModule: React.FC<SpotifySettingsModuleProps> = ({ on
 
   return (
     <div className="space-y-4 px-1">
-      {/* Top Header */}
-      <div className="flex items-center gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="rounded-xl h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </Button>
-        <div>
-          <h3 className="text-base font-extrabold text-foreground flex items-center gap-2">
-            <Music className="w-5 h-5 text-emerald-400" />
-            Spotify Integration
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Connect your Spotify account for live gym session music controls, playlists, & Spotify Connect.
-          </p>
-        </div>
-      </div>
-
       {/* Main Connection Status Card */}
-      <div className="p-5 rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/40 via-card/60 to-card/90 backdrop-blur-md space-y-4 shadow-xl">
+      <div className="p-5 rounded-card border border-border bg-surface-1 space-y-4 shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">

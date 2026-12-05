@@ -102,6 +102,7 @@ export function SplitsModule() {
 
   // Edit Full Split Expense
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [splitToDelete, setSplitToDelete] = useState<UnpaidSplit | null>(null);
 
   useEffect(() => {
     const loadData = () => {
@@ -450,13 +451,14 @@ export function SplitsModule() {
             value={friendFilter}
             onChange={(e) => setFriendFilter(e.target.value)}
             placeholder="Filter friends or expenses…"
-            className="w-full min-h-[44px] pl-10 pr-10 rounded-input bg-surface-2 text-foreground type-body placeholder:text-subtle-foreground outline-none"
+            className="w-full min-h-[48px] pl-10 pr-12 rounded-input bg-surface-2 text-foreground text-[16px] leading-[22px] placeholder:text-subtle-foreground outline-none"
           />
           {friendFilter && (
             <button
               type="button"
               onClick={() => setFriendFilter('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground"
+              aria-label="Clear filter"
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full flex items-center justify-center text-muted-foreground active:bg-surface-3"
             >
               <X className="h-4 w-4" />
             </button>
@@ -546,7 +548,7 @@ export function SplitsModule() {
                   <button
                     type="button"
                     onClick={() => openSettle(person)}
-                    className="min-h-[40px] px-3.5 rounded-full bg-primary-container text-primary-on-container type-micro font-semibold active:scale-95 transition-transform"
+                    className="min-h-[44px] px-4 rounded-full bg-primary-container text-primary-on-container type-label font-semibold active:scale-95 transition-transform"
                   >
                     Settle
                   </button>
@@ -618,15 +620,15 @@ export function SplitsModule() {
                     <button
                       type="button"
                       onClick={() => handleMarkSplitPaid(u, activePerson.contactId)}
-                      className="flex-1 min-h-[40px] rounded-full bg-success/15 text-success type-micro font-semibold flex items-center justify-center gap-1"
+                      className="flex-1 min-h-[44px] rounded-full bg-success/15 text-success type-label font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                     >
-                      <Check className="h-3.5 w-3.5" /> Mark paid
+                      <Check className="h-4 w-4" /> Mark paid
                     </button>
                     <button
                       type="button"
                       onClick={() => handleWhatsAppReminder(u, activePerson.contactId)}
                       aria-label="Send reminder"
-                      className="h-10 w-10 rounded-full bg-surface-1 flex items-center justify-center text-foreground"
+                      className="h-11 w-11 rounded-full bg-surface-1 flex items-center justify-center text-foreground active:scale-95 transition-transform"
                     >
                       <Send className="h-4 w-4" />
                     </button>
@@ -648,19 +650,15 @@ export function SplitsModule() {
                         }
                       }}
                       aria-label="Edit"
-                      className="h-10 w-10 rounded-full bg-surface-1 flex items-center justify-center text-foreground"
+                      className="h-11 w-11 rounded-full bg-surface-1 flex items-center justify-center text-foreground active:scale-95 transition-transform"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        haptics.heavy();
-                        storageService.deleteExpense(u.expenseId);
-                        toast.success('Deleted');
-                      }}
+                      onClick={() => setSplitToDelete(u)}
                       aria-label="Delete"
-                      className="h-10 w-10 rounded-full bg-destructive/15 text-destructive flex items-center justify-center"
+                      className="h-11 w-11 rounded-full bg-destructive/15 text-destructive flex items-center justify-center active:scale-95 transition-transform"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -710,9 +708,9 @@ export function SplitsModule() {
                     navigator.clipboard.writeText(url);
                     toast.success('UPI link copied');
                   }}
-                  className="type-micro text-primary font-semibold flex items-center gap-1"
+                  className="min-h-[44px] px-4 rounded-full type-label text-primary font-semibold flex items-center gap-1.5 active:bg-primary/10 transition-colors"
                 >
-                  <Copy className="h-3.5 w-3.5" /> Copy UPI link
+                  <Copy className="h-4 w-4" /> Copy UPI link
                 </button>
               </div>
             )}
@@ -804,6 +802,51 @@ export function SplitsModule() {
               placeholder="e.g. Movie tickets"
             />
           </FormField>
+          <FormField label="Date" htmlFor="iou-date">
+            <MobileInput
+              id="iou-date"
+              type="date"
+              value={iouDate}
+              onChange={(e) => setIouDate(e.target.value)}
+            />
+          </FormField>
+        </div>
+      </Sheet>
+
+      {/* Delete Split Confirmation Sheet */}
+      <Sheet
+        open={!!splitToDelete}
+        onOpenChange={(open) => !open && setSplitToDelete(null)}
+        title="Delete this entry?"
+        subtitle={splitToDelete?.expense.vendor}
+        footer={
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setSplitToDelete(null)}
+              className="flex-1 min-h-[48px] rounded-tile bg-surface-2 type-label font-semibold text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!splitToDelete) return;
+                haptics.heavy();
+                storageService.deleteExpense(splitToDelete.expenseId);
+                setSplitToDelete(null);
+                toast.success('Deleted');
+              }}
+              className="flex-1 min-h-[48px] rounded-tile bg-destructive text-destructive-foreground type-label font-semibold"
+            >
+              Delete
+            </button>
+          </div>
+        }
+      >
+        <div className="py-2 flex items-center gap-3 text-muted-foreground type-body">
+          <Trash2 className="h-5 w-5 text-destructive shrink-0" />
+          <span>This will permanently remove the shared expense and all its splits.</span>
         </div>
       </Sheet>
 
