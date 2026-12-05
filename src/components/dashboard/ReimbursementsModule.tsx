@@ -1,12 +1,14 @@
 import { useState, useMemo } from 'react';
 import { format } from 'date-fns';
-import { FileText, Check, ArrowRight, ArrowLeft } from 'lucide-react';
+import { FileText, Check, ArrowRight, ArrowLeft, AlertTriangle } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import { ExpenseList } from '@/components/expense-list';
 import { SentReportsList } from '@/components/sent-reports-list';
 import { settingsService } from '@/lib/settings';
 import { generateExpensesPDF } from '@/lib/pdf-generator';
 import { reimbursementService } from '@/lib/reimbursement-service';
+import { localIntelligence } from '@/lib/intelligence';
+import { cleanAndNormalizeVendor } from '@/lib/vendor-utils';
 import { formatCurrency, cn, rewardBurst } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
@@ -98,6 +100,16 @@ export function ReimbursementsModule({
     [selectedClaims]
   );
 
+  const selectedDueNow = useMemo(
+    () => selectedClaims.filter((c) => c.status === 'approved').reduce((s, c) => s + c.amount, 0),
+    [selectedClaims]
+  );
+
+  const qualityWarnings = useMemo(
+    () => localIntelligence.assessExportQuality(selectedClaims),
+    [selectedClaims]
+  );
+
   const settings = settingsService.get();
 
   const handleGenerateReport = async () => {
@@ -105,7 +117,7 @@ export function ReimbursementsModule({
     setIsGenerating(true);
     haptics.medium();
     try {
-      const invoiceNo = `INV-${Date.now().toString().slice(-6)}`;
+      const invoiceNo = `CLM-${Date.now().toString().slice(-6)}`;
       const summary = {
         total: selectedTotal,
         pending: selectedClaims.filter((c) => c.status === 'pending').reduce((s, c) => s + c.amount, 0),
@@ -237,7 +249,7 @@ export function ReimbursementsModule({
         subtitle={
           reportStep === 1
             ? `${selectedIds.length} selected · ${formatCurrency(selectedTotal, settings.currency)}`
-            : 'Review billed parties & export PDF'
+            : 'Review claim parties & export PDF'
         }
         snap="75%"
         footer={
@@ -286,7 +298,7 @@ export function ReimbursementsModule({
                   key={c.id}
                   icon={isSel ? Check : FileText}
                   iconColor={isSel ? '#5659E8' : '#777783'}
-                  title={c.vendor}
+                  title={cleanAndNormalizeVendor(c.vendor)}
                   subtitle={`${format(new Date(c.date), 'MMM d')} · ${c.status}`}
                   amount={formatCurrency(c.amount, c.currency)}
                   selected={isSel}
@@ -307,20 +319,46 @@ export function ReimbursementsModule({
 
             <Card tonal="surface-2" className="space-y-2">
               <div className="flex justify-between type-label">
-                <span className="text-muted-foreground">Billed To</span>
+                <span className="text-muted-foreground">Submitted To</span>
                 <span className="text-foreground font-medium">{settings.billedTo.name}</span>
               </div>
               <div className="flex justify-between type-label">
-                <span className="text-muted-foreground">Billed From</span>
+                <span className="text-muted-foreground">From</span>
                 <span className="text-foreground font-medium">{settings.billedFrom.name}</span>
               </div>
               <div className="flex justify-between type-label pt-1 border-t border-border/50">
-                <span className="text-muted-foreground">Total ({selectedClaims.length} items)</span>
+                <span className="text-muted-foreground">Claimed ({selectedClaims.length} items)</span>
                 <span className="font-mono tabular-nums font-semibold text-foreground">
                   {formatCurrency(selectedTotal, settings.currency)}
                 </span>
               </div>
+              <div className="flex justify-between type-label">
+                <span className="text-muted-foreground">Amount due now (Approved)</span>
+                <span className="font-mono tabular-nums font-semibold text-primary">
+                  {formatCurrency(selectedDueNow, settings.currency)}
+                </span>
+              </div>
             </Card>
+
+            {qualityWarnings.length > 0 && (
+              <div className="rounded-tile border border-warning/40 bg-warning/10 p-3 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-warning type-label font-semibold">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{qualityWarnings.length} {qualityWarnings.length === 1 ? 'item needs' : 'items need'} review</span>
+                </div>
+                <ul className="space-y-1 text-xs text-muted-foreground">
+                  {qualityWarnings.slice(0, 3).map((w) => (
+                    <li key={w.id} className="flex justify-between gap-2">
+                      <span className="truncate text-foreground font-medium">{w.cleanedVendor}</span>
+                      <span className="shrink-0">{w.issues[0]}</span>
+                    </li>
+                  ))}
+                  {qualityWarnings.length > 3 && (
+                    <li className="text-[11px] italic">+{qualityWarnings.length - 3} more</li>
+                  )}
+                </ul>
+              </div>
+            )}
 
             <FormField label="Share note (optional)" htmlFor="rep-note">
               <MobileInput

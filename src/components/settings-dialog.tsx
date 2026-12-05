@@ -49,15 +49,15 @@ export function SettingsDialog({ onSaved }: SettingsDialogProps) {
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Invoice Settings</DialogTitle>
+          <DialogTitle>Claim Statement Settings</DialogTitle>
           <DialogDescription>
-            These details appear in the "Billed To" and "From" sections of your exported invoice.
+            These details appear in the "Submitted To" and "From" sections of your exported claim statement.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 py-2">
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold tracking-wider text-muted-foreground">BILLED TO</h3>
+            <h3 className="text-xs font-semibold tracking-wider text-muted-foreground">SUBMITTED TO</h3>
             <div className="space-y-2">
               <Label htmlFor="bt-name" className="text-xs">Company / Recipient</Label>
               <Input

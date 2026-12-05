@@ -1,11 +1,12 @@
 import { Expense, ExpenseCategory } from '@/types/expense';
 import { storageService } from './storage';
+import { cleanAndNormalizeVendor, assessVendorQuality } from './vendor-utils';
 
 /**
  * Local Intelligence Module
- * Handles auto-categorization, recurring detection, and spending forecasts
+ * Handles auto-categorization, recurring detection, spending forecasts, and data quality checks
  * aligned with categoryService IDs:
- * meals | travel | fuel | lodging | supplies | communication | healthcare | entertainment | home | clothing | other
+ * meals | groceries | travel | transportation | accommodation | supplies | communication | healthcare | entertainment | home | clothing | other
  */
 
 interface KeywordPattern {
@@ -22,9 +23,21 @@ const DEFAULT_PATTERNS: KeywordPattern[] = [
       'pizza', 'dominos', 'biryani', 'bakery', 'lunch', 'dinner', 'breakfast',
       'tea', 'chai', 'bistro', 'bar', 'kitchen', 'dhaba', 'canteen', 'haldiram',
       'snacks', 'snack', '7 eleven', '7-eleven', 'food', 'brunch', 'dessert', 'ice cream',
+      'bhavan', 'mess', 'darshini', 'sweets', 'tiffin',
     ],
     category: 'meals',
     priority: 2,
+  },
+  {
+    keywords: [
+      'vasantham', 'velan', 'super market', 'supermarket', 'supermart', 'grocery',
+      'groceries', 'sugar', 'honey', 'provision', 'provisions', 'kirana',
+      'blinkit', 'zepto', 'instamart', 'bigbasket', 'dmart', 'd-mart',
+      'more supermarket', 'reliance fresh', 'spar', 'nilgiris', 'vegetables',
+      'fruits', 'dairy', 'milk', 'departmental store',
+    ],
+    category: 'groceries',
+    priority: 3,
   },
   {
     keywords: [
@@ -32,7 +45,7 @@ const DEFAULT_PATTERNS: KeywordPattern[] = [
       'indianoil', 'indian oil', 'bharat petroleum', 'hindustan petroleum', 'jio-bp', 'nayara',
       'pump', 'refill', 'ev charge',
     ],
-    category: 'fuel',
+    category: 'transportation',
     priority: 3,
   },
   {
@@ -49,13 +62,12 @@ const DEFAULT_PATTERNS: KeywordPattern[] = [
       'hotel', 'stay', 'airbnb', 'oyo', 'resort', 'hostel', 'makemytrip',
       'goibibo', 'booking.com', 'taj', 'marriott', 'hyatt', 'itc',
     ],
-    category: 'lodging',
+    category: 'accommodation',
     priority: 2,
   },
   {
     keywords: [
-      'amazon', 'flipkart', 'myntra', 'blinkit', 'zepto', 'instamart',
-      'bigbasket', 'dmart', 'grocery', 'supermarket', 'nykaa', 'decathlon',
+      'amazon', 'flipkart', 'myntra', 'nykaa', 'decathlon',
       'stationery', 'supplies', 'apple store', 'croma', 'reliance digital',
     ],
     category: 'supplies',
@@ -79,12 +91,12 @@ const DEFAULT_PATTERNS: KeywordPattern[] = [
   },
   {
     keywords: [
-      'cinema', 'pvr', 'inox', 'bookmyshow', 'theatre', 'netflix', 'spotify',
+      'cinema', 'pvr', 'inox', 'pvr inox', 'bookmyshow', 'theatre', 'netflix', 'spotify',
       'prime video', 'hotstar', 'youtube', 'gaming', 'steam', 'playstation',
       'concert', 'pub', 'club', 'movie',
     ],
     category: 'entertainment',
-    priority: 2,
+    priority: 3,
   },
   {
     keywords: [
@@ -110,14 +122,31 @@ export const localIntelligence = {
    * Predicts the category for an expense based on merchant/description and past history.
    */
   predictCategory(merchantOrDesc: string, _amount: number): ExpenseCategory {
-    const query = (merchantOrDesc || '').toLowerCase().trim();
+    const rawQuery = (merchantOrDesc || '').toLowerCase().trim();
+    const normalizedQuery = cleanAndNormalizeVendor(merchantOrDesc || '').toLowerCase().trim();
+    const query = normalizedQuery || rawQuery;
     if (!query) return 'other';
 
-    // 1. Check historical expenses first (exact or substring vendor match)
+    // 1. Check keyword patterns first for high-confidence known vendors (e.g. Swiggy, PVR INOX, Vasantham, Sugar)
+    let bestMatch: KeywordPattern | null = null;
+    for (const pattern of DEFAULT_PATTERNS) {
+      if (pattern.keywords.some((k) => query.includes(k) || rawQuery.includes(k))) {
+        if (!bestMatch || pattern.priority > bestMatch.priority) {
+          bestMatch = pattern;
+        }
+      }
+    }
+    if (bestMatch && bestMatch.priority >= 2) return bestMatch.category;
+
+    // 2. Check historical expenses (exact or substring vendor match)
     try {
       const history = storageService.getExpenses();
       const exactVendor = history.find(
-        (e) => e.vendor?.toLowerCase().trim() === query && e.category && e.category !== 'other'
+        (e) =>
+          (e.vendor?.toLowerCase().trim() === rawQuery ||
+            cleanAndNormalizeVendor(e.vendor || '').toLowerCase() === query) &&
+          e.category &&
+          e.category !== 'other'
       );
       if (exactVendor) return exactVendor.category;
 
@@ -133,18 +162,62 @@ export const localIntelligence = {
       // Ignore storage errors in isolated test environments
     }
 
-    // 2. Keyword pattern matching (highest priority wins)
-    let bestMatch: KeywordPattern | null = null;
-    for (const pattern of DEFAULT_PATTERNS) {
-      if (pattern.keywords.some((k) => query.includes(k))) {
-        if (!bestMatch || pattern.priority > bestMatch.priority) {
-          bestMatch = pattern;
-        }
-      }
-    }
     if (bestMatch) return bestMatch.category;
 
     return 'other';
+  },
+
+  /**
+   * Resolves the best category for an expense, upgrading 'other' when localIntelligence recognizes the vendor.
+   */
+  resolveCategory(expense: Pick<Expense, 'vendor' | 'description' | 'category' | 'amount'>): ExpenseCategory {
+    if (expense.category && expense.category !== 'other') {
+      return expense.category;
+    }
+    const predicted = this.predictCategory(`${expense.vendor || ''} ${expense.description || ''}`, expense.amount);
+    return predicted || expense.category || 'other';
+  },
+
+  /**
+   * Pre-export data quality assessment for a list of expenses.
+   * Returns flagged items with low-confidence vendor names or uncategorized ('other') entries.
+   */
+  assessExportQuality(expenses: Expense[]): {
+    id: string;
+    vendor: string;
+    cleanedVendor: string;
+    amount: number;
+    issues: string[];
+  }[] {
+    const flagged: {
+      id: string;
+      vendor: string;
+      cleanedVendor: string;
+      amount: number;
+      issues: string[];
+    }[] = [];
+
+    for (const exp of expenses) {
+      const issues: string[] = [];
+      const vendorCheck = assessVendorQuality(exp.vendor);
+      if (vendorCheck.suspicious && vendorCheck.reason) {
+        issues.push(vendorCheck.reason);
+      }
+      const resolvedCat = this.resolveCategory(exp);
+      if (resolvedCat === 'other') {
+        issues.push('Category is "Other"');
+      }
+      if (issues.length > 0) {
+        flagged.push({
+          id: exp.id,
+          vendor: exp.vendor,
+          cleanedVendor: cleanAndNormalizeVendor(exp.vendor),
+          amount: exp.amount,
+          issues,
+        });
+      }
+    }
+    return flagged;
   },
 
   /**

@@ -235,6 +235,7 @@ export function ExpenseForm({
     const exists = categories.some((c) => c.id === initialData.category);
     if (exists) return categories;
     const hidden = categoryService.getById(initialData.category);
+    if (categories.some((c) => c.id === hidden.id)) return categories;
     return [...categories, hidden];
   }, [categories, initialData]);
 

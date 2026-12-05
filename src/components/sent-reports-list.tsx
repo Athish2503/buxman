@@ -80,10 +80,10 @@ export function SentReportsList({ expenses }: SentReportsListProps) {
       };
 
       await generateExpensesPDF(reportExpenses, exportSummary, {
-        title: 'Expense Reimbursement Invoice',
+        title: 'Reimbursement Claim Statement',
         billedTo: settings.billedTo,
         billedFrom: settings.billedFrom,
-        invoiceNo: report.invoiceNo, // Re-use the exact same invoice number
+        invoiceNo: report.invoiceNo, // Re-use the exact same claim number
       });
       toast.success('Report regenerated successfully', { id: toastId });
     } catch (error) {

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buxman splash: meet Bux</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#F5F5F8;--text:#24242D;--muted:#676773;--btn:#5659E8;--btn-fg:#fff;--card:#fff;--line:#EBEBF0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111116;--text:#F3F3F8;--muted:#9F9FB2;--btn:#686AF0;--card:#1E1E28;--line:#2D2D3A}}
+:root[data-theme="dark"]{--bg:#111116;--text:#F3F3F8;--muted:#9F9FB2;--btn:#686AF0;--card:#1E1E28;--line:#2D2D3A}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 16px 40px}
+h1{font:800 22px 'Plus Jakarta Sans',system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+p.sub{margin:0;color:var(--muted);text-align:center;max-width:340px}
+.phone{width:min(300px,100%);aspect-ratio:9/17;border-radius:32px;overflow:hidden;box-shadow:0 12px 40px rgba(67,70,200,.35);border:1px solid var(--line)}
+.stage{position:relative;width:100%;height:100%;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.22),transparent 55%),linear-gradient(135deg,#4346C8 0%,#5659E8 55%,#7374F0 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+svg.bux{width:62%;overflow:visible}
+.word{font:800 36px 'Plus Jakarta Sans',system-ui,sans-serif;color:#fff;letter-spacing:-.03em;opacity:0}
+.tag{font-size:13px;color:rgba(255,255,255,.85);opacity:0;margin-bottom:18px}
+.bar{position:absolute;left:18%;right:18%;bottom:12%;height:5px;border-radius:5px;background:rgba(255,255,255,.28);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff;border-radius:5px}
+.pop,.squish,.eye,.spark i,.spin,.coin{transform-box:fill-box;transform-origin:center}
+.squish{transform-origin:50% 100%}
+.pop{transform:scale(0);transform-origin:50% 100%}
+.coin{transform:translateY(-110px)}
+.spark{opacity:0}
+.play .pop{animation:pop .55s .1s cubic-bezier(.3,1.5,.5,1) both,float 2.4s 2.7s ease-in-out infinite}
+.play .coin{animation:coin 1.3s .65s cubic-bezier(.45,0,.55,1) both}
+.play .spin{animation:spin .5s .65s linear 2}
+.play .squish{animation:squish .6s 1.95s ease-out both}
+.play .eye{animation:blink 3.4s 2.7s infinite}
+.play .spark{animation:show .1s 2s both}
+.play .spark i{animation:twinkle .7s 2s ease-out both}
+.play .word{animation:up .6s 2.3s ease-out both}
+.play .tag{animation:up .6s 2.5s ease-out both}
+.play .bar i{animation:fill 3s .8s cubic-bezier(.4,0,.2,1) both}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes coin{0%{transform:translateY(-110px)}45%{transform:translateY(46px)}60%{transform:translateY(18px)}78%{transform:translateY(46px)}100%{transform:translateY(112px)}}
+@keyframes spin{0%{transform:scaleX(1)}50%{transform:scaleX(.1)}100%{transform:scaleX(1)}}
+@keyframes squish{0%{transform:scale(1,1)}30%{transform:scale(1.1,.86)}65%{transform:scale(.96,1.1)}100%{transform:scale(1,1)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes show{to{opacity:1}}
+@keyframes twinkle{0%{transform:scale(0) rotate(0)}60%{transform:scale(1.3) rotate(90deg)}100%{transform:scale(1) rotate(90deg)}}
+@keyframes up{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes fill{to{width:100%}}
+@media (prefers-reduced-motion:reduce){.play *{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+button{font:600 15px Inter,system-ui,sans-serif;background:var(--btn);color:var(--btn-fg);border:0;border-radius:14px;min-height:48px;padding:0 28px;cursor:pointer}
+.notes{width:min(340px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;font-size:13.5px;color:var(--muted)}
+.notes b{color:var(--text)}
+.notes ul{margin:8px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<h1>Meet Bux</h1>
+<p class="sub">Buxman’s wallet mascot. Tap replay to watch the startup splash.</p>
+
+<div class="phone">
+<div class="stage" id="stage">
+<svg class="bux" viewBox="0 -60 200 280" role="img" aria-label="Bux, a friendly white wallet mascot swallowing a gold coin">
+<defs><clipPath id="slot"><rect x="0" y="-200" width="200" height="276"/></clipPath></defs>
+<ellipse cx="100" cy="204" rx="52" ry="8" fill="#000" opacity=".18"/>
+<g class="pop"><g class="squish">
+<g clip-path="url(#slot)"><g class="coin"><g class="spin">
+<circle cx="100" cy="0" r="17" fill="#FFC857" stroke="#E3A440" stroke-width="3"/>
+<text x="100" y="7" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="20" fill="#B97A12">₹</text>
+</g></g></g>
+<rect x="150" y="112" width="26" height="36" rx="13" fill="#E6E7FD"/><circle cx="163" cy="130" r="5" fill="#5659E8"/>
+<rect x="40" y="70" width="120" height="124" rx="38" fill="#fff"/>
+<rect x="72" y="70" width="56" height="9" rx="4.5" fill="#383BB5"/>
+<ellipse cx="76" cy="196" rx="16" ry="7" fill="#E6E7FD"/><ellipse cx="124" cy="196" rx="16" ry="7" fill="#E6E7FD"/>
+<ellipse class="eye" cx="79" cy="122" rx="7" ry="9" fill="#24242D"/>
+<ellipse class="eye" cx="121" cy="122" rx="7" ry="9" fill="#24242D"/>
+<circle cx="81" cy="118" r="2.4" fill="#fff"/><circle cx="123" cy="118" r="2.4" fill="#fff"/>
+<circle cx="64" cy="143" r="8" fill="#FFB3C1" opacity=".75"/><circle cx="136" cy="143" r="8" fill="#FFB3C1" opacity=".75"/>
+<path d="M90 142 Q100 156 110 142" fill="none" stroke="#24242D" stroke-width="4" stroke-linecap="round"/>
+</g></g>
+<g class="spark" transform="translate(28,60)"><i></i></g>
+</svg>
+<div class="word">Buxman</div>
+<div class="tag">Your money, sorted.</div>
+<div class="bar" role="progressbar" aria-label="Loading"><i></i></div>
+</div>
+</div>
+
+<button id="replay" type="button">Replay splash</button>
+
+<div class="notes">
+<b>How to ship this in the app</b>
+<ul>
+<li>Use the Android 12+ SplashScreen API for the instant native frame: an indigo background with the static Bux face as the icon.</li>
+<li>Hand off to this animation as a React component (SVG + CSS, about 3 seconds). Start loading data in parallel, and dismiss early once the app is ready instead of always waiting for the full timeline.</li>
+<li>For a smoother file-based version, recreate it in Lottie. SVG + CSS is lighter, and it keeps your reduced-motion handling.</li>
+<li>With “Reduce effects” or the system reduced-motion setting on, the splash jumps straight to the final frame.</li>
+</ul>
+</div>
+
+<script>
+(function(){
+var s=document.getElementById('stage');
+function sparkles(){
+var pts=[[28,60],[176,40],[170,196]];
+var out='';
+for(var i=0;i<pts.length;i++){out+='<g class="spark" transform="translate('+pts[i][0]+','+pts[i][1]+')"><g class="sp"><path d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#FFE29A"/></g></g>';}
+var svg=s.querySelector('svg');
+var old=svg.querySelector('.spark');if(old)old.remove();
+svg.insertAdjacentHTML('beforeend',out);
+var sp=svg.querySelectorAll('.sp');
+for(var j=0;j<sp.length;j++){sp[j].style.transformBox='fill-box';sp[j].style.transformOrigin='center';sp[j].classList.add('sparki');}
+}
+sparkles();
+var st=document.createElement('style');
+st.textContent='.sparki{transform:scale(0)}.play .sparki{animation:twinkle .7s 2s ease-out both}.play .spark:nth-of-type(2) .sparki{animation-delay:2.15s}.play .spark:nth-of-type(3) .sparki{animation-delay:2.3s}';
+document.head.appendChild(st);
+function play(){s.classList.remove('play');void s.offsetWidth;s.classList.add('play');}
+document.getElementById('replay').addEventListener('click',play);
+play();
+})();
+</script>
+</body>
+</html>

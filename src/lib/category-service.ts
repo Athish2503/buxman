@@ -111,6 +111,18 @@ const DEFAULT_CATEGORIES: CategoryDefinition[] = [
     isSystem: true
   },
   {
+    id: 'groceries',
+    label: 'Groceries',
+    iconName: 'ShoppingBag',
+    color: 'text-[#43A85B]',
+    bgColor: 'bg-[#43A85B]/12',
+    gradientFrom: '#43A85B',
+    gradientTo: '#358E4A',
+    description: 'Supermarkets, provisions, daily essentials',
+    isVisible: true,
+    isSystem: true
+  },
+  {
     id: 'supplies',
     label: 'Shopping & Supplies',
     iconName: 'Package',

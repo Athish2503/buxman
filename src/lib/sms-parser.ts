@@ -1,4 +1,5 @@
 import { ExpenseCategory } from '@/types/expense';
+import { stripSmsNoiseFromVendor } from './vendor-utils';
 
 interface ParsedSMS {
   amount: number;
@@ -42,8 +43,11 @@ export const smsParser = {
     const hasActionVerb = actionVerbs.some(kw => lowerText.includes(kw));
     if (!hasActionVerb) return null;
 
-    // Strip available balance clauses so balance numbers aren't confused for transaction amount
-    const cleanText = text.replace(/\(?\s*(?:avl|avail|available|net|total|clear|updated)?\s*bal(?:ance)?:?\s*(?:₹|rs\.?|inr|re\.?|rupees?)?\s*[\d,]+\.?\d*\)?/gi, '');
+    // Strip available balance clauses and trailing security/alert footers
+    const cleanText = text
+      .replace(/\(?\s*(?:avl|avail|available|net|total|clear|updated)?\s*bal(?:ance)?:?\s*(?:₹|rs\.?|inr|re\.?|rupees?)?\s*[\d,]+\.?\d*\)?/gi, '')
+      .replace(/(?:if\s+not\s+(?:done|you|authorized|authorised).*$|call\s+\d+.*$|report\s+(?:to|at)\s+your\s+bank.*$|sms\s+block.*$|to\s+block\s+.*$)/gi, '')
+      .trim();
 
     let amount = 0;
     let vendor = '';
@@ -80,26 +84,26 @@ export const smsParser = {
     // Vendor / Payee / Merchant extraction if not yet found
     if (amount && !vendor) {
       // 1. POS / Spent at pattern
-      const spentAtMatch = cleanText.match(/(?:spent|purchased|paid)\s+(?:at|on|to)\s+([A-Z0-9\s\.\&\-\_\@]+?)(?=\s+(?:on|from|via|using|ref|txn|a\/c|with|bal|\.|\,|$))/i);
+      const spentAtMatch = cleanText.match(/(?:spent|purchased|paid)\s+(?:at|on|to)\s+([A-Z0-9\s\.\&\-\_\@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|from|via|using|ref|txn|a\/c|with|bal|\.|\,|$))/i);
       if (spentAtMatch && spentAtMatch[1]) {
         vendor = cleanMerchantCandidate(spentAtMatch[1]);
       }
 
       // 2. Info POS / Info UPI pattern
       if (!vendor) {
-        const infoMatch = cleanText.match(/info:\s*(?:pos|upi\/dr|upi)?\s*(?:\d+)?\s*([A-Z0-9\s\.\&\-\_\@]+?)(?=\s+(?:on|via|ref|txn|a\/c|bal|\.|\,|$))/i);
+        const infoMatch = cleanText.match(/info:\s*(?:pos|upi\/dr|upi)?\s*(?:\d+)?\s*([A-Z0-9\s\.\&\-\_\@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|via|ref|txn|a\/c|bal|\.|\,|$))/i);
         if (infoMatch && infoMatch[1]) {
           vendor = cleanMerchantCandidate(infoMatch[1]);
         }
       }
 
-      // 3. Fallback regex matchers
+      // 3. Fallback regex matchers (never match "report to" or capture "FOR RS. x")
       if (!vendor) {
-        const vendorMatch = cleanText.match(/(?:to\s+vpa|to\s+upi\s+id|to\s+upi|paid\s+to|sent\s+to|transfer\s+to|trf\s+to|towards|at|to)\s+([A-Z0-9\s\.\*\-\_\@]+?)(?=\s+(?:\(avl|\(bal|avl|bal:|call|ref|txn|on|via|using|upi:|a\/c|from|to|for|if\s+not|\-|\.|$))/i);
+        const vendorMatch = cleanText.match(/(?:to\s+vpa|to\s+upi\s+id|to\s+upi|paid\s+to|sent\s+to|transfer\s+to|trf\s+to|towards|at|(?<!report\s)to)\s+([A-Z0-9\s\.\*\-\_\@]+?)(?=\s+(?:\(avl|\(bal|avl|bal:|call|ref|txn|on|via|using|upi:|a\/c|from|to|for\s+(?:rs\.?|inr|₹|re\.?)|for|if\s+not|\-|\.|$))/i);
         if (vendorMatch && vendorMatch[1]) {
           vendor = cleanMerchantCandidate(vendorMatch[1]);
         } else {
-          const upperMatch = cleanText.match(/(?:spent|paid|sent|to)\s+([A-Z][A-Z0-9\s\.\_\@]+)(?=\s|$)/);
+          const upperMatch = cleanText.match(/(?:spent|paid|sent|(?<!report\s)to)\s+([A-Z][A-Z0-9\s\.\_\@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|via|ref|txn|bal|if\s+not|$)|$)/);
           if (upperMatch && upperMatch[1]) {
             vendor = cleanMerchantCandidate(upperMatch[1]);
           }
@@ -138,7 +142,7 @@ export const smsParser = {
 
 function cleanMerchantCandidate(rawCandidate: string): string {
   if (!rawCandidate) return '';
-  let result = rawCandidate.trim();
+  let result = stripSmsNoiseFromVendor(rawCandidate);
   let lower = result.toLowerCase();
 
   // Strip VPA/UPI prefixes
@@ -167,7 +171,10 @@ function cleanMerchantCandidate(rawCandidate: string): string {
   const invalidSentenceKeywords = [
     'debited', 'credited', 'deducted', 'deduction', 'account', 'a/c', 'acct', 'balance', 
     'available', 'avl bal', 'ref no', 'txn id', 'purchase of', 'payment made', 'your a/c',
-    'bank a/c', 'transferred', 'withdrawn', 'credited to', 'debited for'
+    'bank a/c', 'transferred', 'withdrawn', 'credited to', 'debited for',
+    'your bank', 'immediately', 'if not', 'not done', 'report', 'helpline',
+    'customer care', 'toll free', 'block card', 'fraud', 'unauthorized', 'unauthorised',
+    'sms block', 'iob'
   ];
   if (invalidSentenceKeywords.some(kw => lower.includes(kw))) {
     return '';
