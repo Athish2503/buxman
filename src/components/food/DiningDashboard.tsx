@@ -302,18 +302,9 @@ export function DiningDashboard() {
 
   return (
     <div className="space-y-6 pb-20">
-      {/* Header & Stats */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-module-dining" />
-            <h1 className="text-page-heading text-foreground">Dining</h1>
-          </div>
-          <p className="text-sm text-muted-foreground mt-0.5">Meals, restaurant notes, and places to try</p>
-        </div>
-        
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-4 bg-card border border-border px-4 py-2 rounded-xl">
+      {/* Stats & Primary Actions */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-4 bg-card border border-border px-4 py-2 rounded-xl">
             <div>
               <p className="text-xs text-muted-foreground">
                 {activeSection === 'journal' ? 'Visits' : 'Places'}
@@ -380,7 +371,6 @@ export function DiningDashboard() {
               {activeSection === 'journal' ? 'Add Entry' : 'Add Rec'}
             </span>
           </Button>
-        </div>
       </div>
 
       {/* Top Section Toggle Control */}

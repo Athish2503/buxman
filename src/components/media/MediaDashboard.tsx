@@ -303,19 +303,8 @@ export function MediaDashboard() {
   return (
     <div className="space-y-5 pb-20">
       
-      {/* ── Title Header ──────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-module-watchlist" />
-            <h1 className="text-page-heading text-foreground">
-              Watchlist
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground mt-0.5">Track movie and series recommendations from your friends</p>
-        </div>
-        
-        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+      {/* ── Action Bar ────────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-center gap-2">
           {/* Curated Lists */}
           <Button
             variant="outline"
@@ -372,7 +361,6 @@ export function MediaDashboard() {
             <Plus className="h-4 w-4" />
             <span>Add</span>
           </Button>
-        </div>
       </div>
 
       {/* ── Bento Stats ───────────────────────────────────────────────── */}

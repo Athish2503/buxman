@@ -10,6 +10,7 @@ import { walletService } from '@/lib/modules-storage';
 import { mediaService } from '@/lib/media-service';
 import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
+import { cameraPhotoToDataUrl, compressImageDataUrl } from '@/lib/image-utils';
 import { cn } from '@/lib/utils';
 import { Sheet, useBackHandler } from '@/components/ui/m';
 import { ExpenseForm } from './expense-form';
@@ -175,18 +176,30 @@ export function FloatingAddMenu({
       if (id === 'snap') {
         try {
           const image = await CapacitorCamera.getPhoto({
-            quality: 90,
+            quality: 80,
+            width: 1400,
+            height: 1400,
+            correctOrientation: true,
             allowEditing: false,
-            resultType: CameraResultType.Base64,
+            resultType: CameraResultType.DataUrl,
             source: CameraSource.Camera,
           });
-          if (image.base64String) {
-            walletService.addReceipt(`data:image/${image.format};base64,${image.base64String}`);
-            haptics.success();
-            toast.success('Receipt saved to Wallet');
+          const rawDataUrl = cameraPhotoToDataUrl(image);
+          if (rawDataUrl) {
+            const compressed = await compressImageDataUrl(rawDataUrl);
+            const saved = await walletService.addReceipt(compressed);
+            if (saved) {
+              haptics.success();
+              toast.success('Receipt saved to Wallet');
+            } else {
+              haptics.warning();
+              toast.error('Storage full — could not save receipt');
+            }
           }
         } catch (e: any) {
-          if (e?.message !== 'User cancelled photos app') toast.error('Camera unavailable');
+          if (!String(e?.message || '').toLowerCase().includes('cancel')) {
+            toast.error('Camera unavailable');
+          }
         }
       } else if (id === 'fuel') {
         setShowFuelForm(true);

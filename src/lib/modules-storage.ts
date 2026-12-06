@@ -112,19 +112,31 @@ export const walletService = {
     try { return JSON.parse(localStorage.getItem(KEYS.wallet) || '[]'); } 
     catch { return []; }
   },
-  addReceipt(imageUri: string) {
+  async addReceipt(imageUri: string): Promise<boolean> {
     const r: ReceiptDraft = { id: crypto.randomUUID(), imageUri, createdAt: new Date().toISOString() };
     const all = this.getReceipts();
-    storageEngine.set(KEYS.wallet, JSON.stringify([r, ...all]));
-    
+    try {
+      await storageEngine.set(KEYS.wallet, JSON.stringify([r, ...all]));
+    } catch (e) {
+      console.error('[Wallet] Failed to store receipt image:', e);
+      return false;
+    }
+
     // Schedule reminders
     notificationService.scheduleWalletReminders(r.id, r.createdAt);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('wallet-updated'));
+    }
+    return true;
   },
   removeReceipt(id: string) {
     storageEngine.set(KEYS.wallet, JSON.stringify(this.getReceipts().filter(r => r.id !== id)));
-    
+
     // Cancel reminders
     notificationService.cancelWalletReminders(id);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('wallet-updated'));
+    }
   },
   syncReminders() {
     const receipts = this.getReceipts();

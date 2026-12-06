@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera as CameraIcon, Check, Plus, Trash2, Receipt, Image as ImageIcon, ArrowRight, Eye, X, Sparkles } from 'lucide-react';
+import {
+  Camera as CameraIcon,
+  Check,
+  Trash2,
+  Receipt,
+  Image as ImageIcon,
+  ArrowRight,
+  Eye,
+  ScanLine,
+} from 'lucide-react';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { ReceiptDraft } from '@/types/modules';
 import { walletService } from '@/lib/modules-storage';
@@ -11,25 +20,25 @@ import { cn } from '@/lib/utils';
 import { format, differenceInDays } from 'date-fns';
 import { toast } from '@/lib/toast';
 import { useLongPress } from '@/hooks/useLongPress';
-import { notificationService } from '@/lib/notifications';
 import { ImageViewer } from './image-viewer';
 import { ocrService, ParsedOCRData } from '@/lib/ocr-service';
 import { BuxLoading } from '@/components/brand/BuxLoading';
 import { Sheet } from '@/components/ui/m';
+import { cameraPhotoToDataUrl, compressImageDataUrl } from '@/lib/image-utils';
 
 interface ReceiptWalletProps {
   expenses: Expense[];
   onAddExpense: (e: Expense) => void;
 }
 
-export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
+export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
   const [receipts, setReceipts] = useState<ReceiptDraft[]>(() => walletService.getReceipts());
   const [processingReceipt, setProcessingReceipt] = useState<ReceiptDraft | null>(null);
   const [longPressedId, setLongPressedId] = useState<string | null>(null);
   const [viewingReceipt, setViewingReceipt] = useState<ReceiptDraft | null>(null);
   const [showSourcePicker, setShowSourcePicker] = useState(false);
 
-  // OCR state engine
+  // OCR state
   const [ocrStatus, setOcrStatus] = useState<string>('');
   const [ocrProgress, setOcrProgress] = useState<number>(0);
   const [isOcrActive, setIsOcrActive] = useState<boolean>(false);
@@ -38,26 +47,19 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
 
   // Check for old receipts on mount
   useEffect(() => {
-    const oldest = receipts.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0];
+    const oldest = [...receipts].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    )[0];
     if (oldest) {
       const days = differenceInDays(new Date(), new Date(oldest.createdAt));
       if (days >= 2) {
-        const messages = [
-          "💸 Don't you want money? You've got snaps pending!",
-          "🐢 Your receipts are getting lonely. Process them for reimbursement!",
-          "💎 Found some gold in your wallet! (Just kidding, it's just receipts that need logging)",
-          "🌲 Money doesn't grow on trees, but it stays in your pocket if you log these!"
-        ];
-        const randomMsg = messages[Math.floor(Math.random() * messages.length)];
-        
-        toast(randomMsg, {
+        toast('Pending receipt waiting for reimbursement', {
           duration: 6000,
-          icon: '💰',
-          description: `Oldest is ${days} days old`,
+          description: `Oldest snap is ${days} days old`,
           action: {
-            label: 'Fix now',
-            onClick: () => handleStartOCR(oldest)
-          }
+            label: 'Process now',
+            onClick: () => handleStartOCR(oldest),
+          },
         });
       }
     }
@@ -65,10 +67,20 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
 
   const reload = () => setReceipts(walletService.getReceipts());
 
+  useEffect(() => {
+    const handleSync = () => reload();
+    window.addEventListener('wallet-updated', handleSync);
+    window.addEventListener('storage-hydrated', handleSync);
+    return () => {
+      window.removeEventListener('wallet-updated', handleSync);
+      window.removeEventListener('storage-hydrated', handleSync);
+    };
+  }, []);
+
   const handleStartOCR = async (receipt: ReceiptDraft) => {
     setOcrScanningReceipt(receipt);
     setIsOcrActive(true);
-    setOcrStatus('Initializing AI worker...');
+    setOcrStatus('Initializing scanner');
     setOcrProgress(0);
     haptics.medium();
 
@@ -82,14 +94,14 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
       setProcessingReceipt(receipt);
     } catch (e) {
       console.error(e);
-      toast.error('Local OCR failed, proceeding manually.');
+      toast.error('Could not read receipt automatically; enter details manually');
       haptics.warning();
       setParsedData({
-        vendor: 'Offline Merchant',
+        vendor: '',
         amount: 0,
         date: format(new Date(), 'yyyy-MM-dd'),
         category: 'other',
-        rawText: ''
+        rawText: '',
       });
       setProcessingReceipt(receipt);
     } finally {
@@ -103,21 +115,33 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
     setTimeout(async () => {
       try {
         const image = await Camera.getPhoto({
-          quality: 90,
+          quality: 80,
+          width: 1400,
+          height: 1400,
+          correctOrientation: true,
           allowEditing: false,
-          resultType: CameraResultType.Base64,
+          resultType: CameraResultType.DataUrl,
           source,
         });
 
-        if (image.base64String) {
-          const b64 = `data:image/${image.format};base64,${image.base64String}`;
-          walletService.addReceipt(b64);
-          haptics.success();
-          reload();
-          toast.success('Saved to Wallet');
+        const rawDataUrl = cameraPhotoToDataUrl(image);
+        if (rawDataUrl) {
+          const compressed = await compressImageDataUrl(rawDataUrl);
+          const saved = await walletService.addReceipt(compressed);
+          if (saved) {
+            haptics.success();
+            reload();
+            toast.success('Saved to wallet');
+          } else {
+            haptics.warning();
+            toast.error('Storage full — delete old receipts to save new ones');
+          }
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Camera error:', error);
+        if (!String(error?.message || '').toLowerCase().includes('cancel')) {
+          toast.error('Camera unavailable');
+        }
       }
     }, 100);
   };
@@ -139,9 +163,10 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
       amount: parsedData?.amount || 0,
       currency: 'INR',
       date: parsedData?.date || format(new Date(), 'yyyy-MM-dd'),
-      description: parsedData?.taxAmount && parsedData.taxAmount > 0 
-        ? `[AI Parsed] Tax/GST component: ₹${parsedData.taxAmount}` 
-        : '',
+      description:
+        parsedData?.taxAmount && parsedData.taxAmount > 0
+          ? `Tax/GST: ₹${parsedData.taxAmount}`
+          : '',
       status: 'pending',
       receiptImage: processingReceipt.imageUri,
       isReimbursement: false,
@@ -150,49 +175,22 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
     };
 
     return (
-      <motion.div 
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        exit={{ opacity: 0, x: -20 }}
-        className="space-y-4"
-      >
-        <div className="flex items-center gap-3 mb-2">
-          <button
-            type="button"
-            aria-label="Back to receipts"
-            onClick={() => setProcessingReceipt(null)}
-            className="h-11 w-11 rounded-full bg-surface-2 flex items-center justify-center active:scale-95 transition-transform"
-          >
-            <ArrowRight className="h-5 w-5 rotate-180" />
-          </button>
-          <h2 className="type-title-s text-foreground">Process Receipt</h2>
-        </div>
-        
-        <div className="border border-border rounded-tile p-2 bg-surface-2 flex justify-center mb-4">
-          <img 
-            src={processingReceipt.imageUri} 
-            alt="Receipt" 
-            className="max-h-48 rounded-lg object-contain shadow-sm"
-          />
-        </div>
-
-        <ExpenseForm 
-          open={true}
-          onOpenChange={(open) => {
-            if (!open) setProcessingReceipt(null);
-          }}
-          onSubmit={handleFormSubmit} 
-          initialData={initialData}
-          isEdit 
-          onClose={() => setProcessingReceipt(null)}
-        />
-      </motion.div>
+      <ExpenseForm
+        open={true}
+        onOpenChange={(open) => {
+          if (!open) setProcessingReceipt(null);
+        }}
+        onSubmit={handleFormSubmit}
+        initialData={initialData}
+        isEdit
+        onClose={() => setProcessingReceipt(null)}
+      />
     );
   }
 
   return (
-    <div className="space-y-4">
-      {/* Premium frosted-glass OCR loading overlay with laser scan effect */}
+    <div className="space-y-5">
+      {/* Local OCR scanning overlay */}
       <AnimatePresence>
         {isOcrActive && ocrScanningReceipt && (
           <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
@@ -200,51 +198,48 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/75 backdrop-blur-md"
+              className="absolute inset-0 bg-black/75"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-              className="relative w-full max-w-sm bg-card border border-border/40 rounded-[32px] overflow-hidden shadow-2xl p-6 flex flex-col items-center gap-6"
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-full max-w-sm bg-surface-1 border border-border rounded-card p-6 flex flex-col items-center gap-5"
             >
-              <div className="text-center">
-                <h3 className="text-lg font-black tracking-tight flex items-center justify-center gap-2">
-                  <Sparkles className="h-5 w-5 text-primary animate-pulse" />
-                  AI Receipt Scanner
+              <div className="text-center space-y-1">
+                <h3 className="text-base font-semibold text-foreground flex items-center justify-center gap-2">
+                  <ScanLine className="h-4 w-4 text-primary" strokeWidth={1.75} />
+                  <span>Scanning receipt</span>
                 </h3>
-                <p className="text-xs text-muted-foreground mt-1">Processing locally on your device via Wasm</p>
+                <p className="text-xs text-muted-foreground">
+                  Reading merchant, total, and date
+                </p>
               </div>
 
-              {/* Laser scan picture frame */}
-              <div className="relative aspect-[3/4] w-48 rounded-2xl overflow-hidden border border-white/10 bg-black/20 shadow-inner flex items-center justify-center">
-                <img 
-                  src={ocrScanningReceipt.imageUri} 
-                  alt="Receipt scanning" 
-                  className="w-full h-full object-cover blur-[0.5px]" 
+              <div className="relative aspect-[3/4] w-44 rounded-tile overflow-hidden border border-border bg-surface-2 flex items-center justify-center">
+                <img
+                  src={ocrScanningReceipt.imageUri}
+                  alt="Receipt being scanned"
+                  className="w-full h-full object-cover"
                 />
-                
-                {/* Horizontal scanner beam with framer-motion */}
                 <motion.div
-                  className="absolute left-0 right-0 h-1 bg-primary shadow-[0_0_15px_#8b5cf6] z-10"
-                  animate={{ top: ['0%', '100%', '0%'] }}
-                  transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+                  className="absolute left-0 right-0 h-0.5 bg-primary z-10"
+                  animate={{ top: ['4%', '96%', '4%'] }}
+                  transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
                 />
-                
                 <div className="absolute inset-0 bg-black/10" />
               </div>
 
-              <div className="w-full space-y-2.5">
+              <div className="w-full space-y-2">
                 <BuxLoading
                   variant="inline"
-                  status={`${ocrStatus || 'Scanning receipt'} (${Math.floor(ocrProgress * 100)}%)`}
+                  status={`${ocrStatus || 'Scanning'} (${Math.floor(ocrProgress * 100)}%)`}
                 />
-                <div className="h-[6px] w-full bg-white/5 rounded-full overflow-hidden relative">
-                  <motion.div
-                    className="absolute top-0 bottom-0 left-0 bg-gradient-primary rounded-full shadow-[0_0_8px_#8b5cf6]"
-                    animate={{ width: `${ocrProgress * 100}%` }}
-                    transition={{ duration: 0.1 }}
+                <div className="h-1.5 w-full bg-surface-3 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full transition-[width] duration-150"
+                    style={{ width: `${Math.round(ocrProgress * 100)}%` }}
                   />
                 </div>
               </div>
@@ -253,70 +248,92 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
         )}
       </AnimatePresence>
 
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-bold text-lg">Receipt Wallet</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Snap now, log details later</p>
+      {/* Header */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-2">
+            <h2 className="type-title-s text-foreground">Pending receipts</h2>
+            {receipts.length > 0 && (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {receipts.length}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Snap a receipt now, log details later
+          </p>
         </div>
-        <button 
-          onClick={() => { haptics.selection(); setShowSourcePicker(true); }}
-          className="h-9 px-3 rounded-xl bg-gradient-primary text-white shadow-glow text-sm font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+
+        <button
+          type="button"
+          onClick={() => {
+            haptics.selection();
+            setShowSourcePicker(true);
+          }}
+          className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium inline-flex items-center gap-1.5 active:scale-95 transition-transform shrink-0"
         >
-          <CameraIcon className="h-4 w-4" /> Snap
+          <CameraIcon className="h-4 w-4" strokeWidth={1.75} />
+          <span>Snap</span>
         </button>
       </div>
 
+      {/* Source Picker Sheet */}
       <Sheet
         open={showSourcePicker}
         onOpenChange={setShowSourcePicker}
-        title="Capture Receipt"
+        title="Capture receipt"
       >
         <div className="grid grid-cols-2 gap-3 pb-4">
           <button
             type="button"
             onClick={() => handleCapture(CameraSource.Camera)}
-            className="flex flex-col items-center gap-3 p-6 rounded-card bg-primary/10 border border-primary/20 active:scale-95 transition-transform"
+            className="flex flex-col items-center gap-3 p-5 rounded-card bg-surface-2 border border-border hover:bg-surface-3 active:scale-95 transition-[transform,background-color]"
           >
-            <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
-              <CameraIcon className="h-6 w-6 text-white" />
+            <div className="h-11 w-11 rounded-tile bg-surface-3 border border-border flex items-center justify-center text-primary">
+              <CameraIcon className="h-5 w-5" strokeWidth={1.75} />
             </div>
-            <span className="type-label font-semibold text-foreground">Take Photo</span>
+            <span className="type-label font-medium text-foreground">Take photo</span>
           </button>
+
           <button
             type="button"
             onClick={() => handleCapture(CameraSource.Photos)}
-            className="flex flex-col items-center gap-3 p-6 rounded-card bg-indigo-500/10 border border-indigo-500/20 active:scale-95 transition-transform"
+            className="flex flex-col items-center gap-3 p-5 rounded-card bg-surface-2 border border-border hover:bg-surface-3 active:scale-95 transition-[transform,background-color]"
           >
-            <div className="h-12 w-12 rounded-2xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-              <ImageIcon className="h-6 w-6 text-white" />
+            <div className="h-11 w-11 rounded-tile bg-surface-3 border border-border flex items-center justify-center text-foreground">
+              <ImageIcon className="h-5 w-5" strokeWidth={1.75} />
             </div>
-            <span className="type-label font-semibold text-foreground">From Gallery</span>
+            <span className="type-label font-medium text-foreground">From gallery</span>
           </button>
         </div>
       </Sheet>
 
+      {/* Grid or Empty State */}
       {receipts.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-border/40 rounded-2xl">
-          <Receipt className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-muted-foreground">Wallet is empty</p>
+        <div className="text-center py-12 px-4 border border-dashed border-border rounded-card bg-surface-1">
+          <Receipt className="h-8 w-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
+          <p className="text-sm font-medium text-foreground">No pending receipts</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Tap Snap to store a receipt photo for later
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {receipts.map((r, i) => (
             <motion.div
               key={r.id}
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, delay: Math.min(i * 0.03, 0.18) }}
             >
-              <ReceiptItem 
-                receipt={r} 
+              <ReceiptItem
+                receipt={r}
                 onSelect={() => handleStartOCR(r)}
                 onDelete={(id) => {
                   walletService.removeReceipt(id);
                   reload();
                 }}
-                onView={(r) => setViewingReceipt(r)}
+                onView={(item) => setViewingReceipt(item)}
                 isLongPressed={longPressedId === r.id}
                 setLongPressedId={setLongPressedId}
               />
@@ -334,21 +351,36 @@ export function ReceiptWallet({ expenses, onAddExpense }: ReceiptWalletProps) {
             walletService.removeReceipt(viewingReceipt.id);
             reload();
           }}
-          title={`Receipt from ${format(new Date(viewingReceipt.createdAt), 'dd MMM yyyy')}`}
+          onProcess={() => {
+            const target = viewingReceipt;
+            setViewingReceipt(null);
+            handleStartOCR(target);
+          }}
+          title="Receipt snap"
+          subtitle={format(new Date(viewingReceipt.createdAt), 'dd MMM yyyy · HH:mm')}
         />
       )}
     </div>
   );
 }
 
-function ReceiptItem({ receipt, onSelect, onDelete, onView, isLongPressed, setLongPressedId }: { 
-  receipt: ReceiptDraft; 
-  onSelect: () => void; 
+function ReceiptItem({
+  receipt,
+  onSelect,
+  onDelete,
+  onView,
+  isLongPressed,
+  setLongPressedId,
+}: {
+  receipt: ReceiptDraft;
+  onSelect: () => void;
   onDelete: (id: string) => void;
   onView: (r: ReceiptDraft) => void;
   isLongPressed: boolean;
   setLongPressedId: (id: string | null) => void;
 }) {
+  const [imgError, setImgError] = useState(false);
+
   const longPressProps = useLongPress(
     () => {
       haptics.selection();
@@ -360,7 +392,7 @@ function ReceiptItem({ receipt, onSelect, onDelete, onView, isLongPressed, setLo
   );
 
   return (
-    <motion.div 
+    <motion.div
       {...(!isLongPressed ? longPressProps : {})}
       drag="y"
       dragConstraints={{ top: -100, bottom: 0 }}
@@ -372,51 +404,79 @@ function ReceiptItem({ receipt, onSelect, onDelete, onView, isLongPressed, setLo
         }
       }}
       className={cn(
-        "group relative aspect-[3/4] rounded-xl overflow-hidden border border-border/40 cursor-pointer active:scale-95 transition-transform bg-muted/20",
-        isLongPressed && "scale-105 ring-2 ring-primary ring-offset-2 z-10"
+        'group relative aspect-[3/4] rounded-tile overflow-hidden border border-border cursor-pointer bg-surface-2 transition-colors',
+        isLongPressed && 'ring-2 ring-primary ring-offset-2 ring-offset-background z-10'
       )}
     >
-      <img src={receipt.imageUri} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="Draft" />
-      
-      {/* Swipe Indicator */}
-      <div className="absolute top-2 left-0 right-0 flex justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-        <div className="bg-white/20 backdrop-blur-md px-2 py-1 rounded-full flex items-center gap-1">
-          <ArrowRight className="h-3 w-3 -rotate-90 text-white" />
-          <span className="text-[8px] text-white font-bold uppercase">Swipe Up to Process</span>
+      {imgError ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-surface-2 text-muted-foreground p-3 text-center">
+          <ImageIcon className="h-6 w-6 mb-1.5 opacity-50" strokeWidth={1.5} />
+          <span className="text-[11px]">Image unavailable</span>
         </div>
-      </div>
+      ) : (
+        <img
+          src={receipt.imageUri}
+          onError={() => setImgError(true)}
+          className="absolute inset-0 w-full h-full object-cover"
+          alt="Receipt snap"
+        />
+      )}
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-      
+      {/* Subtle bottom legibility scrim */}
+      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/35 to-transparent pointer-events-none" />
+
       <AnimatePresence>
         {isLongPressed && (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9, backdropFilter: 'blur(0px)' }}
-            animate={{ opacity: 1, scale: 1, backdropFilter: 'blur(2px)' }}
-            exit={{ opacity: 0, scale: 0.9, backdropFilter: 'blur(0px)' }}
-            className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 p-2 z-20"
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            className="absolute inset-0 bg-neutral-950/85 flex flex-col items-center justify-center gap-2 p-2.5 z-20"
           >
-            <button 
-              onClick={(e) => { e.stopPropagation(); onView(receipt); setLongPressedId(null); }}
-              className="w-full h-9 rounded-lg bg-white/20 backdrop-blur-md text-white text-xs font-bold flex items-center justify-center gap-2 border border-white/20"
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onView(receipt);
+                setLongPressedId(null);
+              }}
+              className="w-full h-9 rounded-lg bg-white/15 text-white text-xs font-medium flex items-center justify-center gap-1.5 border border-white/15"
             >
-              <Eye className="h-3.5 w-3.5" /> View Full
+              <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Preview</span>
             </button>
-            <button 
-              onClick={(e) => { e.stopPropagation(); onSelect(); setLongPressedId(null); }}
-              className="w-full h-9 rounded-lg bg-white text-black text-xs font-bold flex items-center justify-center gap-2"
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect();
+                setLongPressedId(null);
+              }}
+              className="w-full h-9 rounded-lg bg-white text-neutral-950 text-xs font-medium flex items-center justify-center gap-1.5"
             >
-              <Check className="h-3.5 w-3.5" /> Process
+              <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Process</span>
             </button>
-            <button 
-              onClick={(e) => { e.stopPropagation(); onDelete(receipt.id); setLongPressedId(null); }}
-              className="w-full h-9 rounded-lg bg-destructive text-white text-xs font-bold flex items-center justify-center gap-2"
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(receipt.id);
+                setLongPressedId(null);
+              }}
+              className="w-full h-9 rounded-lg bg-destructive text-destructive-foreground text-xs font-medium flex items-center justify-center gap-1.5"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Delete
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Delete</span>
             </button>
-            <button 
-              onClick={(e) => { e.stopPropagation(); setLongPressedId(null); }}
-              className="text-[10px] text-white/70 font-medium underline mt-1"
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLongPressedId(null);
+              }}
+              className="text-xs text-white/70 font-medium mt-0.5 py-1"
             >
               Cancel
             </button>
@@ -425,11 +485,25 @@ function ReceiptItem({ receipt, onSelect, onDelete, onView, isLongPressed, setLo
       </AnimatePresence>
 
       {!isLongPressed && (
-        <div className="absolute bottom-2 left-2 right-2">
-          <p className="text-[10px] text-white/80 font-medium">{format(new Date(receipt.createdAt), 'dd MMM, HH:mm')}</p>
-          <div className="flex items-center gap-1 text-white text-xs font-bold mt-0.5">
-            <Plus className="h-3 w-3" /> Process
-          </div>
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2">
+          <p className="text-[11px] text-white/85 font-medium tabular-nums truncate">
+            {format(new Date(receipt.createdAt), 'dd MMM, HH:mm')}
+          </p>
+          <button
+            type="button"
+            aria-label="Process receipt"
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect();
+            }}
+            className="h-7 px-2.5 rounded-md bg-white/90 text-neutral-950 text-[11px] font-medium inline-flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
+          >
+            <span>Process</span>
+            <ArrowRight className="h-3 w-3" strokeWidth={1.75} />
+          </button>
         </div>
       )}
     </motion.div>
