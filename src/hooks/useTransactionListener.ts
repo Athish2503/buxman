@@ -74,22 +74,26 @@ export const useTransactionListener = () => {
         }
 
         const store = useTransactionStore.getState();
-        const pendingTx = store.transactions.find(t => 
-          t.status === 'pending' && 
-          t.amount === data.amount && 
-          t.merchant === data.merchant
+        const nowMs = Date.now();
+        const matchingPending = store.transactions.filter(
+          (t) =>
+            t.status === 'pending' &&
+            Math.abs(t.amount - data.amount) <= 1 &&
+            (t.merchant === data.merchant || Math.abs(nowMs - t.timestamp) < 300_000)
         );
+        const pendingTx = matchingPending[0];
 
         if (data.action === 'save') {
           const { storageService } = await import('../lib/storage');
           const today = new Date().toISOString().split('T')[0];
+          const resolvedCategoryId = data.category ? categoryService.getById(data.category).id : 'other';
 
           if (!data.persistedNatively) {
             storageService.addExpense({
               id: 'TXN_' + Math.random().toString(36).substring(2, 11),
               amount: data.amount,
               vendor: data.merchant,
-              category: data.category || 'Personal',
+              category: resolvedCategoryId,
               date: today,
               currency: 'INR',
               description: data.notes || (pendingTx ? pendingTx.rawText : 'Captured via Smart Overlay'),
@@ -108,16 +112,16 @@ export const useTransactionListener = () => {
           toast.success(`Logged ₹${data.amount} to ${data.merchant}`);
           haptics.success();
 
-          if (pendingTx) {
-            store.updateTransaction(pendingTx.id, {
+          for (const tx of matchingPending) {
+            store.updateTransaction(tx.id, {
               status: 'completed',
-              category: data.category,
+              category: resolvedCategoryId,
               notes: data.notes
             });
           }
         } else if (data.action === 'dismiss') {
-          if (pendingTx) {
-            store.updateTransaction(pendingTx.id, {
+          for (const tx of matchingPending) {
+            store.updateTransaction(tx.id, {
               status: 'ignored'
             });
           }

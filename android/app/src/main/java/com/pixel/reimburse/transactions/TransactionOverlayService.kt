@@ -292,14 +292,24 @@ class TransactionOverlayService : Service() {
             }
         }
 
-        // Category Pills setup
+        // Category Pills setup (Pair of canonical ID -> display label)
         b.chipGroupOverlayCategories.removeAllViews()
-        val currentCategories = if (isCredit) listOf("Salary", "Refund", "Cash Deposit", "Gift", "Other") else loadCategoriesFromStorage()
+        val currentCategories: List<Pair<String, String>> = if (isCredit) {
+            listOf(
+                "salary" to "Salary",
+                "refund" to "Refund",
+                "cash_deposit" to "Cash Deposit",
+                "gift" to "Gift",
+                "other" to "Other"
+            )
+        } else {
+            loadCategoriesWithIdsFromStorage()
+        }
         
-        currentCategories.forEach { category ->
+        currentCategories.forEach { (catId, catLabel) ->
             val themedContext = ContextThemeWrapper(this, R.style.AppTheme)
             val chip = Chip(themedContext, null, com.google.android.material.R.attr.chipStyle)
-            chip.text = formatCategoryLabel(category)
+            chip.text = formatCategoryLabel(catLabel)
             chip.isCheckable = true
             chip.setTextColor(textPrimaryColor)
             chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(pillBgColor)
@@ -308,13 +318,13 @@ class TransactionOverlayService : Service() {
 
             chip.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) {
-                    selectedCategory = category
+                    selectedCategory = catId
                     chip.setTextColor(0xFFFFFFFF.toInt())
                     chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(primaryColor)
                     chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
                     chip.chipStrokeWidth = 1.5f
                 } else {
-                    if (selectedCategory == category) selectedCategory = null
+                    if (selectedCategory == catId) selectedCategory = null
                     chip.setTextColor(textPrimaryColor)
                     chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(pillBgColor)
                     chip.chipStrokeColor = android.content.res.ColorStateList.valueOf(pillStrokeColor)
@@ -333,7 +343,7 @@ class TransactionOverlayService : Service() {
         b.btnOverlaySave.setOnClickListener {
             b.btnOverlaySave.isEnabled = false
             val notes = b.etOverlayNotes.text.toString()
-            val category = selectedCategory ?: if (isCredit) "Income" else "Other"
+            val category = selectedCategory ?: if (isCredit) "income" else "other"
             val isReimbursement = if (isCredit) false else b.switchReimbursable.isChecked
             val splitContacts = if (b.switchSplit.isChecked) getSelectedContacts() else emptyList()
 
@@ -431,18 +441,20 @@ class TransactionOverlayService : Service() {
             ?.start() ?: stopSelf()
     }
 
-    private fun loadCategoriesFromStorage(): List<String> {
+    private fun loadCategoriesWithIdsFromStorage(): List<Pair<String, String>> {
         try {
             val prefs = getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE)
             val categoryKey = "reimburse_categories_v1"
             val jsonStr = prefs.getString(categoryKey, null)
             if (jsonStr != null) {
                 val array = org.json.JSONArray(jsonStr)
-                val list = mutableListOf<String>()
+                val list = mutableListOf<Pair<String, String>>()
                 for (i in 0 until array.length()) {
                     val obj = array.getJSONObject(i)
                     if (obj.optBoolean("isVisible", true)) {
-                        list.add(obj.getString("label"))
+                        val label = obj.getString("label")
+                        val id = obj.optString("id").takeIf { it.isNotBlank() } ?: label.lowercase()
+                        list.add(id to label)
                     }
                 }
                 if (list.isNotEmpty()) return list
@@ -450,8 +462,18 @@ class TransactionOverlayService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load categories from CapacitorStorage", e)
         }
-        return categories
+        return categories.map { label ->
+            val mappedId = when (label.lowercase()) {
+                "food", "meals & dining" -> "meals"
+                "shopping", "supplies" -> "supplies"
+                else -> label.lowercase().replace(" ", "_")
+            }
+            mappedId to label
+        }
     }
+
+    private fun loadCategoriesFromStorage(): List<String> =
+        loadCategoriesWithIdsFromStorage().map { it.second }
 
     private fun loadContactsFromStorage(): List<Pair<String, String>> {
         val list = mutableListOf<Pair<String, String>>()

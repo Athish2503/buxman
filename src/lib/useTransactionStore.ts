@@ -28,12 +28,31 @@ export const useTransactionStore = create<TransactionState>()(
     (set) => ({
       transactions: [],
       addTransaction: (tx) => set((state) => {
-        // Simple duplicate prevention based on text and timestamp (within 5 seconds)
-        const isDuplicate = state.transactions.some(
-          (t) => t.rawText === tx.rawText && Math.abs(t.timestamp - tx.timestamp) < 5000
+        // 1. Deduplicate against existing queued transactions (any status) by rawText OR same amount within 2 minutes
+        const isDuplicateInQueue = state.transactions.some(
+          (t) =>
+            (t.rawText && tx.rawText && t.rawText === tx.rawText && Math.abs(t.timestamp - tx.timestamp) < 120_000) ||
+            (Math.abs(t.amount - tx.amount) <= 1 && Math.abs(t.timestamp - tx.timestamp) < 120_000)
         );
+        if (isDuplicateInQueue) return state;
 
-        if (isDuplicate) return state;
+        // 2. Deduplicate against already-saved expenses (e.g. persisted natively by Android Overlay)
+        try {
+          const rawExpenses = typeof localStorage !== 'undefined' ? localStorage.getItem('reimburse_expenses_v2') : null;
+          if (rawExpenses) {
+            const saved = JSON.parse(rawExpenses) as Array<{ amount?: number; createdAt?: string }>;
+            const alreadySavedNatively = saved.some((e) => {
+              if (typeof e.amount !== 'number' || Math.abs(e.amount - tx.amount) > 1) return false;
+              const createdMs = e.createdAt ? new Date(e.createdAt).getTime() : 0;
+              return !isNaN(createdMs) && Math.abs(tx.timestamp - createdMs) < 300_000;
+            });
+            if (alreadySavedNatively) {
+              return state;
+            }
+          }
+        } catch {
+          // Ignore storage read errors
+        }
 
         const newTx: Transaction = {
           ...tx,

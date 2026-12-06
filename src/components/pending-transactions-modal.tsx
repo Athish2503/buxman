@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Receipt, Check, X, Sparkles, Building2, MoreHorizontal, AlertCircle, QrCode } from 'lucide-react';
 import { useTransactionStore } from '@/lib/useTransactionStore';
 import { categoryService, iconMap } from '@/lib/category-service';
+import { storageService } from '@/lib/storage';
 import { Expense } from '@/types/expense';
 import { haptics } from '@/lib/haptics';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,7 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
 
   const [vendor, setVendor] = useState('');
   const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('Personal');
+  const [category, setCategory] = useState('other');
   const [notes, setNotes] = useState('');
   const [isSuccessAnimating, setIsSuccessAnimating] = useState(false);
   const [split, setSplit] = useState<ExpenseSplit | undefined>(undefined);
@@ -41,15 +42,26 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
 
   const isCredit = pendingTx ? pendingTx.type === 'credit' : false;
 
-  // Synchronize internal form state when active pending transaction switches
+  // Synchronize internal form state when active pending transaction switches,
+  // and auto-resolve if the transaction was already saved natively via Android Overlay
   useEffect(() => {
     if (pendingTx) {
+      const alreadySaved = storageService.getExpenses().some((e) => {
+        if (Math.abs(e.amount - pendingTx.amount) > 1) return false;
+        const createdMs = e.createdAt ? new Date(e.createdAt).getTime() : 0;
+        return !isNaN(createdMs) && Math.abs(pendingTx.timestamp - createdMs) < 300_000;
+      });
+      if (alreadySaved) {
+        updateTransaction(pendingTx.id, { status: 'completed' });
+        return;
+      }
+
       setVendor(pendingTx.merchant || 'Unknown Merchant');
       setAmount(pendingTx.amount ? pendingTx.amount.toString() : '0');
-      setCategory(pendingTx.category || 'Personal');
+      setCategory(pendingTx.category ? categoryService.getById(pendingTx.category).id : 'other');
       setNotes(pendingTx.notes || '');
     }
-  }, [pendingTx]);
+  }, [pendingTx, updateTransaction]);
 
   // Generate UPI QR Code URL
   useEffect(() => {

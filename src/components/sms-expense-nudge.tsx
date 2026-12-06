@@ -8,6 +8,8 @@ import { formatCurrency, cn } from '@/lib/utils';
 import { ExpenseCategory } from '@/types/expense';
 import { categoryService } from '@/lib/category-service';
 import { smsParser } from '@/lib/sms-parser';
+import { storageService } from '@/lib/storage';
+import { useTransactionStore } from '@/lib/useTransactionStore';
 
 interface SMSExpenseNudgeProps {
   onAdd: (expense: any) => void;
@@ -27,6 +29,18 @@ export function SMSExpenseNudge({ onAdd }: SMSExpenseNudgeProps) {
       const parsed = smsParser.parse(body);
       const isVerification = body.toLowerCase().includes('mandate') || body.toLowerCase().includes('verification') || body.toLowerCase().includes('penny drop');
       if (parsed && parsed.amount > 1.0 && !isVerification) {
+        const nowMs = Date.now();
+        const alreadySaved = storageService.getExpenses().some((exp) => {
+          if (Math.abs(exp.amount - parsed.amount) > 1) return false;
+          const createdMs = exp.createdAt ? new Date(exp.createdAt).getTime() : 0;
+          return !isNaN(createdMs) && Math.abs(nowMs - createdMs) < 300_000;
+        });
+        const alreadyHandledInQueue = useTransactionStore.getState().transactions.some(
+          (t) => t.status !== 'pending' && Math.abs(t.amount - parsed.amount) <= 1 && Math.abs(nowMs - t.timestamp) < 300_000
+        );
+        if (alreadySaved || alreadyHandledInQueue) {
+          return;
+        }
         setDetected(parsed);
         haptics.heavy();
       }

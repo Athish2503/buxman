@@ -273,7 +273,15 @@ export const categoryService = {
   },
 
   getById(id: string): CategoryDefinition {
-    return this.getAll().find(c => c.id === id) || DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
+    const all = this.getAll();
+    const exact = all.find(c => c.id === id);
+    if (exact) return exact;
+    const norm = (id || '').trim().toLowerCase();
+    if (norm) {
+      const byLabel = all.find(c => c.id.toLowerCase() === norm || c.label.toLowerCase() === norm);
+      if (byLabel) return byLabel;
+    }
+    return DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
   },
 
   save(categories: CategoryDefinition[]) {
