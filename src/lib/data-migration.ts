@@ -20,6 +20,7 @@ export interface FullExportData {
   reports?: any[];
   recurring?: any[];
   templates?: any[];
+  accountBalances?: any[];
   meta?: any;
   theme?: string;
   mediaRecommendations?: any[];
@@ -67,6 +68,7 @@ export const dataMigrationService = {
       reports: safeParse('reimburse_reports_v1', []),
       recurring: safeParse('reimburse_recurring_v1', []),
       templates: safeParse('reimburse_templates_v1', []),
+      accountBalances: safeParse('reimburse_account_balances_v1', []),
       meta: safeParse('reimburse_meta_v1', null),
       theme: localStorage.getItem('reimburse_theme') || 'dark',
       mediaRecommendations: safeParse('reimburse_media_recommendations_v1', []),

@@ -4,6 +4,7 @@ import { storageService } from './storage';
 import { useTransactionStore } from './useTransactionStore';
 import { Expense } from '@/types/expense';
 import { smsParser } from './sms-parser';
+import { accountBalanceService } from './account-balance-service';
 
 export interface ScannedExpenseItem {
   id: string;
@@ -109,6 +110,16 @@ export const smsInboxScanner = {
       const itemDateStr = new Date(item.timestamp || Date.now()).toISOString().split('T')[0];
       const normMerchant = (item.merchant || 'UNKNOWN MERCHANT').toUpperCase().trim();
       const itemId = item.transactionId || 'SMS_' + Math.random().toString(36).substring(2, 11);
+
+      // Record latest available balance even if transaction is a duplicate
+      if (item.rawText) {
+        accountBalanceService.recordFromText(
+          item.rawText,
+          item.source,
+          item.account,
+          item.timestamp
+        );
+      }
 
       // Accurate Deduplication check 1: Check existing stored expenses
       const isDuplicateInStorage = existingExpenses.some(e => {

@@ -1292,6 +1292,120 @@ var init_sms_parser = __esm({
   }
 });
 
+// src/lib/account-balance-service.ts
+var account_balance_service_exports = {};
+__export(account_balance_service_exports, {
+  accountBalanceService: () => accountBalanceService,
+  extractAccountBalanceFromText: () => extractAccountBalanceFromText
+});
+function extractAccountBalanceFromText(rawText, fallbackBank, fallbackAccount) {
+  if (!rawText) return null;
+  const balRegex = /(?:avl|avail|available|net|total|clear|updated)?\s*bal(?:ance)?(?:\s*is)?\s*[:=-]?\s*(?:₹|rs\.?|inr|re\.?|rupees?)?\s*([\d,]+(?:\.\d{1,2})?)/i;
+  const balMatch = rawText.match(balRegex);
+  if (!balMatch || !balMatch[1]) return null;
+  const balance = parseFloat(balMatch[1].replace(/,/g, ""));
+  if (isNaN(balance) || balance < 0) return null;
+  let digits = "";
+  const accMatch = rawText.match(/(?:a\/c|acct|account|card)\s*(?:no\.?|number)?\s*(?:ending\s*(?:with|in)\s*)?[*xX]*(\d{3,4})/i) || rawText.match(/[*xX]{2,}(\d{3,4})/);
+  if (accMatch && accMatch[1]) {
+    digits = accMatch[1];
+  } else if (fallbackAccount) {
+    const fb = fallbackAccount.match(/(\d{3,4})$/);
+    if (fb) digits = fb[1];
+  }
+  const accountMask = digits ? `\u2022\u2022${digits}` : "Primary";
+  const upper = rawText.toUpperCase();
+  const detectedBank = KNOWN_BANKS.find((b) => upper.includes(b));
+  const bankName = detectedBank || (fallbackBank && fallbackBank !== "System" && fallbackBank !== "SMS" ? fallbackBank : "Bank");
+  return { balance, bankName, accountMask };
+}
+var BALANCE_STORAGE_KEY, KNOWN_BANKS, accountBalanceService;
+var init_account_balance_service = __esm({
+  "src/lib/account-balance-service.ts"() {
+    init_storage_engine();
+    BALANCE_STORAGE_KEY = "reimburse_account_balances_v1";
+    KNOWN_BANKS = [
+      "HDFC",
+      "ICICI",
+      "SBI",
+      "AXIS",
+      "KOTAK",
+      "IDFC",
+      "YES BANK",
+      "INDUSIND",
+      "BOB",
+      "PNB",
+      "CANARA",
+      "UNION",
+      "FEDERAL",
+      "RBL",
+      "STANDARD CHARTERED",
+      "CITIBANK",
+      "HSBC",
+      "AMEX",
+      "PAYTM",
+      "AIRTEL",
+      "JIO"
+    ];
+    accountBalanceService = {
+      getAll() {
+        try {
+          const raw = typeof localStorage !== "undefined" ? localStorage.getItem(BALANCE_STORAGE_KEY) : null;
+          const list = raw ? JSON.parse(raw) : [];
+          return list.sort(
+            (a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime()
+          );
+        } catch {
+          return [];
+        }
+      },
+      saveAll(list) {
+        storageEngine.set(BALANCE_STORAGE_KEY, JSON.stringify(list));
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("account-balances-updated"));
+        }
+      },
+      recordFromText(rawText, fallbackBank, fallbackAccount, timestampMs) {
+        const parsed = extractAccountBalanceFromText(rawText, fallbackBank, fallbackAccount);
+        if (!parsed) return null;
+        return this.upsert({
+          bankName: parsed.bankName,
+          accountMask: parsed.accountMask,
+          balance: parsed.balance,
+          currency: "INR",
+          lastUpdated: new Date(timestampMs || Date.now()).toISOString(),
+          sourceText: rawText
+        });
+      },
+      upsert(entry) {
+        const list = this.getAll();
+        const id = entry.id || `${entry.bankName.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${entry.accountMask.replace(/[^a-zA-Z0-9]/g, "")}`;
+        const record = {
+          ...entry,
+          id,
+          lastUpdated: entry.lastUpdated || (/* @__PURE__ */ new Date()).toISOString()
+        };
+        const idx = list.findIndex((a) => a.id === id);
+        if (idx !== -1) {
+          const existingTime = new Date(list[idx].lastUpdated).getTime();
+          const nextTime = new Date(record.lastUpdated).getTime();
+          if (!entry.sourceText || nextTime >= existingTime) {
+            list[idx] = record;
+          }
+        } else {
+          list.unshift(record);
+        }
+        this.saveAll(list);
+        return record;
+      },
+      remove(id) {
+        const next = this.getAll().filter((a) => a.id !== id);
+        this.saveAll(next);
+      }
+    };
+  }
+});
+
 // src/lib/__tests__/mobile-features.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -1331,6 +1445,7 @@ var {
 } = await Promise.resolve().then(() => (init_mobile_loop_intelligence(), mobile_loop_intelligence_exports));
 var { smsParser: smsParser2, customSmsRulesService: customSmsRulesService2 } = await Promise.resolve().then(() => (init_sms_parser(), sms_parser_exports));
 var { storageService: storageService2 } = await Promise.resolve().then(() => (init_storage(), storage_exports));
+var { accountBalanceService: accountBalanceService2 } = await Promise.resolve().then(() => (init_account_balance_service(), account_balance_service_exports));
 test("findDuplicateExpense matches same amount within \xB11 day and ignores distant dates", () => {
   const existing = [
     {
@@ -1459,6 +1574,27 @@ test("smsParser parses bank SMS and respects customSmsRulesService whitelist", (
   const trained = smsParser2.parse("Metro Card topup Rs. 200 completed");
   assert.equal(trained?.amount, 200);
   assert.equal(trained?.vendor, "BMRCL METRO");
+});
+test("accountBalanceService extracts and updates bank account balances from SMS text", () => {
+  memStore.clear();
+  const saved = accountBalanceService2.recordFromText(
+    "Rs.500.00 debited from A/c **1234 on 16-Aug-26 via UPI (Avl Bal: Rs.14,500.00). -HDFC Bank",
+    void 0,
+    void 0,
+    17e11
+  );
+  assert.equal(saved?.bankName, "HDFC");
+  assert.equal(saved?.accountMask, "\u2022\u20221234");
+  assert.equal(saved?.balance, 14500);
+  accountBalanceService2.recordFromText(
+    "Rs.200.00 debited from A/c **1234 (Avl Bal: Rs.14,300.00). -HDFC Bank",
+    void 0,
+    void 0,
+    170000006e4
+  );
+  const all = accountBalanceService2.getAll();
+  assert.equal(all.length, 1);
+  assert.equal(all[0].balance, 14300);
 });
 /*! Bundled license information:
 

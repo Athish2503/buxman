@@ -10,6 +10,7 @@ import { categoryService } from '@/lib/category-service';
 import { smsParser } from '@/lib/sms-parser';
 import { storageService } from '@/lib/storage';
 import { useTransactionStore } from '@/lib/useTransactionStore';
+import { accountBalanceService } from '@/lib/account-balance-service';
 
 interface SMSExpenseNudgeProps {
   onAdd: (expense: any) => void;
@@ -27,6 +28,9 @@ export function SMSExpenseNudge({ onAdd }: SMSExpenseNudgeProps) {
       if (typeof body !== 'string') return;
       
       const parsed = smsParser.parse(body);
+      if (body) {
+        accountBalanceService.recordFromText(body);
+      }
       const isVerification = body.toLowerCase().includes('mandate') || body.toLowerCase().includes('verification') || body.toLowerCase().includes('penny drop');
       if (parsed && parsed.amount > 1.0 && !isVerification) {
         const nowMs = Date.now();

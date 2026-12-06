@@ -47,10 +47,19 @@ export const useTransactionListener = () => {
         });
 
         try {
-          const [{ storageService }, { findMatchingSplitOrClaim }] = await Promise.all([
+          const [{ storageService }, { findMatchingSplitOrClaim }, { accountBalanceService }] = await Promise.all([
             import('../lib/storage'),
             import('../lib/mobile-loop-intelligence'),
+            import('../lib/account-balance-service'),
           ]);
+          if (data.rawText) {
+            accountBalanceService.recordFromText(
+              data.rawText,
+              data.appName,
+              (data as { account?: string }).account,
+              data.timestamp
+            );
+          }
           const match = findMatchingSplitOrClaim(
             { amount: data.amount, merchant: data.merchant, type: data.type },
             storageService.getExpenses()

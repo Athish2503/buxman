@@ -37,6 +37,7 @@ const {
 } = await import('../mobile-loop-intelligence.ts');
 const { smsParser, customSmsRulesService } = await import('../sms-parser.ts');
 const { storageService } = await import('../storage.ts');
+const { accountBalanceService } = await import('../account-balance-service.ts');
 import type { Expense } from '../../types/expense.ts';
 
 test('findDuplicateExpense matches same amount within ±1 day and ignores distant dates', () => {
@@ -181,4 +182,28 @@ test('smsParser parses bank SMS and respects customSmsRulesService whitelist', (
   const trained = smsParser.parse('Metro Card topup Rs. 200 completed');
   assert.equal(trained?.amount, 200);
   assert.equal(trained?.vendor, 'BMRCL METRO');
+});
+
+test('accountBalanceService extracts and updates bank account balances from SMS text', () => {
+  memStore.clear();
+  const saved = accountBalanceService.recordFromText(
+    'Rs.500.00 debited from A/c **1234 on 16-Aug-26 via UPI (Avl Bal: Rs.14,500.00). -HDFC Bank',
+    undefined,
+    undefined,
+    1700000000000
+  );
+  assert.equal(saved?.bankName, 'HDFC');
+  assert.equal(saved?.accountMask, '••1234');
+  assert.equal(saved?.balance, 14500);
+
+  // Newer SMS updates the same account
+  accountBalanceService.recordFromText(
+    'Rs.200.00 debited from A/c **1234 (Avl Bal: Rs.14,300.00). -HDFC Bank',
+    undefined,
+    undefined,
+    1700000060000
+  );
+  const all = accountBalanceService.getAll();
+  assert.equal(all.length, 1);
+  assert.equal(all[0].balance, 14300);
 });

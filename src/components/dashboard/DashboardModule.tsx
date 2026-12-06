@@ -10,6 +10,11 @@ import {
   Utensils,
   ChevronRight,
   Receipt,
+  Landmark,
+  Plus,
+  Trash2,
+  Lock,
+  Fingerprint,
 } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import {
@@ -27,6 +32,9 @@ import { gymService } from '@/lib/gym-storage';
 import { mediaService } from '@/lib/media-service';
 import { foodService } from '@/lib/food-service';
 import { wrappedService } from '@/lib/wrapped-service';
+import { accountBalanceService, AccountBalance } from '@/lib/account-balance-service';
+import { biometrics } from '@/lib/biometrics';
+import { toast } from '@/lib/toast';
 import { PullToRefresh } from '@/components/pull-to-refresh';
 import { CategoryRings } from '@/components/category-rings';
 import { ExpenseDetailView } from '@/components/ExpenseDetailView';
@@ -41,6 +49,9 @@ import {
   ListRow,
   Card,
   EmptyState,
+  Sheet,
+  FormField,
+  MobileInput,
   getCurrencySymbol,
 } from '@/components/ui/m';
 
@@ -121,11 +132,49 @@ export function DashboardModule({
   const [wrappedBannerVisible, setWrappedBannerVisible] = useState(() =>
     !wrappedService.isMonthDismissedOrViewed()
   );
+  const [accountBalances, setAccountBalances] = useState<AccountBalance[]>(() =>
+    accountBalanceService.getAll()
+  );
+  const [balanceSheetOpen, setBalanceSheetOpen] = useState(false);
+  const [editingBalanceId, setEditingBalanceId] = useState<string | null>(null);
+  const [balanceBankInput, setBalanceBankInput] = useState('');
+  const [balanceMaskInput, setBalanceMaskInput] = useState('');
+  const [balanceAmountInput, setBalanceAmountInput] = useState('');
+  const [balancesUnlocked, setBalancesUnlocked] = useState(false);
+
+  const verifyBalancesAccess = async (): Promise<boolean> => {
+    if (balancesUnlocked) return true;
+    haptics.medium();
+    const ok = await biometrics.authenticate();
+    if (ok) {
+      setBalancesUnlocked(true);
+      haptics.success();
+      return true;
+    }
+    haptics.error();
+    toast.error('Fingerprint verification required');
+    return false;
+  };
 
   useEffect(() => {
     const syncWrapped = () => setWrappedBannerVisible(!wrappedService.isMonthDismissedOrViewed());
+    const syncBalances = () => setAccountBalances(accountBalanceService.getAll());
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        setBalancesUnlocked(false);
+        setBalanceSheetOpen(false);
+      }
+    };
     window.addEventListener('wrapped-status-changed', syncWrapped);
-    return () => window.removeEventListener('wrapped-status-changed', syncWrapped);
+    window.addEventListener('account-balances-updated', syncBalances);
+    window.addEventListener('storage-hydrated', syncBalances);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('wrapped-status-changed', syncWrapped);
+      window.removeEventListener('account-balances-updated', syncBalances);
+      window.removeEventListener('storage-hydrated', syncBalances);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   const userProfile = settings?.userProfile || settingsService.get().userProfile;
@@ -397,6 +446,124 @@ export function DashboardModule({
           />
         </div>
 
+        {/* 3.5 Account Balances */}
+        <section className="space-y-2.5">
+          <SectionHeader
+            title="Account balances"
+            actionLabel={
+              accountBalances.length > 0
+                ? balancesUnlocked
+                  ? 'Add / Edit'
+                  : 'Unlock'
+                : 'Add account'
+            }
+            onAction={async () => {
+              const ok = await verifyBalancesAccess();
+              if (!ok) return;
+              if (accountBalances.length > 0 && !balancesUnlocked) {
+                // First tap unlocks & reveals balances on the cards
+                return;
+              }
+              setEditingBalanceId(null);
+              setBalanceBankInput('');
+              setBalanceMaskInput('');
+              setBalanceAmountInput('');
+              setBalanceSheetOpen(true);
+            }}
+          />
+          {accountBalances.length === 0 ? (
+            <Card className="p-3.5 bg-surface-1 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-9 w-9 rounded-xl bg-primary-container text-primary-on-container flex items-center justify-center shrink-0">
+                  <Landmark className="h-4 w-4" />
+                </div>
+                <p className="type-micro text-muted-foreground">
+                  Balances auto-update from bank SMS/alerts. Fingerprint required to view or add.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Add account balance"
+                onClick={async () => {
+                  const ok = await verifyBalancesAccess();
+                  if (!ok) return;
+                  setEditingBalanceId(null);
+                  setBalanceBankInput('');
+                  setBalanceMaskInput('');
+                  setBalanceAmountInput('');
+                  setBalanceSheetOpen(true);
+                }}
+                className="h-9 w-9 rounded-full bg-surface-2 flex items-center justify-center shrink-0 text-foreground active:scale-95"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-5 px-5">
+                {accountBalances.map((acc) => (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    onClick={async () => {
+                      if (!balancesUnlocked) {
+                        await verifyBalancesAccess();
+                        return;
+                      }
+                      haptics.selection();
+                      setEditingBalanceId(acc.id);
+                      setBalanceBankInput(acc.bankName);
+                      setBalanceMaskInput(acc.accountMask);
+                      setBalanceAmountInput(String(acc.balance));
+                      setBalanceSheetOpen(true);
+                    }}
+                    className="min-w-[156px] p-3.5 rounded-card bg-surface-1 border border-border/60 text-left shrink-0 active:scale-[0.98] transition-transform"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="type-micro font-semibold text-foreground truncate">
+                        {acc.bankName}
+                      </span>
+                      <span className="type-micro font-mono text-muted-foreground shrink-0">
+                        {acc.accountMask}
+                      </span>
+                    </div>
+                    {balancesUnlocked ? (
+                      <div className="type-title-s font-mono tabular-nums text-foreground">
+                        {formatCurrency(acc.balance, acc.currency || currency)}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="type-title-s font-mono tracking-wider select-none">
+                          {symbol} ••••••
+                        </span>
+                        <Fingerprint className="h-3.5 w-3.5 text-primary shrink-0" />
+                      </div>
+                    )}
+                    <div className="type-micro text-subtle-foreground mt-0.5">
+                      {format(new Date(acc.lastUpdated), 'MMM d, h:mm a')}
+                    </div>
+                  </button>
+                ))}
+              </div>
+              {balancesUnlocked && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptics.selection();
+                      setBalancesUnlocked(false);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-2 type-micro text-muted-foreground active:scale-95"
+                  >
+                    <Lock className="h-3 w-3" />
+                    Hide balances
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
         {/* 4. Category Rings */}
         <CategoryRings
           expenses={thisMonthExpenses.length > 0 ? thisMonthExpenses : expenses}
@@ -552,6 +719,94 @@ export function DashboardModule({
           trigger={null}
         />
       )}
+
+      <Sheet
+        open={balanceSheetOpen}
+        onOpenChange={setBalanceSheetOpen}
+        title={editingBalanceId ? 'Update account balance' : 'Add account balance'}
+        subtitle="Auto-updated when bank SMS/alerts include available balance."
+        footer={
+          <div className="flex gap-2.5">
+            {editingBalanceId && (
+              <button
+                type="button"
+                aria-label="Remove account"
+                onClick={() => {
+                  accountBalanceService.remove(editingBalanceId);
+                  setBalanceSheetOpen(false);
+                  haptics.medium();
+                  toast.success('Account removed');
+                }}
+                className="min-h-[48px] px-4 rounded-tile bg-destructive/15 text-destructive flex items-center justify-center"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setBalanceSheetOpen(false)}
+              className="flex-1 min-h-[48px] rounded-tile bg-surface-2 type-label font-semibold text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const amt = parseFloat(balanceAmountInput);
+                const bank = balanceBankInput.trim();
+                if (!bank) {
+                  toast.error('Enter bank or wallet name');
+                  return;
+                }
+                if (isNaN(amt) || amt < 0) {
+                  toast.error('Enter a valid balance');
+                  return;
+                }
+                accountBalanceService.upsert({
+                  id: editingBalanceId || undefined,
+                  bankName: bank,
+                  accountMask: balanceMaskInput.trim() || 'Primary',
+                  balance: amt,
+                  currency,
+                  lastUpdated: new Date().toISOString(),
+                });
+                setBalanceSheetOpen(false);
+                haptics.success();
+                toast.success('Account balance saved');
+              }}
+              className="flex-1 min-h-[48px] rounded-tile bg-primary text-primary-foreground type-label font-semibold"
+            >
+              Save
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4 py-2">
+          <FormField label="Bank / Wallet Name">
+            <MobileInput
+              value={balanceBankInput}
+              onChange={(e) => setBalanceBankInput(e.target.value)}
+              placeholder="e.g. HDFC, SBI, Cash"
+            />
+          </FormField>
+          <FormField label="Account Last 4 Digits (Optional)">
+            <MobileInput
+              value={balanceMaskInput}
+              onChange={(e) => setBalanceMaskInput(e.target.value)}
+              placeholder="e.g. ••1234"
+            />
+          </FormField>
+          <FormField label={`Available Balance (${symbol})`}>
+            <MobileInput
+              type="number"
+              inputMode="decimal"
+              value={balanceAmountInput}
+              onChange={(e) => setBalanceAmountInput(e.target.value)}
+              placeholder="0.00"
+            />
+          </FormField>
+        </div>
+      </Sheet>
     </PullToRefresh>
   );
 }
