@@ -70,7 +70,7 @@ export function FullScreenSheet({
         >
           {/* Header */}
           <header
-            className="shrink-0 px-screen pb-3 flex items-center justify-between gap-2 bg-background"
+            className="shrink-0 px-screen pb-3 flex items-center justify-between gap-2 bg-transparent"
             style={{ paddingTop: 'calc(var(--safe-area-top, 0px) + 8px)' }}
           >
             <div className="flex items-center gap-1 min-w-0 flex-1">
@@ -79,7 +79,7 @@ export function FullScreenSheet({
                   type="button"
                   onClick={handleClose}
                   aria-label="Go back"
-                  className="-ml-3 h-12 w-12 shrink-0 flex items-center justify-center rounded-full text-foreground active:bg-surface-2 transition-colors"
+                  className="-ml-3 h-12 w-12 shrink-0 flex items-center justify-center rounded-full text-current active:opacity-70 transition-opacity"
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </button>
@@ -96,9 +96,9 @@ export function FullScreenSheet({
 
               {title && (
                 <div className="min-w-0 flex-1 ml-1">
-                  <h2 className="type-title-s text-foreground truncate">{title}</h2>
+                  <h2 className="type-title-s text-current truncate">{title}</h2>
                   {subtitle && (
-                    <p className="type-micro text-muted-foreground truncate">{subtitle}</p>
+                    <p className="type-micro opacity-75 truncate">{subtitle}</p>
                   )}
                 </div>
               )}

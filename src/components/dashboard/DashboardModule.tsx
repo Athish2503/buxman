@@ -33,6 +33,7 @@ import { ExpenseDetailView } from '@/components/ExpenseDetailView';
 import { ExpenseForm } from '@/components/expense-form';
 import { MonthlyWrappedBanner } from '@/components/wrapped/MonthlyWrappedBanner';
 import { MonthlyWrappedModal } from '@/components/wrapped/MonthlyWrappedModal';
+import { MonthlySpendModule } from './MonthlySpendModule';
 import {
   HeroCard,
   StatTile,
@@ -115,6 +116,7 @@ export function DashboardModule({
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
+  const [isMonthlyOpen, setIsMonthlyOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [wrappedBannerVisible, setWrappedBannerVisible] = useState(() =>
     !wrappedService.isMonthDismissedOrViewed()
@@ -312,9 +314,28 @@ export function DashboardModule({
         </header>
 
         {/* 2. Hero Card */}
-        <HeroCard>
+        <HeroCard
+          role="button"
+          tabIndex={0}
+          aria-label="Open monthly spending breakdown"
+          onClick={() => {
+            haptics.selection();
+            setIsMonthlyOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              haptics.selection();
+              setIsMonthlyOpen(true);
+            }
+          }}
+          className="cursor-pointer active:scale-[0.985] transition-transform duration-150"
+        >
           <div className="flex items-center justify-between gap-2">
-            <span className="type-label text-white/80">This month</span>
+            <span className="type-label text-white/80 inline-flex items-center gap-1">
+              <span>This month</span>
+              <ChevronRight className="h-3.5 w-3.5 text-white/65" strokeWidth={1.75} />
+            </span>
             {deltaPct !== null && (
               <span className="px-2.5 py-0.5 rounded-full bg-white/15 type-micro font-mono tabular-nums text-white">
                 {deltaPct > 0 ? `+${deltaPct}%` : `${deltaPct}%`} vs last mo
@@ -484,6 +505,15 @@ export function DashboardModule({
           />
         )}
       </div>
+
+      <MonthlySpendModule
+        open={isMonthlyOpen}
+        onOpenChange={setIsMonthlyOpen}
+        expenses={expenses}
+        currency={currency}
+        totalBudget={totalBudget}
+        onSelectExpense={(exp) => setSelectedExpense(exp)}
+      />
 
       <MonthlyWrappedModal
         isOpen={isWrappedOpen}
