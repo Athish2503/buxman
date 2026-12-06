@@ -76,6 +76,7 @@ export interface AppSettings {
   glassIntensity?: number;
   budgets: BudgetGoal[];
   biometricLock?: boolean;
+  privacyScreen?: boolean;
   hapticsEnabled?: boolean;
   navOrder?: string[];
   upiId?: string;

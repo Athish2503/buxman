@@ -5,4 +5,8 @@
     <string name="package_name">com.pixel.reimburse</string>
     <string name="custom_url_scheme">com.pixel.reimburse</string>
     <string name="accessibility_service_description">Enables reliable background transaction and deduction capture for Buxman from UPI and Banking apps when standard push notifications are unavailable.</string>
+    <string name="shortcut_snap_receipt">Snap Receipt</string>
+    <string name="shortcut_voice_log">Voice Expense</string>
+    <string name="shortcut_add_expense">Add Expense</string>
+    <string name="shortcut_log_fuel">Log Fuel</string>
 </resources>

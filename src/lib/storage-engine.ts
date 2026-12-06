@@ -13,7 +13,7 @@ export const storageEngine = {
     try {
       const { keys } = await Preferences.keys();
       for (const key of keys) {
-        if (key.startsWith('reimburse_')) {
+        if (key.startsWith('reimburse_') || key.startsWith('pixel_')) {
           const { value } = await Preferences.get({ key });
           if (value) localStorage.setItem(key, value);
         }

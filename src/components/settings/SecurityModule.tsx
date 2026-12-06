@@ -1,4 +1,6 @@
-import { Shield, Moon, Sun, Monitor, Palette, Volume2, RotateCcw } from 'lucide-react';
+import { Shield, EyeOff, Moon, Sun, Monitor, Palette, Volume2, RotateCcw } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import FinancialNotification from '@/lib/financial-notifications';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { AppSettings } from '@/types/expense';
@@ -84,6 +86,42 @@ export function SecurityModule({
             </button>
           </div>
         )}
+
+        <div className="flex items-center justify-between p-4 sm:p-5 rounded-[20px] bg-card border border-border shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-[10px] bg-primary/12 border border-primary/20 flex items-center justify-center shrink-0">
+              <EyeOff className="h-4 w-4 text-primary" strokeWidth={1.6} />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">App switcher privacy</p>
+              <p className="text-xs text-muted-foreground">Hide balances in Recents &amp; block screenshots</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!settings.privacyScreen}
+            onClick={async () => {
+              const next = !settings.privacyScreen;
+              updateSettings({ privacyScreen: next });
+              if (Capacitor.isNativePlatform()) {
+                await FinancialNotification.setPrivacyScreen({ enabled: next }).catch(() => {});
+              }
+              toast.success(next ? 'Privacy screen enabled' : 'Privacy screen disabled');
+            }}
+            className={cn(
+              'relative h-6 w-11 rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              settings.privacyScreen ? 'bg-primary' : 'bg-surface-3 border border-border'
+            )}
+          >
+            <div
+              className={cn(
+                'absolute top-1 h-4 w-4 rounded-full bg-surface-1 transition-transform duration-150',
+                settings.privacyScreen ? 'translate-x-6' : 'translate-x-1'
+              )}
+            />
+          </button>
+        </div>
 
         {/* Theme Mode: Dark / Light / System */}
         <div className="p-4 sm:p-5 rounded-[20px] bg-card border border-border shadow-sm space-y-4">

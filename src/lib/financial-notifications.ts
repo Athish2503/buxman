@@ -29,6 +29,7 @@ export interface FinancialNotificationPlugin {
   updateWidgets(): Promise<void>;
   scheduleReminder(options: { id: string; title: string; body: string; delaySeconds: number }): Promise<void>;
   cancelReminder(options: { id: string }): Promise<void>;
+  setPrivacyScreen(options: { enabled: boolean }): Promise<void>;
   
   // Simulations
   simulateTransaction(options: { amount?: number; merchant?: string; appName?: string }): Promise<void>;

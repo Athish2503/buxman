@@ -1,5 +1,44 @@
-import { ExpenseCategory } from '@/types/expense';
 import { stripSmsNoiseFromVendor } from './vendor-utils';
+import { storageEngine } from './storage-engine';
+
+const CUSTOM_RULES_KEY = 'reimburse_custom_sms_rules_v1';
+
+export interface CustomSmsRule {
+  id: string;
+  keyword: string;
+  defaultVendor?: string;
+  createdAt: string;
+}
+
+export const customSmsRulesService = {
+  getRules(): CustomSmsRule[] {
+    try {
+      const raw = localStorage.getItem(CUSTOM_RULES_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  },
+  addRule(keyword: string, defaultVendor?: string): CustomSmsRule[] {
+    const trimmed = keyword.trim();
+    if (!trimmed) return this.getRules();
+    const existing = this.getRules();
+    if (existing.some((r) => r.keyword.toLowerCase() === trimmed.toLowerCase())) {
+      return existing;
+    }
+    const next: CustomSmsRule[] = [
+      { id: crypto.randomUUID(), keyword: trimmed, defaultVendor: defaultVendor?.trim() || undefined, createdAt: new Date().toISOString() },
+      ...existing,
+    ];
+    storageEngine.set(CUSTOM_RULES_KEY, JSON.stringify(next));
+    return next;
+  },
+  removeRule(id: string): CustomSmsRule[] {
+    const next = this.getRules().filter((r) => r.id !== id);
+    storageEngine.set(CUSTOM_RULES_KEY, JSON.stringify(next));
+    return next;
+  },
+};
 
 interface ParsedSMS {
   amount: number;
@@ -34,14 +73,17 @@ export const smsParser = {
       return null;
     }
     
-    // 2. Mandatory Financial Action Verbs Check
+    // 2. Mandatory Financial Action Verbs Check (or user-whitelisted custom rule)
+    const customRules = customSmsRulesService.getRules();
+    const matchedCustomRule = customRules.find((r) => lowerText.includes(r.keyword.toLowerCase()));
+
     const actionVerbs = [
       'debited', 'debit', 'deducted', 'deduction', 'charged', 'spent', 'paid', 'sent', 
       'withdrawn', 'withdrawal', 'transferred', 'credited', 'credit', 'refunded', 'received',
       'auto-debited', 'auto debited', 'purchase', 'payment made'
     ];
     const hasActionVerb = actionVerbs.some(kw => lowerText.includes(kw));
-    if (!hasActionVerb) return null;
+    if (!hasActionVerb && !matchedCustomRule) return null;
 
     // Strip available balance clauses and trailing security/alert footers
     const cleanText = text
@@ -84,14 +126,14 @@ export const smsParser = {
     // Vendor / Payee / Merchant extraction if not yet found
     if (amount && !vendor) {
       // 1. POS / Spent at pattern
-      const spentAtMatch = cleanText.match(/(?:spent|purchased|paid)\s+(?:at|on|to)\s+([A-Z0-9\s\.\&\-\_\@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|from|via|using|ref|txn|a\/c|with|bal|\.|\,|$))/i);
+      const spentAtMatch = cleanText.match(/(?:spent|purchased|paid)\s+(?:at|on|to)\s+([A-Z0-9\s.&\-_@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|from|via|using|ref|txn|a\/c|with|bal|\.|,|$))/i);
       if (spentAtMatch && spentAtMatch[1]) {
         vendor = cleanMerchantCandidate(spentAtMatch[1]);
       }
 
       // 2. Info POS / Info UPI pattern
       if (!vendor) {
-        const infoMatch = cleanText.match(/info:\s*(?:pos|upi\/dr|upi)?\s*(?:\d+)?\s*([A-Z0-9\s\.\&\-\_\@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|via|ref|txn|a\/c|bal|\.|\,|$))/i);
+        const infoMatch = cleanText.match(/info:\s*(?:pos|upi\/dr|upi)?\s*(?:\d+)?\s*([A-Z0-9\s.&\-_@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|via|ref|txn|a\/c|bal|\.|,|$))/i);
         if (infoMatch && infoMatch[1]) {
           vendor = cleanMerchantCandidate(infoMatch[1]);
         }
@@ -99,11 +141,11 @@ export const smsParser = {
 
       // 3. Fallback regex matchers (never match "report to" or capture "FOR RS. x")
       if (!vendor) {
-        const vendorMatch = cleanText.match(/(?:to\s+vpa|to\s+upi\s+id|to\s+upi|paid\s+to|sent\s+to|transfer\s+to|trf\s+to|towards|at|(?<!report\s)to)\s+([A-Z0-9\s\.\*\-\_\@]+?)(?=\s+(?:\(avl|\(bal|avl|bal:|call|ref|txn|on|via|using|upi:|a\/c|from|to|for\s+(?:rs\.?|inr|₹|re\.?)|for|if\s+not|\-|\.|$))/i);
+        const vendorMatch = cleanText.match(/(?:to\s+vpa|to\s+upi\s+id|to\s+upi|paid\s+to|sent\s+to|transfer\s+to|trf\s+to|towards|at|(?<!report\s)to)\s+([A-Z0-9\s.*\-_@]+?)(?=\s+(?:\(avl|\(bal|avl|bal:|call|ref|txn|on|via|using|upi:|a\/c|from|to|for\s+(?:rs\.?|inr|₹|re\.?)|for|if\s+not|-|\.|$))/i);
         if (vendorMatch && vendorMatch[1]) {
           vendor = cleanMerchantCandidate(vendorMatch[1]);
         } else {
-          const upperMatch = cleanText.match(/(?:spent|paid|sent|(?<!report\s)to)\s+([A-Z][A-Z0-9\s\.\_\@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|via|ref|txn|bal|if\s+not|$)|$)/);
+          const upperMatch = cleanText.match(/(?:spent|paid|sent|(?<!report\s)to)\s+([A-Z][A-Z0-9\s._@]+?)(?=\s+(?:for\s+(?:rs\.?|inr|₹|re\.?)|on|via|ref|txn|bal|if\s+not|$)|$)/);
           if (upperMatch && upperMatch[1]) {
             vendor = cleanMerchantCandidate(upperMatch[1]);
           }
@@ -115,7 +157,7 @@ export const smsParser = {
 
     vendor = cleanMerchantCandidate(vendor);
     if (!vendor) {
-      vendor = 'Unknown Merchant';
+      vendor = matchedCustomRule?.defaultVendor || 'Unknown Merchant';
     }
 
     // Extract date if present (e.g. 16-Aug-26, 01-MAY-26, 2026-05-08)
@@ -165,7 +207,7 @@ function cleanMerchantCandidate(rawCandidate: string): string {
 
   // Clean trailing noise
   result = result.replace(/(?:\s*\b(?:ref|txn|id|no|num|on|via|using|bal|avl|avail|bal:)\b.*$)/i, '').trim();
-  result = result.replace(/[\.\*\#\_\-]+$/, '').trim();
+  result = result.replace(/[.*#_-]+$/, '').trim();
   lower = result.toLowerCase();
 
   const invalidSentenceKeywords = [

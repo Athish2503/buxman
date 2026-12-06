@@ -45,6 +45,22 @@ export const useTransactionListener = () => {
           rawText: data.rawText || '',
           reference: data.reference,
         });
+
+        try {
+          const [{ storageService }, { findMatchingSplitOrClaim }] = await Promise.all([
+            import('../lib/storage'),
+            import('../lib/mobile-loop-intelligence'),
+          ]);
+          const match = findMatchingSplitOrClaim(
+            { amount: data.amount, merchant: data.merchant, type: data.type },
+            storageService.getExpenses()
+          );
+          if (match) {
+            window.dispatchEvent(new CustomEvent('upi-settlement-match', { detail: match }));
+          }
+        } catch {
+          // Non-critical matching helper
+        }
       });
 
       // 3. Setup permanent listeners for overlay actions (Save / Dismiss)
@@ -146,6 +162,8 @@ export const useTransactionListener = () => {
             window.dispatchEvent(new CustomEvent('trigger-add-menu', { detail: { action: 'expense', voice: true } }));
           } else if (url.includes('scan-receipt')) {
             window.dispatchEvent(new CustomEvent('trigger-add-menu', { detail: { action: 'snap' } }));
+          } else if (url.includes('log-fuel')) {
+            window.dispatchEvent(new CustomEvent('trigger-add-menu', { detail: { action: 'fuel' } }));
           }
         }
       };

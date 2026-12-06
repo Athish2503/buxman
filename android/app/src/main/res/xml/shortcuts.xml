@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="snap_receipt"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_snap_receipt">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pixelreimburse://scan-receipt"
+            android:targetPackage="com.pixel.reimburse"
+            android:targetClass="com.pixel.reimburse.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="voice_log"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_voice_log">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pixelreimburse://voice-log"
+            android:targetPackage="com.pixel.reimburse"
+            android:targetClass="com.pixel.reimburse.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_expense"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_add_expense">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pixelreimburse://add-expense"
+            android:targetPackage="com.pixel.reimburse"
+            android:targetClass="com.pixel.reimburse.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="log_fuel"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_log_fuel">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pixelreimburse://log-fuel"
+            android:targetPackage="com.pixel.reimburse"
+            android:targetClass="com.pixel.reimburse.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -74,6 +74,34 @@ export const GlobalLiveWorkoutBar: React.FC<GlobalLiveWorkoutBarProps> = ({
     };
   }, []);
 
+  // Ongoing native notification sync for active workout
+  useEffect(() => {
+    const workoutId = activeWorkout?.id;
+    const workoutName = activeWorkout?.name;
+    const exerciseCount = activeWorkout?.exercises.length ?? 0;
+
+    import('@capacitor/core').then(({ Capacitor }) => {
+      if (!Capacitor.isNativePlatform()) return;
+      import('@capacitor/local-notifications').then(({ LocalNotifications }) => {
+        if (!workoutId) {
+          LocalNotifications.cancel({ notifications: [{ id: 90210 }] }).catch(() => {});
+          return;
+        }
+        LocalNotifications.schedule({
+          notifications: [
+            {
+              id: 90210,
+              title: `${workoutName} • Live`,
+              body: `${exerciseCount} exercises logged. Tap to return to workout.`,
+              ongoing: true,
+              autoCancel: false,
+            },
+          ],
+        }).catch(() => {});
+      });
+    });
+  }, [activeWorkout?.id, activeWorkout?.name, activeWorkout?.exercises.length]);
+
   // Timer counter
   useEffect(() => {
     if (!activeWorkout) {

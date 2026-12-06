@@ -41,6 +41,11 @@ class MainActivity : BridgeActivity() {
         registerPlugin(FinancialNotificationPlugin::class.java)
         super.onCreate(savedInstanceState)
 
+        val privacyPrefs = getSharedPreferences("FinancialNotificationPrefs", Context.MODE_PRIVATE)
+        if (privacyPrefs.getBoolean("privacy_screen", false)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val density = resources.displayMetrics.density
@@ -307,6 +312,53 @@ class MainActivity : BridgeActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
+
+        if (Intent.ACTION_SEND == intent.action) {
+            val type = intent.type ?: ""
+            if (type == "text/plain") {
+                val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+                if (!sharedText.isNullOrBlank()) {
+                    dispatchShareIntent("text", sharedText)
+                    return
+                }
+            } else if (type.startsWith("image/")) {
+                val imageUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                if (imageUri != null) {
+                    Thread {
+                        try {
+                            val inputStream = contentResolver.openInputStream(imageUri)
+                            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
+                            inputStream?.close()
+                            if (bitmap != null) {
+                                val maxDim = 1400
+                                val scale = minOf(1f, maxDim.toFloat() / maxOf(bitmap.width, bitmap.height))
+                                val scaled = if (scale < 1f) {
+                                    android.graphics.Bitmap.createScaledBitmap(
+                                        bitmap,
+                                        (bitmap.width * scale).toInt(),
+                                        (bitmap.height * scale).toInt(),
+                                        true
+                                    )
+                                } else bitmap
+                                val out = java.io.ByteArrayOutputStream()
+                                scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+                                val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                                val dataUrl = "data:image/jpeg;base64,$b64"
+                                dispatchShareIntent("image", dataUrl)
+                            }
+                        } catch (e: Exception) {
+                            Log.e("MainActivity", "Failed to read shared image", e)
+                        }
+                    }.start()
+                    return
+                }
+            }
+        }
         
         val data: Uri? = intent.data
         if (data != null && "pixelreimburse" == data.scheme) {
@@ -318,6 +370,23 @@ class MainActivity : BridgeActivity() {
             val body = intent.getStringExtra("body")
             pendingTransaction = body
             dispatchTransaction(body)
+        }
+    }
+
+    private fun dispatchShareIntent(shareType: String, payload: String) {
+        val webView = bridge?.webView ?: return
+        webView.post {
+            val encoded = Base64.encodeToString(payload.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            val field = if (shareType == "image") "dataUrl" else "text"
+            val js = """
+                window.dispatchEvent(new CustomEvent('app-share-intent', {
+                  detail: {
+                    type: '$shareType',
+                    $field: decodeURIComponent(escape(atob('$encoded')))
+                  }
+                }));
+            """.trimIndent()
+            webView.evaluateJavascript(js, null)
         }
     }
 

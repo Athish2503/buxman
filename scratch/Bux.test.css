@@ -1,0 +1,350 @@
+/* src/components/brand/bux.module.css */
+.bux_bux {
+  display: block;
+  overflow: visible;
+}
+.bux_pop,
+.bux_squish,
+.bux_eye,
+.bux_sparki,
+.bux_spin,
+.bux_coin,
+.bux_loadingBody,
+.bux_loadingCoin,
+.bux_loadingEyes,
+.bux_loadingLid,
+.bux_emptyBody,
+.bux_emptyGhost,
+.bux_emptyLid,
+.bux_successJump,
+.bux_successTab,
+.bux_successBadge,
+.bux_successConf {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.bux_squish,
+.bux_pop,
+.bux_loadingBody,
+.bux_emptyBody,
+.bux_successJump {
+  transform-origin: 50% 100%;
+}
+.bux_disc {
+  fill: hsl(var(--primary-container));
+}
+.bux_coin {
+  transform: translateY(-110px);
+}
+.bux_spark {
+  opacity: 0;
+}
+.bux_sparki {
+  transform: scale(0);
+}
+.bux_poseSplash .bux_pop {
+  transform: scale(0);
+  animation: bux_buxPop 0.55s 0.1s cubic-bezier(0.3, 1.5, 0.5, 1) both, bux_buxFloat 2.4s 2.7s ease-in-out infinite;
+}
+.bux_poseSplash .bux_coin {
+  animation: bux_buxCoin 1.3s 0.65s cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+.bux_poseSplash .bux_spin {
+  animation: bux_buxSpin 0.5s 0.65s linear 2;
+}
+.bux_poseSplash .bux_squish {
+  animation: bux_buxSquish 0.6s 1.95s ease-out both;
+}
+.bux_poseSplash .bux_eye {
+  animation: bux_buxBlink 3.4s 2.7s infinite;
+}
+.bux_poseSplash .bux_spark {
+  animation: bux_buxShow 0.1s 2s both;
+}
+.bux_poseSplash .bux_sparki {
+  animation: bux_buxTwinkle 0.7s 2s ease-out both;
+}
+.bux_poseSplash .bux_spark2 {
+  animation-delay: 2.15s;
+}
+.bux_poseSplash .bux_spark2 .bux_sparki {
+  animation-delay: 2.15s;
+}
+.bux_poseSplash .bux_spark3 {
+  animation-delay: 2.3s;
+}
+.bux_poseSplash .bux_spark3 .bux_sparki {
+  animation-delay: 2.3s;
+}
+.bux_poseIdle .bux_pop {
+  transform: scale(1);
+  animation: bux_buxFloat 2.4s ease-in-out infinite;
+}
+.bux_poseIdle .bux_eye {
+  animation: bux_buxBlink 3.4s 0.6s infinite;
+}
+.bux_poseLoading .bux_loadingBody {
+  animation: bux_buxBob 1.2s ease-in-out infinite;
+}
+.bux_poseLoading .bux_loadingCoin {
+  animation: bux_buxHop 1.2s ease-in-out infinite;
+}
+.bux_poseLoading .bux_loadingCoin2 {
+  animation-delay: 0.15s;
+}
+.bux_poseLoading .bux_loadingCoin3 {
+  animation-delay: 0.3s;
+}
+.bux_poseLoading .bux_loadingEyes {
+  animation: bux_buxLook 2.4s ease-in-out infinite;
+}
+.bux_poseLoading .bux_loadingLid {
+  animation: bux_buxBlink 3s infinite;
+}
+.bux_poseEmpty .bux_emptyBody {
+  animation: bux_buxSway 3.2s ease-in-out infinite;
+}
+.bux_poseEmpty .bux_emptyGhost {
+  animation: bux_buxGhost 2.4s ease-in-out infinite;
+}
+.bux_poseEmpty .bux_emptyLid {
+  animation: bux_buxBlink 3.6s infinite;
+}
+.bux_successBadge {
+  transform: scale(0);
+}
+.bux_successConf {
+  opacity: 0;
+}
+.bux_successTab {
+  transform-origin: 0 50%;
+}
+.bux_poseSuccess .bux_successJump {
+  animation: bux_buxJump 1s 0.1s ease-out both;
+}
+.bux_poseSuccess .bux_successBadge {
+  animation: bux_buxBadge 0.5s 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.bux_poseSuccess .bux_successTab {
+  animation: bux_buxWave 0.5s 0.3s ease-in-out 3 alternate;
+}
+.bux_poseSuccess .bux_successConf {
+  animation: bux_buxBurst 1.1s 0.45s ease-out both;
+}
+.bux_staticFrame * {
+  animation: none !important;
+}
+.bux_staticFrame .bux_pop {
+  transform: scale(1);
+}
+.bux_staticFrame .bux_coin {
+  display: none;
+}
+.bux_staticFrame .bux_spark {
+  opacity: 1;
+}
+.bux_staticFrame .bux_sparki {
+  transform: scale(1) rotate(90deg);
+}
+.bux_staticFrame .bux_successBadge {
+  transform: scale(1);
+}
+.bux_staticFrame .bux_successConf {
+  opacity: 0;
+}
+@keyframes bux_buxPop {
+  0% {
+    transform: scale(0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes bux_buxFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes bux_buxCoin {
+  0% {
+    transform: translateY(-110px);
+  }
+  45% {
+    transform: translateY(46px);
+  }
+  60% {
+    transform: translateY(18px);
+  }
+  78% {
+    transform: translateY(46px);
+  }
+  100% {
+    transform: translateY(112px);
+  }
+}
+@keyframes bux_buxSpin {
+  0% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.1);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes bux_buxSquish {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.1, 0.86);
+  }
+  65% {
+    transform: scale(0.96, 1.1);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes bux_buxBlink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes bux_buxShow {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bux_buxTwinkle {
+  0% {
+    transform: scale(0) rotate(0deg);
+  }
+  60% {
+    transform: scale(1.3) rotate(90deg);
+  }
+  100% {
+    transform: scale(1) rotate(90deg);
+  }
+}
+@keyframes bux_buxBob {
+  0%, 100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.03, 0.97);
+  }
+}
+@keyframes bux_buxHop {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-26px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+}
+@keyframes bux_buxLook {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+@keyframes bux_buxSway {
+  0%, 100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes bux_buxGhost {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translateY(-6px);
+  }
+}
+@keyframes bux_buxJump {
+  0% {
+    transform: scale(1, 1);
+  }
+  20% {
+    transform: scale(1.1, 0.88);
+  }
+  50% {
+    transform: translateY(-24px) scale(0.96, 1.07);
+  }
+  78% {
+    transform: translateY(0) scale(1.07, 0.92);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes bux_buxBadge {
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes bux_buxWave {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-28deg);
+  }
+}
+@keyframes bux_buxBurst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(1) rotate(200deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bux_bux * {
+    animation: none !important;
+  }
+  .bux_pop {
+    transform: scale(1);
+  }
+  .bux_coin {
+    display: none;
+  }
+  .bux_spark {
+    opacity: 1;
+  }
+  .bux_sparki {
+    transform: scale(1) rotate(90deg);
+  }
+  .bux_successBadge {
+    transform: scale(1);
+  }
+  .bux_successConf {
+    opacity: 0;
+  }
+}

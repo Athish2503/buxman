@@ -664,6 +664,21 @@ class FinancialNotificationPlugin : Plugin() {
         call.resolve()
     }
 
+    @PluginMethod
+    fun setPrivacyScreen(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") ?: false
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("privacy_screen", enabled).apply()
+        activity?.runOnUiThread {
+            if (enabled) {
+                activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+        call.resolve()
+    }
+
     private fun isNotificationServiceEnabled(): Boolean {
         val enabledListeners = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
         return enabledListeners != null && enabledListeners.contains(context.packageName)

@@ -9,6 +9,17 @@ import { Expense, ExpenseStatus } from '@/types/expense';
 import { storageService } from '@/lib/storage';
 import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
+import { smsParser } from '@/lib/sms-parser';
+import { nlpEngine } from '@/lib/nlp-engine';
+import { ocrService } from '@/lib/ocr-service';
+import { mediaStorage } from '@/lib/media-storage';
+import { localIntelligence } from '@/lib/intelligence';
+import {
+  findDuplicateExpense,
+  applySettlementMatch,
+  SettlementMatch,
+} from '@/lib/mobile-loop-intelligence';
+import { Sheet } from '@/components/ui/m';
 import { formatCurrency } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
 import { mileageService, fuelService } from '@/lib/modules-storage';
@@ -69,6 +80,8 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
 
   const [isFabOpen, setIsFabOpen] = useState(false);
   const [autoOpenExpenseForm, setAutoOpenExpenseForm] = useState(false);
+  const [sharedDraftExpense, setSharedDraftExpense] = useState<Expense | undefined>(undefined);
+  const [settlementMatch, setSettlementMatch] = useState<SettlementMatch | null>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
   const [isSmsScanOpen, setIsSmsScanOpen] = useState(false);
 
@@ -129,12 +142,91 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
       setIsSmsScanOpen(true);
       haptics.medium();
     };
+    const handleShareIntent = async (e: Event) => {
+      const detail = (e as CustomEvent).detail as { type?: 'text' | 'image'; text?: string; dataUrl?: string } | undefined;
+      if (!detail) return;
+      haptics.medium();
+      const today = new Date().toISOString().split('T')[0];
+
+      if (detail.type === 'text' && detail.text) {
+        const sms = smsParser.parse(detail.text);
+        const nlp = sms ? null : nlpEngine.parse(detail.text);
+        const amount = sms?.amount || nlp?.amount || 0;
+        const vendor = sms?.vendor || nlp?.vendor || '';
+        const date = sms?.date || nlp?.date || today;
+        const category = localIntelligence.predictCategory(`${vendor} ${detail.text}`, amount);
+        setSharedDraftExpense({
+          id: 'SHARE_' + Math.random().toString(36).substring(2, 10),
+          amount,
+          vendor,
+          date,
+          category,
+          description: detail.text,
+          status: 'pending',
+          isReimbursement: false,
+          currency: 'INR',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+        setAutoOpenExpenseForm(true);
+      } else if (detail.type === 'image' && detail.dataUrl) {
+        const toastId = toast.loading('Scanning shared receipt...');
+        try {
+          const ocr = await ocrService.scanReceipt(detail.dataUrl);
+          const storedRef = await mediaStorage.saveImage('receipt_' + Date.now(), detail.dataUrl);
+          toast.dismiss(toastId);
+          setSharedDraftExpense({
+            id: 'SHARE_' + Math.random().toString(36).substring(2, 10),
+            amount: ocr.amount || 0,
+            vendor: ocr.vendor || '',
+            date: ocr.date || today,
+            category: ocr.category || 'meals',
+            description: 'Shared receipt',
+            receiptImage: storedRef,
+            status: 'pending',
+            isReimbursement: false,
+            currency: 'INR',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          });
+          setAutoOpenExpenseForm(true);
+        } catch {
+          toast.dismiss(toastId);
+          toast.error('Could not read shared receipt, opening manual form');
+          setSharedDraftExpense({
+            id: 'SHARE_' + Math.random().toString(36).substring(2, 10),
+            amount: 0,
+            vendor: '',
+            date: today,
+            category: 'other',
+            description: 'Shared receipt',
+            receiptImage: detail.dataUrl,
+            status: 'pending',
+            isReimbursement: false,
+            currency: 'INR',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          });
+          setAutoOpenExpenseForm(true);
+        }
+      }
+    };
+
+    const handleSettlementMatch = (e: Event) => {
+      const match = (e as CustomEvent).detail as SettlementMatch | undefined;
+      if (match) {
+        setSettlementMatch(match);
+        haptics.medium();
+      }
+    };
 
     window.addEventListener('settings-updated', handleSettingsUpdate);
     window.addEventListener('expenses-updated', handleExpensesUpdate);
     window.addEventListener('app-deep-link', handleDeepLink);
     window.addEventListener('app-navigate', handleAppNavigate);
     window.addEventListener('trigger-sms-scan', handleTriggerSmsScan);
+    window.addEventListener('app-share-intent', handleShareIntent);
+    window.addEventListener('upi-settlement-match', handleSettlementMatch);
 
     return () => {
       window.removeEventListener('settings-updated', handleSettingsUpdate);
@@ -142,10 +234,28 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
       window.removeEventListener('app-deep-link', handleDeepLink);
       window.removeEventListener('app-navigate', handleAppNavigate);
       window.removeEventListener('trigger-sms-scan', handleTriggerSmsScan);
+      window.removeEventListener('app-share-intent', handleShareIntent);
+      window.removeEventListener('upi-settlement-match', handleSettlementMatch);
     };
   }, [navigateToLegacyTab]);
 
   const handleAddExpense = (expense: Expense) => {
+    // Duplicate SMS + Receipt guard: merge receipt into matching recent transaction without receipt
+    if (expense.receiptImage) {
+      const dup = findDuplicateExpense(expense, expenses);
+      if (dup && !dup.receiptImage) {
+        const merged = storageService.updateExpense({
+          ...dup,
+          receiptImage: expense.receiptImage,
+          vendor: dup.vendor === 'Unknown Merchant' && expense.vendor ? expense.vendor : dup.vendor,
+        });
+        setExpenses(merged);
+        toast.success(`Merged receipt into existing ${formatCurrency(dup.amount)} expense`);
+        haptics.success();
+        return;
+      }
+    }
+
     const isFirstExpense = expenses.length === 0;
     const updated = storageService.addExpense(expense);
     setExpenses(updated);
@@ -344,13 +454,67 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
             onClose={() => setIsSmsScanOpen(false)}
           />
 
-          {/* Widget / Deep-Link: Auto-open Expense Form */}
+          {/* Widget / Deep-Link / Share Intent: Auto-open Expense Form */}
           <ExpenseForm
-            onSubmit={handleAddExpense}
+            onSubmit={(exp) => {
+              handleAddExpense(exp);
+              setSharedDraftExpense(undefined);
+            }}
+            initialData={sharedDraftExpense}
             open={autoOpenExpenseForm}
-            onOpenChange={setAutoOpenExpenseForm}
+            onOpenChange={(open) => {
+              setAutoOpenExpenseForm(open);
+              if (!open) setSharedDraftExpense(undefined);
+            }}
             trigger={null}
           />
+
+          {/* UPI Notification Auto-Settlement Match Sheet */}
+          <Sheet
+            open={!!settlementMatch}
+            onOpenChange={(open) => !open && setSettlementMatch(null)}
+            title={
+              settlementMatch?.kind === 'split'
+                ? `Mark ${settlementMatch.participantName}'s split paid?`
+                : 'Mark claim reimbursed?'
+            }
+            subtitle={
+              settlementMatch
+                ? `Detected ${formatCurrency(settlementMatch.expense.amount)} matching "${settlementMatch.expense.vendor}".`
+                : undefined
+            }
+            footer={
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSettlementMatch(null)}
+                  className="flex-1 min-h-[48px] rounded-tile bg-surface-2 type-label font-semibold text-foreground"
+                >
+                  Ignore
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!settlementMatch) return;
+                    const updated = applySettlementMatch(settlementMatch);
+                    setExpenses(updated);
+                    setSettlementMatch(null);
+                    haptics.success();
+                    toast.success('Marked as settled');
+                  }}
+                  className="flex-1 min-h-[48px] rounded-tile bg-primary text-primary-foreground type-label font-semibold"
+                >
+                  Mark Settled
+                </button>
+              </div>
+            }
+          >
+            <div className="py-2 type-body text-muted-foreground">
+              {settlementMatch?.kind === 'split'
+                ? 'This will mark their share of the split bill as paid.'
+                : 'This will update the reimbursement claim status to reimbursed.'}
+            </div>
+          </Sheet>
         </div>
       </PermissionGuard>
     </BiometricLock>
