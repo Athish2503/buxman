@@ -60,10 +60,33 @@ const SettingsPageModule = lazy(() =>
   import('@/components/settings-page').then((m) => ({ default: m.SettingsPage }))
 );
 
+const SPACE_ORDER: Record<AppSpace, number> = {
+  home: 0,
+  money: 1,
+  life: 2,
+  you: 3,
+};
+
 const pageVariants = {
-  initial: { opacity: 0, y: 6 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0 },
+  initial: (dir: number) => ({
+    opacity: 0,
+    x: dir === 0 ? 0 : dir * 24,
+    scaleX: 1.03,
+    scaleY: 0.972,
+  }),
+  animate: {
+    opacity: 1,
+    x: 0,
+    scaleX: [1.03, 0.986, 1.005, 1],
+    scaleY: [0.972, 1.014, 0.996, 1],
+  },
+  exit: (dir: number) => ({
+    opacity: 0,
+    x: dir === 0 ? 0 : -dir * 16,
+    scaleX: 0.98,
+    scaleY: 1.015,
+    transition: { duration: 0.12, ease: [0.4, 0, 1, 1] as const },
+  }),
 };
 
 const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
@@ -74,6 +97,7 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
   const [settings, setSettings] = useState(() => settingsService.get());
 
   const [activeSpace, setActiveSpace] = useState<AppSpace>('home');
+  const [navDirection, setNavDirection] = useState<number>(1);
   const [moneySubTab, setMoneySubTab] = useState<MoneySubTab>('expenses');
   const [activeLifeModule, setActiveLifeModule] = useState<LifeModuleId | null>(null);
   const [dockHiddenByScroll, setDockHiddenByScroll] = useState(false);
@@ -87,15 +111,24 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
 
   const { theme, toggle: toggleTheme } = useTheme();
 
+  const switchSpace = useCallback((nextSpace: AppSpace) => {
+    setActiveSpace((prev) => {
+      if (prev !== nextSpace) {
+        setNavDirection(SPACE_ORDER[nextSpace] >= SPACE_ORDER[prev] ? 1 : -1);
+      }
+      return nextSpace;
+    });
+  }, []);
+
   // Navigate using either legacy Tab IDs or new spaces
   const navigateToLegacyTab = useCallback((tab: Tab) => {
     haptics.selection();
     setDockHiddenByScroll(false);
     const resolved = resolveLegacyTab(tab);
-    setActiveSpace(resolved.space);
+    switchSpace(resolved.space);
     if (resolved.moneyTab) setMoneySubTab(resolved.moneyTab);
     setActiveLifeModule(resolved.lifeModule ?? null);
-  }, []);
+  }, [switchSpace]);
 
   // Android back button stack: sheets/full-screen modules pop via their own useBackHandler;
   // when at space root, return to Home first, then exit on Home.
@@ -326,15 +359,21 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
           suppressed={activeLifeModule === 'gym'}
         />
 
-        <div className="min-h-[100dvh] bg-background text-foreground max-w-[480px] mx-auto relative">
-          <AnimatePresence mode="wait">
+        <div className="min-h-[100dvh] bg-background text-foreground max-w-[480px] mx-auto relative overflow-x-hidden">
+          <AnimatePresence mode="wait" custom={navDirection}>
             <motion.div
               key={activeSpace}
+              custom={navDirection}
               variants={pageVariants}
               initial={reduceMotion ? false : 'initial'}
               animate="animate"
               exit={reduceMotion ? undefined : 'exit'}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              transition={
+                reduceMotion
+                  ? { duration: 0.01 }
+                  : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }
+              }
+              className="will-change-transform origin-center"
             >
               {activeSpace === 'home' && (
                 <Screen onScrollDirection={handleScrollDirection}>
@@ -404,7 +443,7 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
             onSelectSpace={(space) => {
               setDockHiddenByScroll(false);
               setActiveLifeModule(null);
-              setActiveSpace(space);
+              switchSpace(space);
             }}
             hidden={hideDock}
             dimmed={isFabOpen}
