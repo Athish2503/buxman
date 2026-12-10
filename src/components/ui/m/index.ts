@@ -13,4 +13,5 @@ export * from './StatTile';
 export * from './EmptyState';
 export * from './Skeleton';
 export * from './MediaImage';
+export * from './BiometricPromptSheet';
 export * from './useBackHandler';

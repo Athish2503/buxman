@@ -33,7 +33,6 @@ import { mediaService } from '@/lib/media-service';
 import { foodService } from '@/lib/food-service';
 import { wrappedService } from '@/lib/wrapped-service';
 import { accountBalanceService, AccountBalance } from '@/lib/account-balance-service';
-import { biometrics } from '@/lib/biometrics';
 import { toast } from '@/lib/toast';
 import { PullToRefresh } from '@/components/pull-to-refresh';
 import { CategoryRings } from '@/components/category-rings';
@@ -50,6 +49,7 @@ import {
   Card,
   EmptyState,
   Sheet,
+  BiometricPromptSheet,
   FormField,
   MobileInput,
   getCurrencySymbol,
@@ -141,19 +141,25 @@ export function DashboardModule({
   const [balanceMaskInput, setBalanceMaskInput] = useState('');
   const [balanceAmountInput, setBalanceAmountInput] = useState('');
   const [balancesUnlocked, setBalancesUnlocked] = useState(false);
+  const [bioPromptOpen, setBioPromptOpen] = useState(false);
+  const [bioPromptContext, setBioPromptContext] = useState<{
+    title: string;
+    subtitle: string;
+    onSuccess: () => void;
+  } | null>(null);
 
-  const verifyBalancesAccess = async (): Promise<boolean> => {
-    if (balancesUnlocked) return true;
-    haptics.medium();
-    const ok = await biometrics.authenticate();
-    if (ok) {
-      setBalancesUnlocked(true);
-      haptics.success();
-      return true;
+  const requestBalancesVerification = (
+    title: string,
+    subtitle: string,
+    onSuccess: () => void
+  ) => {
+    if (balancesUnlocked) {
+      onSuccess();
+      return;
     }
-    haptics.error();
-    toast.error('Fingerprint verification required');
-    return false;
+    haptics.selection();
+    setBioPromptContext({ title, subtitle, onSuccess });
+    setBioPromptOpen(true);
   };
 
   useEffect(() => {
@@ -457,18 +463,27 @@ export function DashboardModule({
                   : 'Unlock'
                 : 'Add account'
             }
-            onAction={async () => {
-              const ok = await verifyBalancesAccess();
-              if (!ok) return;
+            onAction={() => {
               if (accountBalances.length > 0 && !balancesUnlocked) {
-                // First tap unlocks & reveals balances on the cards
+                requestBalancesVerification(
+                  'Unlock account balances',
+                  'Verify your fingerprint to view your available balances.',
+                  () => setBalancesUnlocked(true)
+                );
                 return;
               }
-              setEditingBalanceId(null);
-              setBalanceBankInput('');
-              setBalanceMaskInput('');
-              setBalanceAmountInput('');
-              setBalanceSheetOpen(true);
+              requestBalancesVerification(
+                'Verify to manage accounts',
+                'Confirm your fingerprint to add or edit account balances.',
+                () => {
+                  setBalancesUnlocked(true);
+                  setEditingBalanceId(null);
+                  setBalanceBankInput('');
+                  setBalanceMaskInput('');
+                  setBalanceAmountInput('');
+                  setBalanceSheetOpen(true);
+                }
+              );
             }}
           />
           {accountBalances.length === 0 ? (
@@ -484,14 +499,19 @@ export function DashboardModule({
               <button
                 type="button"
                 aria-label="Add account balance"
-                onClick={async () => {
-                  const ok = await verifyBalancesAccess();
-                  if (!ok) return;
-                  setEditingBalanceId(null);
-                  setBalanceBankInput('');
-                  setBalanceMaskInput('');
-                  setBalanceAmountInput('');
-                  setBalanceSheetOpen(true);
+                onClick={() => {
+                  requestBalancesVerification(
+                    'Verify to add account',
+                    'Confirm your fingerprint to add an account balance.',
+                    () => {
+                      setBalancesUnlocked(true);
+                      setEditingBalanceId(null);
+                      setBalanceBankInput('');
+                      setBalanceMaskInput('');
+                      setBalanceAmountInput('');
+                      setBalanceSheetOpen(true);
+                    }
+                  );
                 }}
                 className="h-9 w-9 rounded-full bg-surface-2 flex items-center justify-center shrink-0 text-foreground active:scale-95"
               >
@@ -505,9 +525,13 @@ export function DashboardModule({
                   <button
                     key={acc.id}
                     type="button"
-                    onClick={async () => {
+                    onClick={() => {
                       if (!balancesUnlocked) {
-                        await verifyBalancesAccess();
+                        requestBalancesVerification(
+                          `Unlock ${acc.bankName} ${acc.accountMask}`,
+                          'Verify your fingerprint to view your account balances.',
+                          () => setBalancesUnlocked(true)
+                        );
                         return;
                       }
                       haptics.selection();
@@ -807,6 +831,18 @@ export function DashboardModule({
           </FormField>
         </div>
       </Sheet>
+
+      <BiometricPromptSheet
+        open={bioPromptOpen}
+        onOpenChange={setBioPromptOpen}
+        title={bioPromptContext?.title}
+        subtitle={bioPromptContext?.subtitle}
+        onVerified={() => {
+          setBalancesUnlocked(true);
+          bioPromptContext?.onSuccess();
+          setBioPromptContext(null);
+        }}
+      />
     </PullToRefresh>
   );
 }
