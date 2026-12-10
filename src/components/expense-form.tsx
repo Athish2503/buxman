@@ -44,6 +44,8 @@ import { ExpenseSplit } from '@/types/split';
 import { SplitBillSection } from './split/SplitBillSection';
 import { scheduleSplitReminders } from '@/lib/split-reminders';
 import { ocrService } from '@/lib/ocr-service';
+import { mediaStorage } from '@/lib/media-storage';
+import { compressImageDataUrl } from '@/lib/image-utils';
 import {
   FullScreenSheet,
   Sheet,
@@ -55,6 +57,7 @@ import {
   FormField,
   MobileInput,
   Card,
+  MediaImage,
 } from '@/components/ui/m';
 
 const expenseSchema = z.object({
@@ -313,7 +316,9 @@ export function ExpenseForm({
     const reader = new FileReader();
     reader.onload = async (ev) => {
       const dataUrl = ev.target?.result as string;
-      setReceiptPreview(dataUrl);
+      const compressed = await compressImageDataUrl(dataUrl);
+      const savedRef = await mediaStorage.saveImage('receipt_' + Date.now(), compressed);
+      setReceiptPreview(savedRef);
       setIsScanningOcr(true);
       try {
         const parsed = await ocrService.scanReceipt(dataUrl);
@@ -723,7 +728,7 @@ export function ExpenseForm({
                 <span className="type-label text-muted-foreground px-1">Receipt</span>
                 {receiptPreview ? (
                   <div className="relative rounded-tile overflow-hidden bg-surface-2 p-2">
-                    <img
+                    <MediaImage
                       src={receiptPreview}
                       alt="Receipt"
                       className="w-full max-h-36 object-contain rounded-lg"

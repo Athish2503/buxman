@@ -5,6 +5,8 @@ import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Capacitor } from '@capacitor/core';
+import FinancialNotification from '@/lib/financial-notifications';
 import { permissions } from '@/lib/permissions';
 import { nlpEngine, ParsedNLPData } from '@/lib/nlp-engine';
 
@@ -45,7 +47,37 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
     }
   }, [autoStart]);
 
-  const startListening = () => {
+  const startListening = async () => {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        setIsListening(true);
+        setError(null);
+        haptics.medium();
+        const res = await FinancialNotification.recognizeSpeech({
+          prompt: 'Speak your expense (e.g. Spent 450 on coffee)',
+          language: 'en-IN',
+          preferOffline: true,
+        });
+        setIsListening(false);
+        const text = (res?.text || '').trim();
+        if (text) {
+          setTranscript(text);
+          const parsed = nlpEngine.parse(text);
+          onParse(parsed);
+          haptics.success();
+          toast.success('Voice expense parsed');
+        }
+        return;
+      } catch (err: any) {
+        setIsListening(false);
+        const msg = String(err?.message || '').toLowerCase();
+        if (msg.includes('cancel')) {
+          return;
+        }
+        // Fall through to Web SpeechRecognition if native RecognizerIntent is unavailable
+      }
+    }
+
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       toast.error('Voice recognition not supported on this device');

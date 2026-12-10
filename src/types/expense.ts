@@ -84,6 +84,7 @@ export interface AppSettings {
   googleDriveBackupEnabled?: boolean;
   googleDriveLastBackup?: string;
   googleDriveLinkedEmail?: string;
+  googleDriveEncryptionKey?: string;
   omdbApiKey?: string;
   fabActions?: string[];
 }

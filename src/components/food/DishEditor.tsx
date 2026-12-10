@@ -15,6 +15,9 @@ import { FormattedText } from './FormattedText';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
+import { mediaStorage } from '@/lib/media-storage';
+import { compressImageDataUrl } from '@/lib/image-utils';
+import { MediaImage } from '@/components/ui/m';
 
 interface DishEditorProps {
   dish: Dish;
@@ -67,7 +70,9 @@ export function DishEditor({ dish, isExpanded = true, onToggle, onChange, onRemo
 
       if (image.base64String) {
         const b64 = `data:image/${image.format};base64,${image.base64String}`;
-        onChange({ ...dish, images: [...dish.images, b64] });
+        const compressed = await compressImageDataUrl(b64);
+        const mediaRef = await mediaStorage.saveImage('dish_' + Date.now(), compressed);
+        onChange({ ...dish, images: [...dish.images, mediaRef] });
         haptics.success();
       }
     } catch (error: any) {
@@ -101,7 +106,7 @@ export function DishEditor({ dish, isExpanded = true, onToggle, onChange, onRemo
       >
         {!isExpanded && dish.images[0] && (
           <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0 shadow-sm border border-border/20">
-            <img src={dish.images[0]} alt="" className="h-full w-full object-cover" />
+            <MediaImage src={dish.images[0]} alt="" className="h-full w-full object-cover" />
           </div>
         )}
 
@@ -306,7 +311,7 @@ export function DishEditor({ dish, isExpanded = true, onToggle, onChange, onRemo
               <div className="flex flex-wrap gap-2">
                 {dish.images.map((img, idx) => (
                   <div key={idx} className="relative h-20 w-20 rounded-xl overflow-hidden border border-border shadow-sm">
-                    <img src={img} alt="Dish" className="h-full w-full object-cover" />
+                    <MediaImage src={img} alt="Dish" className="h-full w-full object-cover" />
                     <button
                       type="button"
                       aria-label="Remove dish photo"

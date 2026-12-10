@@ -11,6 +11,7 @@ import { mediaService } from '@/lib/media-service';
 import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
 import { cameraPhotoToDataUrl, compressImageDataUrl } from '@/lib/image-utils';
+import { mediaStorage } from '@/lib/media-storage';
 import { cn } from '@/lib/utils';
 import { Sheet, useBackHandler } from '@/components/ui/m';
 import { ExpenseForm } from './expense-form';
@@ -175,22 +176,28 @@ export function FloatingAddMenu({
       closeAllMenus();
       if (id === 'snap') {
         try {
-          const image = await CapacitorCamera.getPhoto({
-            quality: 80,
-            width: 1400,
-            height: 1400,
-            correctOrientation: true,
-            allowEditing: false,
-            resultType: CameraResultType.DataUrl,
-            source: CameraSource.Camera,
-          });
-          const rawDataUrl = cameraPhotoToDataUrl(image);
+          const { ocrService } = await import('@/lib/ocr-service');
+          const nativeDoc = await ocrService.scanDocumentNative();
+          let rawDataUrl = nativeDoc?.dataUrl || null;
+          if (!rawDataUrl) {
+            const image = await CapacitorCamera.getPhoto({
+              quality: 80,
+              width: 1400,
+              height: 1400,
+              correctOrientation: true,
+              allowEditing: false,
+              resultType: CameraResultType.DataUrl,
+              source: CameraSource.Camera,
+            });
+            rawDataUrl = cameraPhotoToDataUrl(image);
+          }
           if (rawDataUrl) {
             const compressed = await compressImageDataUrl(rawDataUrl);
-            const saved = await walletService.addReceipt(compressed);
+            const mediaRef = await mediaStorage.saveImage('wallet_' + Date.now(), compressed);
+            const saved = await walletService.addReceipt(mediaRef);
             if (saved) {
               haptics.success();
-              toast.success('Receipt saved to Wallet');
+              toast.success(nativeDoc ? 'Auto-cropped receipt saved to Wallet' : 'Receipt saved to Wallet');
             } else {
               haptics.warning();
               toast.error('Storage full — could not save receipt');

@@ -36,15 +36,22 @@ import { Screen, useGlobalBackListener, useBackHandler } from '@/components/ui/m
 import { MobileDock } from '@/components/shell/MobileDock';
 import { MoneySpace } from '@/components/shell/MoneySpace';
 import { LifeSpace } from '@/components/shell/LifeSpace';
-import { ExpenseForm } from '@/components/expense-form';
 import { BiometricLock } from '@/components/biometric-lock';
 import { SMSExpenseNudge } from '@/components/sms-expense-nudge';
 import { PermissionGuard } from '@/components/permission-guard';
 import { FloatingAddMenu } from '@/components/floating-add-menu';
-import { PendingTransactionsModal } from '@/components/pending-transactions-modal';
-import { SmsInboxScannerModal } from '@/components/sms-inbox-scanner-modal';
 import { GlobalLiveWorkoutBar } from '@/components/gym/GlobalLiveWorkoutBar';
 import { DashboardModule } from '@/components/dashboard/DashboardModule';
+
+const ExpenseForm = lazy(() =>
+  import('@/components/expense-form').then((m) => ({ default: m.ExpenseForm }))
+);
+const PendingTransactionsModal = lazy(() =>
+  import('@/components/pending-transactions-modal').then((m) => ({ default: m.PendingTransactionsModal }))
+);
+const SmsInboxScannerModal = lazy(() =>
+  import('@/components/sms-inbox-scanner-modal').then((m) => ({ default: m.SmsInboxScannerModal }))
+);
 import {
   AlertDialog,
   AlertDialogAction,
@@ -485,28 +492,38 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
           </AlertDialog>
 
           {/* Real-time Native Engine Pending Capture Modal */}
-          <PendingTransactionsModal onAddExpense={handleAddExpense} />
+          <Suspense fallback={null}>
+            <PendingTransactionsModal onAddExpense={handleAddExpense} />
+          </Suspense>
 
           {/* Historical SMS Inbox Scanner Modal */}
-          <SmsInboxScannerModal
-            isOpen={isSmsScanOpen}
-            onClose={() => setIsSmsScanOpen(false)}
-          />
+          {isSmsScanOpen && (
+            <Suspense fallback={null}>
+              <SmsInboxScannerModal
+                isOpen={isSmsScanOpen}
+                onClose={() => setIsSmsScanOpen(false)}
+              />
+            </Suspense>
+          )}
 
           {/* Widget / Deep-Link / Share Intent: Auto-open Expense Form */}
-          <ExpenseForm
-            onSubmit={(exp) => {
-              handleAddExpense(exp);
-              setSharedDraftExpense(undefined);
-            }}
-            initialData={sharedDraftExpense}
-            open={autoOpenExpenseForm}
-            onOpenChange={(open) => {
-              setAutoOpenExpenseForm(open);
-              if (!open) setSharedDraftExpense(undefined);
-            }}
-            trigger={null}
-          />
+          {autoOpenExpenseForm && (
+            <Suspense fallback={null}>
+              <ExpenseForm
+                onSubmit={(exp) => {
+                  handleAddExpense(exp);
+                  setSharedDraftExpense(undefined);
+                }}
+                initialData={sharedDraftExpense}
+                open={autoOpenExpenseForm}
+                onOpenChange={(open) => {
+                  setAutoOpenExpenseForm(open);
+                  if (!open) setSharedDraftExpense(undefined);
+                }}
+                trigger={null}
+              />
+            </Suspense>
+          )}
 
           {/* UPI Notification Auto-Settlement Match Sheet */}
           <Sheet

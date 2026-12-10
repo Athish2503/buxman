@@ -8,8 +8,10 @@
   @android.webkit.JavascriptInterface <methods>;
 }
 
-# Preserve GMS classes if using Google Services
+# Preserve GMS & ML Kit classes
 -keep class com.google.android.gms.** { *; }
+-keep class com.google.mlkit.** { *; }
+-keep class com.pixel.reimburse.** { *; }
 
 # Strip logging calls for production performance and battery
 -assumenosideeffects class android.util.Log {

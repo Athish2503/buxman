@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { VehicleRate, FuelLog } from '@/types/modules';
-import { ChevronDown, Fuel, Wrench, ShieldAlert, MapPin, CheckCircle2 } from 'lucide-react';
+import { ChevronDown, Fuel, ShieldAlert } from 'lucide-react';
 import { haptics } from '@/lib/haptics';
 
 interface JourneyStatsSheetProps {
@@ -13,7 +13,7 @@ export const JourneyStatsSheet: React.FC<JourneyStatsSheetProps> = ({ vehicle, l
   const [isOpen, setIsOpen] = useState(false);
 
   const totalLogs = logs.length;
-  const fullTanks = logs.filter(l => l.isFullTank).length;
+  const fullTanks = logs.filter((l) => l.isFullTank).length;
   const totalDist = logs.reduce((sum, l) => sum + (l.distanceSinceLast || 0), 0);
   const latestOdo = logs.length > 0 ? logs[0].odometer : 0;
 
@@ -21,7 +21,9 @@ export const JourneyStatsSheet: React.FC<JourneyStatsSheetProps> = ({ vehicle, l
   const serviceInterval = vehicle.serviceInterval;
   const lastServiceOdo = vehicle.lastServiceOdo || 0;
   const kmsSinceService = Math.max(0, latestOdo - lastServiceOdo);
-  const serviceLeft = serviceInterval ? Math.max(0, serviceInterval - (kmsSinceService % serviceInterval)) : null;
+  const serviceLeft = serviceInterval
+    ? Math.max(0, serviceInterval - (kmsSinceService % serviceInterval))
+    : null;
 
   // Insurance math
   const daysToInsurance = vehicle.insuranceExpiry
@@ -29,26 +31,31 @@ export const JourneyStatsSheet: React.FC<JourneyStatsSheetProps> = ({ vehicle, l
     : null;
 
   return (
-    <div className="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+    <div className="garage-glass rounded-2xl overflow-hidden">
       <button
+        type="button"
         onClick={() => {
           haptics.selection();
           setIsOpen(!isOpen);
         }}
-        className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors"
+        className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-surface-2/50 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-2.5">
-          <div className="h-7 w-7 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
+          <div className="h-8 w-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
             <Fuel className="h-4 w-4" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-100 tracking-tight">Journey Quick Stats</h4>
-            <p className="text-[10px] text-slate-400">{totalLogs} Fuel Logs recorded</p>
+            <h4 className="text-xs font-semibold text-foreground tracking-tight">
+              Vehicle &amp; Route Summary
+            </h4>
+            <p className="text-[11px] text-muted-foreground tabular-nums">
+              {totalLogs} {totalLogs === 1 ? 'fuel log' : 'fuel logs'} recorded
+            </p>
           </div>
         </div>
 
         <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
-          <ChevronDown className="h-4 w-4 text-slate-400" />
+          <ChevronDown className="h-4 w-4 text-muted-foreground" />
         </motion.div>
       </button>
 
@@ -58,47 +65,60 @@ export const JourneyStatsSheet: React.FC<JourneyStatsSheetProps> = ({ vehicle, l
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="border-t border-slate-800/80 px-5 py-4 space-y-3 bg-slate-950/40"
+            transition={{ duration: 0.25 }}
+            className="border-t border-border/60 px-4 py-3.5 space-y-3 bg-surface-2/40"
           >
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block mb-1">
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-card/80 border border-border/60">
+                <span className="text-[10px] font-medium text-muted-foreground block mb-1">
                   Fuel Logs
                 </span>
-                <span className="font-mono font-bold text-slate-100">{totalLogs} Entries</span>
+                <span className="font-mono font-semibold tabular-nums text-foreground">
+                  {totalLogs} Entries
+                </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block mb-1">
+              <div className="p-3 rounded-xl bg-card/80 border border-border/60">
+                <span className="text-[10px] font-medium text-muted-foreground block mb-1">
                   Full Tank Logs
                 </span>
-                <span className="font-mono font-bold text-emerald-400">{fullTanks} Refills</span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block mb-1">
-                  Total Distance
+                <span className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  {fullTanks} Refills
                 </span>
-                <span className="font-mono font-bold text-sky-400">{totalDist.toLocaleString()} KM</span>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block mb-1">
+              <div className="p-3 rounded-xl bg-card/80 border border-border/60">
+                <span className="text-[10px] font-medium text-muted-foreground block mb-1">
+                  Tracked Distance
+                </span>
+                <span className="font-mono font-semibold tabular-nums text-primary">
+                  {totalDist.toLocaleString()} km
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-card/80 border border-border/60">
+                <span className="text-[10px] font-medium text-muted-foreground block mb-1">
                   Next Service
                 </span>
-                <span className="font-mono font-bold text-slate-100">
-                  {serviceLeft !== null ? `${serviceLeft.toLocaleString()} km` : 'Not Set'}
+                <span className="font-mono font-semibold tabular-nums text-foreground">
+                  {serviceLeft !== null ? `${serviceLeft.toLocaleString()} km` : 'Not set'}
                 </span>
               </div>
             </div>
 
             {daysToInsurance !== null && (
-              <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between text-xs">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
-                  <ShieldAlert className="h-3.5 w-3.5 text-amber-400" /> Insurance Expiry
+              <div className="p-3 rounded-xl bg-card/80 border border-border/60 flex items-center justify-between text-xs">
+                <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                  <ShieldAlert className="h-3.5 w-3.5 text-amber-500" />
+                  Insurance Expiry
                 </span>
-                <span className={`font-mono font-bold ${daysToInsurance < 30 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                <span
+                  className={`font-mono font-semibold tabular-nums ${
+                    daysToInsurance < 30
+                      ? 'text-destructive'
+                      : 'text-emerald-700 dark:text-emerald-400'
+                  }`}
+                >
                   {daysToInsurance > 0 ? `${daysToInsurance} days left` : 'Expired'}
                 </span>
               </div>

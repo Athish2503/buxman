@@ -17,6 +17,9 @@ import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
+import { mediaStorage } from '@/lib/media-storage';
+import { compressImageDataUrl } from '@/lib/image-utils';
+import { MediaImage } from '@/components/ui/m';
 
 export const ProgressPhotoGallery: React.FC = () => {
   const [photos, setPhotos] = useState<ProgressPhoto[]>(() => gymService.getProgressPhotos());
@@ -86,11 +89,13 @@ export const ProgressPhotoGallery: React.FC = () => {
     }
   };
 
-  const handleSavePhoto = () => {
+  const handleSavePhoto = async () => {
     if (!photoDataUri) return;
+    const compressed = await compressImageDataUrl(photoDataUri);
+    const mediaRef = await mediaStorage.saveImage('gym_progress_' + Date.now(), compressed);
     gymService.addProgressPhoto({
       date: new Date().toISOString().split('T')[0],
-      photoUri: photoDataUri,
+      photoUri: mediaRef,
       pose: poseTag,
       notes: notes.trim() || undefined,
     });
@@ -310,7 +315,7 @@ export const ProgressPhotoGallery: React.FC = () => {
                     onClick={() => setViewingPhoto(photo)}
                     className="group relative bg-card border border-border/50 rounded-2xl overflow-hidden aspect-[3/4] cursor-pointer hover:border-emerald-500/50 transition-all shadow-sm"
                   >
-                    <img
+                    <MediaImage
                       src={photo.photoUri}
                       alt={`Progress ${photo.pose}`}
                       className={`w-full h-full object-cover transition-all duration-300 ${
@@ -366,7 +371,7 @@ export const ProgressPhotoGallery: React.FC = () => {
               onClick={() => setViewingPhoto(photo)}
               className="group relative bg-card border border-border/50 rounded-2xl overflow-hidden aspect-[3/4] cursor-pointer hover:border-emerald-500/50 transition-all shadow-sm"
             >
-              <img
+              <MediaImage
                 src={photo.photoUri}
                 alt={`Progress ${photo.pose}`}
                 className={`w-full h-full object-cover transition-all duration-300 ${
@@ -438,7 +443,7 @@ export const ProgressPhotoGallery: React.FC = () => {
 
               {/* Full Image Container */}
               <div className="w-full max-h-[60vh] aspect-[3/4] rounded-2xl overflow-hidden border border-border/50 bg-black relative">
-                <img
+                <MediaImage
                   src={viewingPhoto.photoUri}
                   alt={viewingPhoto.pose}
                   className={cn(
@@ -495,7 +500,7 @@ export const ProgressPhotoGallery: React.FC = () => {
           {editingPhoto && (
             <div className="space-y-4 pt-2">
               <div className="w-full h-36 rounded-xl overflow-hidden border border-border/50">
-                <img src={editingPhoto.photoUri} alt="Preview" className="w-full h-full object-cover" />
+                <MediaImage src={editingPhoto.photoUri} alt="Preview" className="w-full h-full object-cover" />
               </div>
 
               <div>
@@ -697,7 +702,7 @@ export const ProgressPhotoGallery: React.FC = () => {
             <div className="space-y-3 pt-2">
               <div className="relative w-full h-[340px] rounded-2xl overflow-hidden border border-border/50 bg-black select-none">
                 {/* Background Image: Photo B (After) */}
-                <img
+                <MediaImage
                   src={photoB.photoUri}
                   alt="After"
                   className="absolute inset-0 w-full h-full object-cover"
@@ -708,7 +713,7 @@ export const ProgressPhotoGallery: React.FC = () => {
                   className="absolute inset-0 overflow-hidden"
                   style={{ width: `${compareSlider}%` }}
                 >
-                  <img
+                  <MediaImage
                     src={photoA.photoUri}
                     alt="Before"
                     className="w-full h-full object-cover max-w-none"
@@ -759,7 +764,7 @@ export const ProgressPhotoGallery: React.FC = () => {
               <div className="space-y-2">
                 <div className="w-full h-56 rounded-xl overflow-hidden border border-border/50 bg-card">
                   {photoA ? (
-                    <img src={photoA.photoUri} alt="Before" className="w-full h-full object-cover" />
+                    <MediaImage src={photoA.photoUri} alt="Before" className="w-full h-full object-cover" />
                   ) : (
                     <div className="flex items-center justify-center h-full text-xs text-muted-foreground">Select Photo</div>
                   )}
@@ -772,7 +777,7 @@ export const ProgressPhotoGallery: React.FC = () => {
               <div className="space-y-2">
                 <div className="w-full h-56 rounded-xl overflow-hidden border border-border/50 bg-card">
                   {photoB ? (
-                    <img src={photoB.photoUri} alt="After" className="w-full h-full object-cover" />
+                    <MediaImage src={photoB.photoUri} alt="After" className="w-full h-full object-cover" />
                   ) : (
                     <div className="flex items-center justify-center h-full text-xs text-muted-foreground">Select Photo</div>
                   )}

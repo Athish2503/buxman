@@ -30,6 +30,9 @@ export interface FinancialNotificationPlugin {
   scheduleReminder(options: { id: string; title: string; body: string; delaySeconds: number }): Promise<void>;
   cancelReminder(options: { id: string }): Promise<void>;
   setPrivacyScreen(options: { enabled: boolean }): Promise<void>;
+  recognizeText(options: { imageBase64: string }): Promise<{ text: string }>;
+  scanDocument(): Promise<{ dataUrl: string; text: string }>;
+  recognizeSpeech(options?: { prompt?: string; language?: string; preferOffline?: boolean }): Promise<{ text: string; matches: string[] }>;
   
   // Simulations
   simulateTransaction(options: { amount?: number; merchant?: string; appName?: string }): Promise<void>;

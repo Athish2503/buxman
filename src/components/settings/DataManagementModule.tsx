@@ -47,9 +47,10 @@ export function DataManagementModule({
   executeAdvancedDelete
 }: DataManagementModuleProps) {
   const [settings, setSettings] = useState(() => settingsService.get());
-  const [isConnected, setIsConnected] = useState(() => !!googleDriveService.getAccessToken());
+  const [isConnected, setIsConnected] = useState(() => !!googleDriveService.getAccessToken() || googleDriveService.hasRefreshToken());
   const [isSyncing, setIsSyncing] = useState(false);
   const [customClientId, setCustomClientId] = useState(settings.googleDriveClientId || '');
+  const [encryptionPassphrase, setEncryptionPassphrase] = useState(settings.googleDriveEncryptionKey || '');
   const [showConfig, setShowConfig] = useState(false);
   const [omdbKey, setOmdbKey] = useState(settings.omdbApiKey || '');
   const [omdbSaved, setOmdbSaved] = useState(false);
@@ -101,7 +102,8 @@ export function DataManagementModule({
       const updatedSettings = settingsService.get();
       setSettings(updatedSettings);
       setCustomClientId(updatedSettings.googleDriveClientId || '');
-      setIsConnected(!!googleDriveService.getAccessToken());
+      setEncryptionPassphrase(updatedSettings.googleDriveEncryptionKey || '');
+      setIsConnected(!!googleDriveService.getAccessToken() || googleDriveService.hasRefreshToken());
     };
     
     const handleRestoreReady = () => {
@@ -242,15 +244,29 @@ export function DataManagementModule({
                     onClick={() => {
                       const updated = {
                         ...settings,
-                        googleDriveClientId: customClientId.trim()
+                        googleDriveClientId: customClientId.trim(),
+                        googleDriveEncryptionKey: encryptionPassphrase.trim(),
                       };
                       settingsService.save(updated);
-                      toast.success('Google Client ID saved');
+                      toast.success('Google Drive settings saved');
                       setShowConfig(false);
                     }}
                   >
                     Save
                   </Button>
+                </div>
+
+                <div className="space-y-1.5 pt-2 border-t border-border/40">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                    AES-256 Backup Passphrase (Optional)
+                  </span>
+                  <Input
+                    type="password"
+                    placeholder="Leave blank for unencrypted JSON backups"
+                    value={encryptionPassphrase}
+                    onChange={(e) => setEncryptionPassphrase(e.target.value)}
+                    className="h-9 bg-white dark:bg-black/20 text-xs rounded-xl"
+                  />
                 </div>
 
                 {settings.googleDriveClientId && (

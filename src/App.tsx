@@ -51,7 +51,7 @@ const App = () => {
     // Listen for native deep links / OAuth redirects
     if (Capacitor.isNativePlatform()) {
       CapApp.addListener('appUrlOpen', (data) => {
-        if (data.url && (data.url.includes('access_token=') || data.url.includes('error='))) {
+        if (data.url && (data.url.includes('code=') || data.url.includes('access_token=') || data.url.includes('error='))) {
           googleDriveService.handleRedirectCallback(data.url);
         }
       });

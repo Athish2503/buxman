@@ -12,6 +12,15 @@ import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import com.pixel.reimburse.transactions.ParsedTransactionInfo
 import com.pixel.reimburse.transactions.TransactionOverlayService
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,6 +39,10 @@ import org.json.JSONObject
 class FinancialNotificationPlugin : Plugin() {
 
     private val PREFS_NAME = "FinancialNotificationPrefs"
+    private var docScannerLauncher: ActivityResultLauncher<IntentSenderRequest>? = null
+    private var pendingDocScanCall: PluginCall? = null
+    private var speechLauncher: ActivityResultLauncher<Intent>? = null
+    private var pendingSpeechCall: PluginCall? = null
 
     companion object {
         private var instance: FinancialNotificationPlugin? = null
@@ -177,7 +190,81 @@ class FinancialNotificationPlugin : Plugin() {
     }
 
     override fun load() {
+        super.load()
         instance = this
+        docScannerLauncher = bridge.registerForActivityResult(
+            ActivityResultContracts.StartIntentSenderForResult()
+        ) { result ->
+            val call = pendingDocScanCall
+            pendingDocScanCall = null
+            if (call == null) return@registerForActivityResult
+
+            if (result.resultCode != android.app.Activity.RESULT_OK || result.data == null) {
+                call.reject("Document scan cancelled")
+                return@registerForActivityResult
+            }
+
+            val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
+            val pageUri = scanResult?.pages?.firstOrNull()?.imageUri
+            if (pageUri == null) {
+                call.reject("No scanned page returned")
+                return@registerForActivityResult
+            }
+
+            Thread {
+                try {
+                    val stream = context.contentResolver.openInputStream(pageUri)
+                    val bitmap = android.graphics.BitmapFactory.decodeStream(stream)
+                    stream?.close()
+                    if (bitmap == null) {
+                        call.reject("Failed to decode scanned image")
+                        return@Thread
+                    }
+
+                    val out = java.io.ByteArrayOutputStream()
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, out)
+                    val b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                    val dataUrl = "data:image/jpeg;base64,$b64"
+
+                    val image = InputImage.fromBitmap(bitmap, 0)
+                    val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                    recognizer.process(image)
+                        .addOnSuccessListener { visionText ->
+                            call.resolve(JSObject().apply {
+                                put("dataUrl", dataUrl)
+                                put("text", visionText.text ?: "")
+                            })
+                        }
+                        .addOnFailureListener {
+                            call.resolve(JSObject().apply {
+                                put("dataUrl", dataUrl)
+                                put("text", "")
+                            })
+                        }
+                } catch (e: Exception) {
+                    call.reject("Failed to process scanned document", e)
+                }
+            }.start()
+        }
+        speechLauncher = bridge.registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            val call = pendingSpeechCall
+            pendingSpeechCall = null
+            if (call == null) return@registerForActivityResult
+
+            if (result.resultCode != android.app.Activity.RESULT_OK || result.data == null) {
+                call.reject("Speech recognition cancelled")
+                return@registerForActivityResult
+            }
+
+            val matches = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+                ?: arrayListOf()
+            call.resolve(JSObject().apply {
+                put("text", matches.firstOrNull() ?: "")
+                put("matches", JSArray(matches))
+            })
+        }
         Log.d("FinancialNotification", "FinancialNotificationPlugin initialized successfully.")
     }
 
@@ -677,6 +764,92 @@ class FinancialNotificationPlugin : Plugin() {
             }
         }
         call.resolve()
+    }
+
+    @PluginMethod
+    fun recognizeText(call: PluginCall) {
+        val rawBase64 = call.getString("imageBase64")
+        if (rawBase64.isNullOrBlank()) {
+            call.reject("imageBase64 is required")
+            return
+        }
+        Thread {
+            try {
+                val pureB64 = if (rawBase64.contains(",")) rawBase64.substringAfter(",") else rawBase64
+                val bytes = android.util.Base64.decode(pureB64, android.util.Base64.DEFAULT)
+                val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                if (bitmap == null) {
+                    call.reject("Invalid image data")
+                    return@Thread
+                }
+                val image = InputImage.fromBitmap(bitmap, 0)
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                recognizer.process(image)
+                    .addOnSuccessListener { visionText ->
+                        call.resolve(JSObject().apply {
+                            put("text", visionText.text ?: "")
+                        })
+                    }
+                    .addOnFailureListener { e ->
+                        call.reject("ML Kit OCR failed", e)
+                    }
+            } catch (e: Exception) {
+                call.reject("Failed to decode image for OCR", e)
+            }
+        }.start()
+    }
+
+    @PluginMethod
+    fun scanDocument(call: PluginCall) {
+        val act = activity
+        val launcher = docScannerLauncher
+        if (act == null || launcher == null) {
+            call.reject("Document scanner unavailable")
+            return
+        }
+        pendingDocScanCall = call
+        val options = GmsDocumentScannerOptions.Builder()
+            .setGalleryImportAllowed(true)
+            .setPageLimit(1)
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .build()
+        val scanner = GmsDocumentScanning.getClient(options)
+        scanner.getStartScanIntent(act)
+            .addOnSuccessListener { intentSender ->
+                launcher.launch(IntentSenderRequest.Builder(intentSender).build())
+            }
+            .addOnFailureListener { e ->
+                pendingDocScanCall = null
+                call.reject("Could not launch ML Kit document scanner", e)
+            }
+    }
+
+    @PluginMethod
+    fun recognizeSpeech(call: PluginCall) {
+        val launcher = speechLauncher
+        if (launcher == null) {
+            call.reject("Speech recognizer unavailable")
+            return
+        }
+        val prompt = call.getString("prompt") ?: "Speak your expense..."
+        val language = call.getString("language") ?: "en-IN"
+        val preferOffline = call.getBoolean("preferOffline") ?: true
+
+        val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, language)
+            putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, prompt)
+            putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline)
+            putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        }
+        try {
+            pendingSpeechCall = call
+            launcher.launch(intent)
+        } catch (e: Exception) {
+            pendingSpeechCall = null
+            call.reject("Speech recognition activity not available", e)
+        }
     }
 
     private fun isNotificationServiceEnabled(): Boolean {

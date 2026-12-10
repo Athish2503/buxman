@@ -31,6 +31,7 @@ import {
   Card,
   Chip,
   ListRow,
+  MediaImage,
   getCurrencySymbol,
 } from '@/components/ui/m';
 
@@ -352,7 +353,7 @@ export function ExpenseDetailView({
                 }}
                 className="relative w-full rounded-tile overflow-hidden block"
               >
-                <img
+                <MediaImage
                   src={expense.receiptImage}
                   alt="Receipt"
                   className="w-full aspect-[4/3] object-cover"

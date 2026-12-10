@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { Button } from '@/components/ui/button';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
+import { useResolvedMedia } from '@/hooks/useResolvedMedia';
 
 interface ImageViewerProps {
   src: string;
@@ -30,6 +31,7 @@ export function ImageViewer({
   const [rotation, setRotation] = useState(0);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [imgError, setImgError] = useState(false);
+  const resolvedSrc = useResolvedMedia(src) || src;
   const isDragging = useRef(false);
   const startPos = useRef({ x: 0, y: 0 });
 
@@ -204,7 +206,7 @@ export function ImageViewer({
               className="relative max-w-full max-h-full flex items-center justify-center"
             >
               <img
-                src={src}
+                src={resolvedSrc}
                 alt={title || 'Receipt preview'}
                 onError={() => setImgError(true)}
                 className="max-w-[94vw] max-h-[76dvh] object-contain select-none pointer-events-none rounded-lg"

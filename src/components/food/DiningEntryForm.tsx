@@ -213,11 +213,13 @@ export function DiningEntryForm({
     setIsOpen(false);
   };
 
-  const processBillImage = async (base64Image: string) => {
+  const processBillImage = async (base64Image: string, preExtractedText?: string) => {
     setIsScanningBill(true);
     haptics.medium();
     try {
-      const parsed = await ocrService.scanRestaurantReceipt(base64Image);
+      const parsed = preExtractedText && preExtractedText.trim().length > 0
+        ? ocrService.parseRestaurantReceipt(preExtractedText)
+        : await ocrService.scanRestaurantReceipt(base64Image);
       setValue('restaurantName', parsed.restaurantName, { shouldValidate: true });
       if (parsed.visitDate) setValue('visitDate', parsed.visitDate);
       if (parsed.cuisine) setValue('cuisine', parsed.cuisine);
@@ -257,6 +259,11 @@ export function DiningEntryForm({
     if (isScanningBill) return;
     if (Capacitor.isNativePlatform()) {
       try {
+        const scanned = await ocrService.scanDocumentNative();
+        if (scanned?.dataUrl) {
+          await processBillImage(scanned.dataUrl, scanned.text);
+          return;
+        }
         const photo = await CapacitorCamera.getPhoto({
           quality: 90,
           allowEditing: false,
@@ -267,6 +274,7 @@ export function DiningEntryForm({
           await processBillImage(photo.dataUrl);
         }
       } catch (err: any) {
+        setIsScanningBill(false);
         if (!String(err?.message || '').toLowerCase().includes('cancel')) {
           toast.error('Camera unavailable');
         }

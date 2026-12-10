@@ -12,4 +12,5 @@ export * from './FormField';
 export * from './StatTile';
 export * from './EmptyState';
 export * from './Skeleton';
+export * from './MediaImage';
 export * from './useBackHandler';

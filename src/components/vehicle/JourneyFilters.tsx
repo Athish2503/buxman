@@ -1,6 +1,7 @@
 import React from 'react';
 import { DateFilterOption } from './roadway-utils';
 import { haptics } from '@/lib/haptics';
+import { cn } from '@/lib/utils';
 
 interface JourneyFiltersProps {
   filter: DateFilterOption;
@@ -17,21 +18,23 @@ const FILTER_OPTIONS: { id: DateFilterOption; label: string }[] = [
 
 export const JourneyFilters: React.FC<JourneyFiltersProps> = ({ filter, onChange }) => {
   return (
-    <div className="flex items-center justify-center gap-1.5 p-1 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-800 shadow-xl">
-      {FILTER_OPTIONS.map(opt => {
+    <div className="flex items-center justify-center gap-1 p-1 garage-glass-pill rounded-2xl">
+      {FILTER_OPTIONS.map((opt) => {
         const isActive = filter === opt.id;
         return (
           <button
             key={opt.id}
+            type="button"
             onClick={() => {
               haptics.selection();
               onChange(opt.id);
             }}
-            className={`px-3 py-1.5 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all duration-200 ${
+            className={cn(
+              'px-2.5 py-1.5 rounded-xl text-[11px] font-medium tracking-wide transition-all duration-200 cursor-pointer',
               isActive
-                ? 'bg-sky-500 text-slate-950 shadow-md font-extrabold'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-            }`}
+                ? 'bg-card/95 dark:bg-surface-3/95 text-foreground shadow-sm border border-border/60 font-semibold'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
           >
             {opt.label}
           </button>

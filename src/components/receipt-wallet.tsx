@@ -25,6 +25,8 @@ import { ocrService, ParsedOCRData } from '@/lib/ocr-service';
 import { BuxLoading } from '@/components/brand/BuxLoading';
 import { Sheet } from '@/components/ui/m';
 import { cameraPhotoToDataUrl, compressImageDataUrl } from '@/lib/image-utils';
+import { mediaStorage } from '@/lib/media-storage';
+import { MediaImage } from '@/components/ui/m';
 
 interface ReceiptWalletProps {
   expenses: Expense[];
@@ -127,7 +129,8 @@ export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
         const rawDataUrl = cameraPhotoToDataUrl(image);
         if (rawDataUrl) {
           const compressed = await compressImageDataUrl(rawDataUrl);
-          const saved = await walletService.addReceipt(compressed);
+          const mediaRef = await mediaStorage.saveImage('wallet_' + Date.now(), compressed);
+          const saved = await walletService.addReceipt(mediaRef);
           if (saved) {
             haptics.success();
             reload();
@@ -218,7 +221,7 @@ export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
               </div>
 
               <div className="relative aspect-[3/4] w-44 rounded-tile overflow-hidden border border-border bg-surface-2 flex items-center justify-center">
-                <img
+                <MediaImage
                   src={ocrScanningReceipt.imageUri}
                   alt="Receipt being scanned"
                   className="w-full h-full object-cover"
@@ -414,7 +417,7 @@ function ReceiptItem({
           <span className="text-[11px]">Image unavailable</span>
         </div>
       ) : (
-        <img
+        <MediaImage
           src={receipt.imageUri}
           onError={() => setImgError(true)}
           className="absolute inset-0 w-full h-full object-cover"

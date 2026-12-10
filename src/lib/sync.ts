@@ -1,63 +1,81 @@
 import { storageEngine } from './storage-engine';
+import { settingsService } from './settings';
+import { googleDriveService } from './google-drive';
 
 const QUEUE_KEY = 'reimburse_sync_queue';
 
 interface SyncAction {
   id: string;
   type: 'add' | 'update' | 'delete';
-  payload: any;
+  payload: unknown;
   timestamp: string;
 }
 
 class SyncService {
   private queue: SyncAction[] = [];
+  private isSyncing = false;
+  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    const stored = localStorage.getItem(QUEUE_KEY);
-    if (stored) this.queue = JSON.parse(stored);
-    
-    // Periodically check connection and "sync"
-    window.addEventListener('online', () => this.processQueue());
-    setInterval(() => this.processQueue(), 30000); // Every 30s
+    try {
+      const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(QUEUE_KEY) : null;
+      if (stored) this.queue = JSON.parse(stored);
+    } catch {
+      this.queue = [];
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => {
+        this.processQueue();
+      });
+    }
   }
 
   private saveQueue() {
     storageEngine.set(QUEUE_KEY, JSON.stringify(this.queue));
   }
 
-  enqueue(type: SyncAction['type'], id: string, payload: any) {
+  enqueue(type: SyncAction['type'], id: string, payload: unknown) {
     this.queue.push({
       id,
       type,
       payload,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
     this.saveQueue();
-    this.processQueue();
+
+    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    this.debounceTimer = setTimeout(() => {
+      this.processQueue();
+    }, 8000);
   }
 
   async processQueue() {
-    if (!navigator.onLine || this.queue.length === 0) return;
+    if (this.isSyncing || this.queue.length === 0) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
 
-    console.log(`[SyncService] Processing ${this.queue.length} actions...`);
-    
-    // In a real app, you'd send these to an API.
-    // Here we simulate a successful sync.
-    const actionsToSync = [...this.queue];
-    
-    for (const action of actionsToSync) {
-      try {
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 500));
-        console.log(`[SyncService] Successfully synced ${action.type} for ${action.id}`);
-        
-        // Remove from queue
-        this.queue = this.queue.filter(a => a !== action);
+    const settings = settingsService.get();
+    if (!settings.googleDriveBackupEnabled) {
+      return;
+    }
+
+    const token = await googleDriveService.getValidAccessToken();
+    if (!token) {
+      return;
+    }
+
+    this.isSyncing = true;
+    try {
+      const snapshotCount = this.queue.length;
+      const ok = await googleDriveService.backup({ silent: true });
+      if (ok) {
+        this.queue = this.queue.slice(snapshotCount);
         this.saveQueue();
-      } catch (e) {
-        console.error(`[SyncService] Failed to sync ${action.id}`, e);
-        break; // Stop processing if one fails
       }
+    } catch (e) {
+      console.error('[SyncService] Auto-backup sync failed:', e);
+    } finally {
+      this.isSyncing = false;
     }
   }
 

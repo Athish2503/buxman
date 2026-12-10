@@ -1,4 +1,5 @@
-import { createWorker } from 'tesseract.js';
+import { Capacitor } from '@capacitor/core';
+import FinancialNotification from './financial-notifications';
 import { localIntelligence } from './intelligence';
 import { format } from 'date-fns';
 
@@ -46,15 +47,47 @@ function parseCurrencyNumber(raw: string): number {
 
 export const ocrService = {
   /**
-   * Scans a receipt base64 image completely offline via WebWorker and WebAssembly.
+   * Launches native Android ML Kit Document Scanner (auto-crop, perspective fix, OCR).
+   * Returns null on web or if cancelled/unavailable.
+   */
+  async scanDocumentNative(): Promise<{ dataUrl: string; text: string } | null> {
+    if (!Capacitor.isNativePlatform()) return null;
+    try {
+      const res = await FinancialNotification.scanDocument();
+      if (res && res.dataUrl) {
+        return res;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  /**
+   * Scans a receipt base64 image completely offline.
+   * Uses native Android ML Kit Text Recognition first, falling back to Tesseract.js Wasm.
    */
   async scanReceipt(
     base64Image: string, 
     onStatus?: (status: string, progress: number) => void
   ): Promise<ParsedOCRData> {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        if (onStatus) onStatus('Reading receipt with ML Kit...', 0.45);
+        const res = await FinancialNotification.recognizeText({ imageBase64: base64Image });
+        if (res?.text && res.text.trim().length > 0) {
+          if (onStatus) onStatus('Categorizing details...', 0.95);
+          return this.parseRawText(res.text);
+        }
+      } catch (err) {
+        console.warn('[ocrService] Native ML Kit fallback to Tesseract:', err);
+      }
+    }
+
     let worker: any = null;
     try {
       if (onStatus) onStatus('Initializing local Wasm worker...', 0.15);
+      const { createWorker } = await import('tesseract.js');
       
       // Initialize Tesseract.js worker using modern v5 syntax:
       // createWorker(language, oem, options)
@@ -270,9 +303,23 @@ export const ocrService = {
     base64Image: string,
     onStatus?: (status: string, progress: number) => void
   ): Promise<ParsedRestaurantReceipt> {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        if (onStatus) onStatus('Reading bill with ML Kit...', 0.45);
+        const res = await FinancialNotification.recognizeText({ imageBase64: base64Image });
+        if (res?.text && res.text.trim().length > 0) {
+          if (onStatus) onStatus('Detecting dishes & prices...', 0.95);
+          return this.parseRestaurantReceipt(res.text);
+        }
+      } catch (err) {
+        console.warn('[ocrService] Native ML Kit restaurant fallback to Tesseract:', err);
+      }
+    }
+
     let worker: any = null;
     try {
       if (onStatus) onStatus('Initializing local Wasm worker...', 0.15);
+      const { createWorker } = await import('tesseract.js');
       worker = await createWorker('eng', 1, {
         logger: (m) => {
           if (m && m.status === 'recognizing' && onStatus) {
