@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { format, startOfMonth, endOfMonth, isSameMonth, subMonths } from 'date-fns';
 import { TrendingUp, TrendingDown, ArrowRight, IndianRupee, Sparkles } from 'lucide-react';
 import { Expense } from '@/types/expense';
-import { formatCompactCurrency, cn, calculateUserShare } from '@/lib/utils';
+import { formatCompactCurrency, cn, calculateUserShare, isDebitExpense } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
 
 
@@ -16,8 +16,9 @@ export function MonthlySummary({ expenses, onViewAll, onOpenWrapped }: MonthlySu
   const now = new Date();
 
   const { thisMonth, lastMonth, personal, reimbursable, pending } = useMemo(() => {
-    const tm = expenses.filter(e => isSameMonth(new Date(e.date), now));
-    const lm = expenses.filter(e => isSameMonth(new Date(e.date), subMonths(now, 1)));
+    const debitExpenses = expenses.filter(isDebitExpense);
+    const tm = debitExpenses.filter(e => isSameMonth(new Date(e.date), now));
+    const lm = debitExpenses.filter(e => isSameMonth(new Date(e.date), subMonths(now, 1)));
     return {
       thisMonth:    tm.reduce((s, e) => s + calculateUserShare(e), 0),
       lastMonth:     lm.reduce((s, e) => s + calculateUserShare(e), 0),

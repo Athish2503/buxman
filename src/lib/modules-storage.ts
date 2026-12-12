@@ -1,6 +1,7 @@
 import { MileageLog, ReceiptDraft, VehicleRate, FuelLog } from '@/types/modules';
 import { storageEngine } from '@/lib/storage-engine';
 import { notificationService } from './notifications';
+import { mediaStorage } from './media-storage';
 
 const KEYS = {
   vehicles: 'reimburse_vehicles_v1',
@@ -112,8 +113,14 @@ export const walletService = {
     try { return JSON.parse(localStorage.getItem(KEYS.wallet) || '[]'); } 
     catch { return []; }
   },
-  async addReceipt(imageUri: string): Promise<boolean> {
-    const r: ReceiptDraft = { id: crypto.randomUUID(), imageUri, createdAt: new Date().toISOString() };
+  async addReceipt(imageUri: string, ocrText?: string): Promise<boolean> {
+    if (!imageUri) return false;
+    const r: ReceiptDraft = {
+      id: crypto.randomUUID(),
+      imageUri,
+      ...(ocrText ? { ocrText } : {}),
+      createdAt: new Date().toISOString(),
+    };
     const all = this.getReceipts();
     try {
       await storageEngine.set(KEYS.wallet, JSON.stringify([r, ...all]));
@@ -122,15 +129,23 @@ export const walletService = {
       return false;
     }
 
-    // Schedule reminders
-    notificationService.scheduleWalletReminders(r.id, r.createdAt);
+    // Schedule reminders (non-blocking if notifications permission is declined)
+    notificationService.scheduleWalletReminders(r.id, r.createdAt).catch((err) => {
+      console.warn('[Wallet] Could not schedule receipt reminders:', err);
+    });
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('wallet-updated'));
     }
     return true;
   },
-  removeReceipt(id: string) {
-    storageEngine.set(KEYS.wallet, JSON.stringify(this.getReceipts().filter(r => r.id !== id)));
+  removeReceipt(id: string, options?: { deleteMedia?: boolean }) {
+    const existing = this.getReceipts();
+    const target = existing.find(r => r.id === id);
+    storageEngine.set(KEYS.wallet, JSON.stringify(existing.filter(r => r.id !== id)));
+
+    if (options?.deleteMedia && target?.imageUri) {
+      mediaStorage.deleteImage(target.imageUri).catch(() => {});
+    }
 
     // Cancel reminders
     notificationService.cancelWalletReminders(id);

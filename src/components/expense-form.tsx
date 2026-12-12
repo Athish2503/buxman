@@ -95,6 +95,7 @@ export interface ExpenseFormProps {
   onOpenChange?: (open: boolean) => void;
   tripId?: string;
   participants?: string[];
+  defaultType?: 'debit' | 'credit';
 }
 
 export function ExpenseForm({
@@ -107,6 +108,7 @@ export function ExpenseForm({
   onOpenChange,
   tripId: propTripId,
   participants,
+  defaultType = 'debit',
 }: ExpenseFormProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
@@ -185,7 +187,7 @@ export function ExpenseForm({
           status: 'pending',
           projectCode: '',
           isReimbursement: false,
-          type: 'debit',
+          type: defaultType,
         },
   });
 
@@ -222,8 +224,10 @@ export function ExpenseForm({
         isReimbursement: initialData.isReimbursement || false,
         type: initialData.type || 'debit',
       });
+    } else if (!initialData && isOpen) {
+      setValue('type', defaultType);
     }
-  }, [initialData, isOpen, propTripId, reset]);
+  }, [initialData, isOpen, propTripId, reset, defaultType, setValue]);
 
   const cat = watch('category');
   const status = watch('status');

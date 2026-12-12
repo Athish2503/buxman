@@ -1,0 +1,209 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// Minimal localStorage + window polyfill before importing app modules
+const memStore = new Map<string, string>();
+(globalThis as Record<string, unknown>).localStorage = {
+  getItem: (k: string) => memStore.get(k) ?? null,
+  setItem: (k: string, v: string) => {
+    memStore.set(k, String(v));
+  },
+  removeItem: (k: string) => {
+    memStore.delete(k);
+  },
+  clear: () => memStore.clear(),
+};
+if (typeof (globalThis as Record<string, unknown>).window === 'undefined') {
+  (globalThis as Record<string, unknown>).window = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => true,
+    localStorage: (globalThis as Record<string, unknown>).localStorage,
+  };
+}
+const origSetInterval = globalThis.setInterval;
+globalThis.setInterval = ((fn: TimerHandler, ms?: number) => {
+  const handle = origSetInterval(fn, ms) as unknown;
+  if (handle && typeof (handle as { unref?: () => void }).unref === 'function') {
+    (handle as { unref: () => void }).unref();
+  }
+  return handle as ReturnType<typeof setInterval>;
+}) as typeof setInterval;
+
+const {
+  parseSuperMoneyText,
+  parsePositionedPdfPages,
+  parseStatementAmount,
+  parseStatementDate,
+  formatBankLabel,
+} = await import('../pdf-statement-parser.ts');
+import type { Expense } from '../../types/expense.ts';
+
+const SAMPLE_STATEMENT_TEXT = `
+Transaction History
+5 December 2026 to 12 December 2026
+Name Bank Amount Date Status
+MR DIY Indian 7398 -105.00 12 December 2026 SUCCESS
+SIDDARTH S Indian 7398 -550.00 12 December 2026 SUCCESS
+MUTHALI PRAKASAN Indian 7398 -70.00 12 December 2026 SUCCESS
+BOOKMYSHOW Indian 7398 -657.60 11 December 2026 SUCCESS
+SASGHPL PEOPLES PARK Main Hall Indian 7398 -404.00 11 December 2026 SUCCESS
+KO ENTERPRISES Indian 7398 -260.00 11 December 2026 SUCCESS
+super.money Indian XXXXXXXXXXX7398 +317.41 11 December 2026 SUCCESS
+SNV Holdings Private Limited Race course Indian 7398 -40.00 11 December 2026 SUCCESS
+Narayana Foods Indian 7398 -85.00 10 December 2026 SUCCESS
+P5 THE LAKSHMI MILLS COMPANY LIMITED Indian 7398 -20.00 10 December 2026 SUCCESS
+AIRTEL PAYMENTS BANK LIMITED Indian 7398 -349.00 9 December 2026 SUCCESS
+Amman medicals Indian 7398 -92.00 9 December 2026 SUCCESS
+DENMARK DRIVE INN RESTAURANT Indian 7398 -1138.00 9 December 2026 SUCCESS
+TEA DESK Indian 7398 -20.00 9 December 2026 SUCCESS
+SHEIKDAWOOD A Indian 7398 -75.00 9 December 2026 SUCCESS
+SAARAL BAKES AND CAKES CHINNIYAMPALAYAM Indian 7398 -257.00 8 December 2026 SUCCESS
+RAJAM STORE Indian 7398 -33.00 8 December 2026 SUCCESS
+LINDO J Indian 7398 -50.00 8 December 2026 SUCCESS
+Velan Kaappi Indian 7398 -80.00 7 December 2026 SUCCESS
+UNIVERSAL SOMPO GIC ABIBL RE B2C Indian 7398 -1914.00 7 December 2026 SUCCESS
+`;
+
+test('parseStatementAmount treats leading minus as debit and plus/unsigned as credit', () => {
+  assert.deepEqual(parseStatementAmount('-105.00'), { amount: 105, type: 'debit' });
+  assert.deepEqual(parseStatementAmount('+317.41'), { amount: 317.41, type: 'credit' });
+  assert.deepEqual(parseStatementAmount('500.00'), { amount: 500, type: 'credit' });
+  assert.deepEqual(parseStatementAmount('-1,138.00'), { amount: 1138, type: 'debit' });
+  assert.equal(parseStatementAmount('0.00'), null);
+});
+
+test('parseStatementDate parses super.money full month date strings', () => {
+  assert.equal(parseStatementDate('12 December 2026'), '2026-12-12');
+  assert.equal(parseStatementDate('7 December 2026'), '2026-12-07');
+  assert.equal(parseStatementDate('9 Dec 2026'), '2026-12-09');
+});
+
+test('formatBankLabel normalizes masked and unmasked bank account labels', () => {
+  assert.equal(formatBankLabel('Indian 7398'), 'Indian ••7398');
+  assert.equal(formatBankLabel('Indian XXXXXXXXXXX7398'), 'Indian ••7398');
+});
+
+test('parseSuperMoneyText parses all 20 sample transactions accurately', () => {
+  memStore.clear();
+  const result = parseSuperMoneyText(SAMPLE_STATEMENT_TEXT, []);
+
+  assert.equal(result.dateRangeLabel, '5 December 2026 to 12 December 2026');
+  assert.equal(result.transactions.length, 20);
+  assert.equal(result.skippedFailedCount, 0);
+
+  const debits = result.transactions.filter((t) => t.type === 'debit');
+  const credits = result.transactions.filter((t) => t.type === 'credit');
+  assert.equal(debits.length, 19);
+  assert.equal(credits.length, 1);
+
+  assert.equal(credits[0].vendor, 'super.money');
+  assert.equal(credits[0].amount, 317.41);
+  assert.equal(credits[0].date, '2026-12-11');
+  assert.equal(credits[0].bankLabel, 'Indian ••7398');
+
+  const bookmyshow = result.transactions.find((t) => t.vendor === 'BOOKMYSHOW');
+  assert.equal(bookmyshow?.category, 'entertainment');
+  assert.equal(bookmyshow?.amount, 657.6);
+
+  const restaurant = result.transactions.find((t) => t.vendor === 'DENMARK DRIVE INN RESTAURANT');
+  assert.equal(restaurant?.category, 'meals');
+  assert.equal(restaurant?.date, '2026-12-09');
+
+  const pharmacy = result.transactions.find((t) => t.vendor === 'Amman medicals');
+  assert.equal(pharmacy?.amount, 92);
+  assert.equal(pharmacy?.type, 'debit');
+  assert.equal(pharmacy?.date, '2026-12-09');
+});
+
+test('parsePositionedPdfPages reconstructs multi-page columns and wrapped merchant names', () => {
+  memStore.clear();
+  const page1 = [
+    { str: 'Transaction History', x: 50, y: 760, width: 140 },
+    { str: '5 December 2026 to 12 December 2026', x: 50, y: 730, width: 180 },
+    // Header row
+    { str: 'Name', x: 50, y: 700, width: 30 },
+    { str: 'Bank', x: 260, y: 700, width: 30 },
+    { str: 'Amount', x: 370, y: 700, width: 40 },
+    { str: 'Date', x: 430, y: 700, width: 30 },
+    { str: 'Status', x: 520, y: 700, width: 35 },
+    // Row 1 with wrapped Name continuation
+    { str: 'SAARAL BAKES AND CAKES', x: 50, y: 680, width: 150 },
+    { str: 'Indian 7398', x: 260, y: 680, width: 60 },
+    { str: '-257.00', x: 370, y: 680, width: 40 },
+    { str: '8 December 2026', x: 430, y: 680, width: 80 },
+    { str: 'SUCCESS', x: 520, y: 680, width: 45 },
+    { str: 'CHINNIYAMPALAYAM', x: 50, y: 668, width: 110 },
+    // Row 2 credit
+    { str: 'super.money', x: 50, y: 648, width: 70 },
+    { str: 'Indian XXXXXXXXXXX7398', x: 260, y: 648, width: 95 },
+    { str: '+317.41', x: 370, y: 648, width: 40 },
+    { str: '11 December 2026', x: 430, y: 648, width: 80 },
+    { str: 'SUCCESS', x: 520, y: 648, width: 45 },
+  ];
+  const page2 = [
+    // Row 3 on page 2 without repeating header
+    { str: 'MR DIY', x: 50, y: 740, width: 50 },
+    { str: 'Indian 7398', x: 260, y: 740, width: 60 },
+    { str: '-105.00', x: 370, y: 740, width: 40 },
+    { str: '12 December 2026', x: 430, y: 740, width: 80 },
+    { str: 'SUCCESS', x: 520, y: 740, width: 45 },
+    // Row 4 failed on page 2
+    { str: 'TEST FAIL', x: 50, y: 720, width: 50 },
+    { str: 'Indian 7398', x: 260, y: 720, width: 60 },
+    { str: '-99.00', x: 370, y: 720, width: 40 },
+    { str: '12 December 2026', x: 430, y: 720, width: 80 },
+    { str: 'FAILED', x: 520, y: 720, width: 45 },
+  ];
+
+  const res = parsePositionedPdfPages([page1, page2], []);
+  assert.equal(res.pageCount, 2);
+  assert.equal(res.skippedFailedCount, 1);
+  assert.equal(res.transactions.length, 3);
+  assert.equal(res.transactions[0].vendor, 'SAARAL BAKES AND CAKES CHINNIYAMPALAYAM');
+  assert.equal(res.transactions[0].type, 'debit');
+  assert.equal(res.transactions[1].type, 'credit');
+  assert.equal(res.transactions[1].amount, 317.41);
+  assert.equal(res.transactions[2].vendor, 'MR DIY');
+});
+
+test('parseSuperMoneyText skips FAILED and PENDING rows and flags existing duplicates', () => {
+  memStore.clear();
+  const existing: Expense[] = [
+    {
+      id: 'exp_1',
+      vendor: 'MR DIY',
+      amount: 105,
+      date: '2026-12-12',
+      category: 'supplies',
+      description: 'DIY',
+      status: 'approved',
+      isReimbursement: false,
+      type: 'debit',
+      currency: 'INR',
+      createdAt: '2026-12-12T10:00:00Z',
+      updatedAt: '2026-12-12T10:00:00Z',
+    },
+  ];
+
+  const text = `
+  Transaction History
+  5 December 2026 to 12 December 2026
+  MR DIY Indian 7398 -105.00 12 December 2026 SUCCESS
+  FAILED VENDOR Indian 7398 -200.00 12 December 2026 FAILED
+  PENDING VENDOR Indian 7398 -150.00 12 December 2026 PENDING
+  TEA DESK Indian 7398 -20.00 12 December 2026 SUCCESS
+  `;
+
+  const result = parseSuperMoneyText(text, existing);
+  assert.equal(result.skippedFailedCount, 2);
+  assert.equal(result.transactions.length, 2);
+
+  const mrDiy = result.transactions.find((t) => t.vendor === 'MR DIY');
+  assert.equal(mrDiy?.isDuplicate, true);
+  assert.equal(mrDiy?.selected, false);
+
+  const teaDesk = result.transactions.find((t) => t.vendor === 'TEA DESK');
+  assert.equal(teaDesk?.isDuplicate, false);
+  assert.equal(teaDesk?.selected, true);
+});

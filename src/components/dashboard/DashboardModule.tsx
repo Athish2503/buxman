@@ -22,6 +22,7 @@ import {
   calculateUserShare,
   formatCompactCurrency,
   formatCurrency,
+  isDebitExpense,
 } from '@/lib/utils';
 import { categoryService, iconMap } from '@/lib/category-service';
 import { settingsService } from '@/lib/settings';
@@ -203,8 +204,9 @@ export function DashboardModule({
     sparklinePoints,
   } = useMemo(() => {
     const now = new Date();
-    const thisMonth = expenses.filter((e) => isSameMonth(new Date(e.date), now));
-    const lastMonth = expenses.filter((e) =>
+    const debitExpenses = expenses.filter(isDebitExpense);
+    const thisMonth = debitExpenses.filter((e) => isSameMonth(new Date(e.date), now));
+    const lastMonth = debitExpenses.filter((e) =>
       isSameMonth(new Date(e.date), subMonths(now, 1))
     );
 
@@ -217,13 +219,13 @@ export function DashboardModule({
     const bPct = budgetSum > 0 ? Math.min(100, Math.round((currTotal / budgetSum) * 100)) : 0;
     const bLeft = Math.max(0, budgetSum - currTotal);
 
-    const claims = expenses
+    const claims = debitExpenses
       .filter((e) => e.isReimbursement && e.status === 'pending')
       .reduce((s, e) => s + calculateUserShare(e), 0);
 
     // Owed to user across unsettled splits
     let owed = 0;
-    for (const e of expenses) {
+    for (const e of debitExpenses) {
       if (e.split && (!e.paidBy || e.paidBy === 'user')) {
         for (const m of e.split.members) {
           if (!m.paid && m.contactId !== 'user') {
@@ -237,7 +239,7 @@ export function DashboardModule({
     const pts: number[] = [];
     for (let i = 9; i >= 0; i--) {
       const d = subDays(now, i);
-      const daySum = expenses
+      const daySum = debitExpenses
         .filter((e) => isSameDay(new Date(e.date), d))
         .reduce((s, e) => s + calculateUserShare(e), 0);
       pts.push(daySum);

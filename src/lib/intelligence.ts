@@ -229,7 +229,7 @@ export const localIntelligence = {
     frequency: 'monthly' | 'weekly';
     confidence: number;
   }[] {
-    const history = storageService.getExpenses();
+    const history = storageService.getExpenses().filter((e) => e.type !== 'credit');
     const suggestions: any[] = [];
 
     const groups: Record<string, Expense[]> = {};
@@ -281,7 +281,7 @@ export const localIntelligence = {
    * Forecasts total spending for the next month based on historical average.
    */
   forecastNextMonthSpending(): { predicted: number; confidence: number } {
-    const history = storageService.getExpenses();
+    const history = storageService.getExpenses().filter((e) => e.type !== 'credit');
     if (history.length === 0) return { predicted: 0, confidence: 0 };
 
     const monthlyTotals: Record<string, number> = {};

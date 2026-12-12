@@ -87,10 +87,13 @@ export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
     haptics.medium();
 
     try {
-      const parsed = await ocrService.scanReceipt(receipt.imageUri, (status, progress) => {
-        setOcrStatus(status);
-        setOcrProgress(progress);
-      });
+      const parsed =
+        receipt.ocrText && receipt.ocrText.trim().length > 0
+          ? ocrService.parseRawText(receipt.ocrText)
+          : await ocrService.scanReceipt(receipt.imageUri, (status, progress) => {
+              setOcrStatus(status);
+              setOcrProgress(progress);
+            });
       haptics.success();
       setParsedData(parsed);
       setProcessingReceipt(receipt);
@@ -116,34 +119,55 @@ export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
     setShowSourcePicker(false);
     setTimeout(async () => {
       try {
-        const image = await Camera.getPhoto({
-          quality: 80,
-          width: 1400,
-          height: 1400,
-          correctOrientation: true,
-          allowEditing: false,
-          resultType: CameraResultType.DataUrl,
-          source,
-        });
+        let nativeDoc: {
+          dataUrl: string;
+          mediaRef?: string;
+          text: string;
+          cancelled?: boolean;
+        } | null = null;
 
-        const rawDataUrl = cameraPhotoToDataUrl(image);
-        if (rawDataUrl) {
-          const compressed = await compressImageDataUrl(rawDataUrl);
-          const mediaRef = await mediaStorage.saveImage('wallet_' + Date.now(), compressed);
-          const saved = await walletService.addReceipt(mediaRef);
+        if (source === CameraSource.Camera) {
+          nativeDoc = await ocrService.scanDocumentNative();
+          if (nativeDoc?.cancelled) return;
+        }
+
+        let mediaRef = nativeDoc?.mediaRef || null;
+        if (!mediaRef) {
+          let rawDataUrl = nativeDoc?.dataUrl || null;
+          if (!rawDataUrl) {
+            const image = await Camera.getPhoto({
+              quality: 80,
+              width: 1400,
+              height: 1400,
+              correctOrientation: true,
+              allowEditing: false,
+              resultType: CameraResultType.DataUrl,
+              source,
+            });
+            rawDataUrl = cameraPhotoToDataUrl(image);
+          }
+          if (rawDataUrl) {
+            const compressed = await compressImageDataUrl(rawDataUrl);
+            mediaRef = await mediaStorage.saveImage('wallet_' + Date.now(), compressed);
+          }
+        }
+
+        if (mediaRef) {
+          const saved = await walletService.addReceipt(mediaRef, nativeDoc?.text);
           if (saved) {
             haptics.success();
             reload();
-            toast.success('Saved to wallet');
+            toast.success(nativeDoc ? 'Auto-cropped receipt saved to wallet' : 'Saved to wallet');
           } else {
             haptics.warning();
             toast.error('Storage full — delete old receipts to save new ones');
           }
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('Camera error:', error);
-        if (!String(error?.message || '').toLowerCase().includes('cancel')) {
-          toast.error('Camera unavailable');
+        const msg = String((error as { message?: unknown })?.message || '').toLowerCase();
+        if (!msg.includes('cancel')) {
+          toast.error('Could not capture or save receipt');
         }
       }
     }, 100);
@@ -333,7 +357,7 @@ export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
                 receipt={r}
                 onSelect={() => handleStartOCR(r)}
                 onDelete={(id) => {
-                  walletService.removeReceipt(id);
+                  walletService.removeReceipt(id, { deleteMedia: true });
                   reload();
                 }}
                 onView={(item) => setViewingReceipt(item)}
@@ -351,7 +375,7 @@ export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
           isOpen={!!viewingReceipt}
           onClose={() => setViewingReceipt(null)}
           onDelete={() => {
-            walletService.removeReceipt(viewingReceipt.id);
+            walletService.removeReceipt(viewingReceipt.id, { deleteMedia: true });
             reload();
           }}
           onProcess={() => {
@@ -383,6 +407,10 @@ function ReceiptItem({
   setLongPressedId: (id: string | null) => void;
 }) {
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [receipt.imageUri]);
 
   const longPressProps = useLongPress(
     () => {

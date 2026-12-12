@@ -36,6 +36,7 @@ import {
 interface ExpenseListProps {
   expenses: Expense[];
   initialFilterType?: 'all' | 'personal' | 'reimbursable';
+  flowFilter?: 'all' | 'debit' | 'credit';
   showTypeTabs?: boolean;
   title?: string;
   onUpdateExpense: (expense: Expense) => void;
@@ -46,6 +47,8 @@ interface ExpenseListProps {
   /** Optional external search control */
   searchOpen?: boolean;
   onSearchOpenChange?: (open: boolean) => void;
+  emptyActionLabel?: string;
+  onEmptyAction?: () => void;
 }
 
 const STATUS_DOT: Record<ExpenseStatus, { color: string; label: string }> = {
@@ -58,12 +61,15 @@ const STATUS_DOT: Record<ExpenseStatus, { color: string; label: string }> = {
 export function ExpenseList({
   expenses,
   initialFilterType = 'all',
+  flowFilter = 'all',
   onUpdateExpense,
   onDeleteExpense,
   onBatchDelete,
   onBatchStatus,
   searchOpen: externalSearchOpen,
   onSearchOpenChange,
+  emptyActionLabel,
+  onEmptyAction,
 }: ExpenseListProps) {
   const [internalSearchOpen, setInternalSearchOpen] = useState(false);
   const searchOpen = externalSearchOpen !== undefined ? externalSearchOpen : internalSearchOpen;
@@ -97,6 +103,8 @@ export function ExpenseList({
     const now = Date.now();
     return expenses
       .filter((e) => {
+        if (flowFilter === 'debit' && e.type === 'credit') return false;
+        if (flowFilter === 'credit' && e.type !== 'credit') return false;
         if (initialFilterType === 'personal' && e.isReimbursement) return false;
         if (initialFilterType === 'reimbursable' && !e.isReimbursement) return false;
         if (filterCategory !== 'all' && e.category !== filterCategory) return false;
@@ -114,7 +122,7 @@ export function ExpenseList({
         return true;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [expenses, initialFilterType, filterCategory, filterStatus, filterTripId, filterDateRange, search]);
+  }, [expenses, flowFilter, initialFilterType, filterCategory, filterStatus, filterTripId, filterDateRange, search]);
 
   // Group by day with daily totals
   const dayGroups = useMemo(() => {
@@ -128,7 +136,12 @@ export function ExpenseList({
         ? 'Yesterday'
         : format(d, 'EEE, MMM d');
       const share = calculateUserShare(exp);
-      const signed = exp.type === 'credit' ? -share : share;
+      const signed =
+        flowFilter === 'credit'
+          ? share
+          : exp.type === 'credit'
+          ? -share
+          : share;
       const existing = map.get(key);
       if (existing) {
         existing.items.push(exp);
@@ -138,7 +151,7 @@ export function ExpenseList({
       }
     }
     return Array.from(map.values());
-  }, [filtered]);
+  }, [filtered, flowFilter]);
 
   const toggleSelect = (id: string) => {
     haptics.selection();
@@ -302,17 +315,22 @@ export function ExpenseList({
           mascot={!search && activeFilterCount === 0}
           message={
             search || activeFilterCount > 0
-              ? 'No expenses match your current filters.'
-              : initialFilterType === 'reimbursable'
-                ? 'No claims yet. Mark an expense as reimbursable to track claims.'
-                : 'No expenses yet. Add your first expense and Bux will start keeping count.'
+              ? 'No transactions match your current filters.'
+              : flowFilter === 'credit'
+                ? 'No income or credits yet. Import a super.money PDF or log a credit.'
+                : initialFilterType === 'reimbursable'
+                  ? 'No claims yet. Mark an expense as reimbursable to track claims.'
+                  : 'No expenses yet. Add your first expense and Bux will start keeping count.'
           }
           ctaLabel={
             search || activeFilterCount > 0
               ? 'Reset filters'
-              : initialFilterType === 'reimbursable'
-                ? 'Add claim'
-                : 'Add first expense'
+              : emptyActionLabel ||
+                (flowFilter === 'credit'
+                  ? 'Add income'
+                  : initialFilterType === 'reimbursable'
+                    ? 'Add claim'
+                    : 'Add first expense')
           }
           onCta={() => {
             if (search || activeFilterCount > 0) {
@@ -321,6 +339,8 @@ export function ExpenseList({
               setFilterStatus('all');
               setFilterDateRange('all');
               setFilterTripId('all');
+            } else if (onEmptyAction) {
+              onEmptyAction();
             } else {
               window.dispatchEvent(
                 new CustomEvent('app-deep-link', { detail: { url: 'add-expense' } })
@@ -336,7 +356,13 @@ export function ExpenseList({
                 <span className="type-label font-semibold text-muted-foreground">
                   {group.label}
                 </span>
-                <span className="type-label font-mono tabular-nums text-foreground">
+                <span
+                  className={cn(
+                    'type-label font-mono tabular-nums',
+                    flowFilter === 'credit' ? 'text-success font-semibold' : 'text-foreground'
+                  )}
+                >
+                  {flowFilter === 'credit' ? '+' : ''}
                   {formatCurrency(group.total)}
                 </span>
               </div>

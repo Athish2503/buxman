@@ -60,5 +60,6 @@ export interface OdometerLog {
 export interface ReceiptDraft {
   id: string;
   imageUri: string; // Base64 or local uri
+  ocrText?: string; // Pre-extracted ML Kit OCR text when captured via native scanner
   createdAt: string;
 }

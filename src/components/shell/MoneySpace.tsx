@@ -6,6 +6,9 @@ import { Screen, SegmentedControl } from '@/components/ui/m';
 const ExpensesModule = React.lazy(() =>
   import('@/components/dashboard/ExpensesModule').then((m) => ({ default: m.ExpensesModule }))
 );
+const IncomeModule = React.lazy(() =>
+  import('@/components/dashboard/IncomeModule').then((m) => ({ default: m.IncomeModule }))
+);
 const ReimbursementsModule = React.lazy(() =>
   import('@/components/dashboard/ReimbursementsModule').then((m) => ({ default: m.ReimbursementsModule }))
 );
@@ -64,6 +67,17 @@ export function MoneySpace({
       >
         {activeSubTab === 'expenses' && (
           <ExpensesModule
+            expenses={expenses}
+            onAddExpense={onAddExpense}
+            onUpdateExpense={onUpdateExpense}
+            onDeleteExpense={onDeleteExpense}
+            onDeleteAll={onDeleteAll}
+            onBatchDelete={onBatchDelete}
+            onBatchStatus={onBatchStatus}
+          />
+        )}
+        {activeSubTab === 'income' && (
+          <IncomeModule
             expenses={expenses}
             onAddExpense={onAddExpense}
             onUpdateExpense={onUpdateExpense}

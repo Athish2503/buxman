@@ -13,12 +13,14 @@ import {
   Dumbbell,
   Clapperboard,
   Settings,
+  ArrowDownLeft,
 } from 'lucide-react';
 
 /** Legacy 11-tab union preserved so existing modules & app-navigate events keep working */
 export type Tab =
   | 'dashboard'
   | 'expenses'
+  | 'income'
   | 'gym'
   | 'food'
   | 'reimbursements'
@@ -31,7 +33,7 @@ export type Tab =
 
 /** New 4-tab + center FAB space model */
 export type AppSpace = 'home' | 'money' | 'life' | 'you';
-export type MoneySubTab = 'expenses' | 'claims' | 'splits' | 'charts';
+export type MoneySubTab = 'expenses' | 'income' | 'claims' | 'splits' | 'charts';
 export type LifeModuleId = 'vehicle' | 'trips' | 'food' | 'gym' | 'media';
 
 export interface SpaceConfig {
@@ -49,6 +51,7 @@ export const DOCK_SPACES: SpaceConfig[] = [
 
 export const MONEY_SUB_TABS: { id: MoneySubTab; label: string; icon: any }[] = [
   { id: 'expenses', label: 'Expenses', icon: Receipt },
+  { id: 'income', label: 'Income', icon: ArrowDownLeft },
   { id: 'claims', label: 'Claims', icon: Briefcase },
   { id: 'splits', label: 'Splits', icon: Users },
   { id: 'charts', label: 'Charts', icon: BarChart3 },
@@ -71,6 +74,7 @@ export const LIFE_MODULES: {
 export const NAV_ITEMS_CONFIG: Record<Tab, { id: Tab; label: string; icon: any }> = {
   dashboard: { id: 'dashboard', label: 'Home', icon: Home },
   expenses: { id: 'expenses', label: 'Expenses', icon: Receipt },
+  income: { id: 'income', label: 'Income', icon: ArrowDownLeft },
   gym: { id: 'gym', label: 'Gym', icon: Dumbbell },
   splits: { id: 'splits', label: 'Splits', icon: Users },
   media: { id: 'media', label: 'Watchlist', icon: Clapperboard },
@@ -92,6 +96,8 @@ export function resolveLegacyTab(tab: Tab): {
       return { space: 'home' };
     case 'expenses':
       return { space: 'money', moneyTab: 'expenses' };
+    case 'income':
+      return { space: 'money', moneyTab: 'income' };
     case 'reimbursements':
       return { space: 'money', moneyTab: 'claims' };
     case 'splits':

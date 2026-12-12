@@ -79,6 +79,14 @@ export function hexToHsl(hex: string): { h: number, s: number, l: number } {
   return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
+export function isCreditExpense(expense: Pick<Expense, 'type'>): boolean {
+  return expense.type === 'credit';
+}
+
+export function isDebitExpense(expense: Pick<Expense, 'type'>): boolean {
+  return expense.type !== 'credit';
+}
+
 export function calculateUserShare(expense: Expense): number {
   if (expense.split) {
     const othersOwe = expense.split.members.reduce((acc, m) => acc + m.amount, 0);
@@ -90,4 +98,12 @@ export function calculateUserShare(expense: Expense): number {
   }
   // Otherwise, user paid full amount
   return expense.amount;
+}
+
+/**
+ * User's out-of-pocket spend share (returns 0 for income/credit entries).
+ */
+export function calculateSpendShare(expense: Expense): number {
+  if (isCreditExpense(expense)) return 0;
+  return calculateUserShare(expense);
 }

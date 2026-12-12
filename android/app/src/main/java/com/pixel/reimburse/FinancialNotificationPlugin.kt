@@ -39,10 +39,53 @@ import org.json.JSONObject
 class FinancialNotificationPlugin : Plugin() {
 
     private val PREFS_NAME = "FinancialNotificationPrefs"
+    private val KEY_PENDING_DOC_SCAN_CALL_ID = "pending_doc_scan_call_id"
     private var docScannerLauncher: ActivityResultLauncher<IntentSenderRequest>? = null
-    private var pendingDocScanCall: PluginCall? = null
+    private var pendingDocScanCallId: String? = null
     private var speechLauncher: ActivityResultLauncher<Intent>? = null
     private var pendingSpeechCall: PluginCall? = null
+
+    private fun decodeScaledBitmapFromStream(
+        openStream: () -> java.io.InputStream?,
+        maxDimension: Int = 1400
+    ): android.graphics.Bitmap? {
+        val boundsOpts = android.graphics.BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+        openStream()?.use { stream ->
+            android.graphics.BitmapFactory.decodeStream(stream, null, boundsOpts)
+        }
+        var sampleSize = 1
+        val rawW = boundsOpts.outWidth
+        val rawH = boundsOpts.outHeight
+        if (rawW > maxDimension || rawH > maxDimension) {
+            val halfW = rawW / 2
+            val halfH = rawH / 2
+            while ((halfW / sampleSize) >= maxDimension || (halfH / sampleSize) >= maxDimension) {
+                sampleSize *= 2
+            }
+        }
+        val decodeOpts = android.graphics.BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+        }
+        val decoded = openStream()?.use { stream ->
+            android.graphics.BitmapFactory.decodeStream(stream, null, decodeOpts)
+        } ?: return null
+
+        val w = decoded.width
+        val h = decoded.height
+        if (w <= maxDimension && h <= maxDimension) {
+            return decoded
+        }
+        val scale = maxDimension.toFloat() / Math.max(w, h).toFloat()
+        val targetW = Math.max(1, Math.round(w * scale))
+        val targetH = Math.max(1, Math.round(h * scale))
+        val scaled = android.graphics.Bitmap.createScaledBitmap(decoded, targetW, targetH, true)
+        if (scaled !== decoded) {
+            decoded.recycle()
+        }
+        return scaled
+    }
 
     companion object {
         private var instance: FinancialNotificationPlugin? = null
@@ -195,12 +238,20 @@ class FinancialNotificationPlugin : Plugin() {
         docScannerLauncher = bridge.registerForActivityResult(
             ActivityResultContracts.StartIntentSenderForResult()
         ) { result ->
-            val call = pendingDocScanCall
-            pendingDocScanCall = null
-            if (call == null) return@registerForActivityResult
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val savedId = pendingDocScanCallId ?: prefs.getString(KEY_PENDING_DOC_SCAN_CALL_ID, null)
+            pendingDocScanCallId = null
+            prefs.edit().remove(KEY_PENDING_DOC_SCAN_CALL_ID).apply()
+
+            val call = (savedId?.let { bridge.getSavedCall(it) }) ?: bridge.getPluginCallForLastActivity()
+            if (call == null) {
+                Log.w("FinancialNotification", "docScannerLauncher received result but no saved PluginCall found.")
+                return@registerForActivityResult
+            }
 
             if (result.resultCode != android.app.Activity.RESULT_OK || result.data == null) {
                 call.reject("Document scan cancelled")
+                bridge.releaseCall(call)
                 return@registerForActivityResult
             }
 
@@ -208,22 +259,42 @@ class FinancialNotificationPlugin : Plugin() {
             val pageUri = scanResult?.pages?.firstOrNull()?.imageUri
             if (pageUri == null) {
                 call.reject("No scanned page returned")
+                bridge.releaseCall(call)
                 return@registerForActivityResult
             }
 
             Thread {
                 try {
-                    val stream = context.contentResolver.openInputStream(pageUri)
-                    val bitmap = android.graphics.BitmapFactory.decodeStream(stream)
-                    stream?.close()
+                    val bitmap = decodeScaledBitmapFromStream(
+                        { context.contentResolver.openInputStream(pageUri) },
+                        1400
+                    )
                     if (bitmap == null) {
                         call.reject("Failed to decode scanned image")
+                        bridge.releaseCall(call)
                         return@Thread
                     }
 
                     val out = java.io.ByteArrayOutputStream()
-                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, out)
-                    val b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out)
+                    val jpegBytes = out.toByteArray()
+
+                    // Persist directly into Directory.Data/buxman_media so receipt survives even large bridge transfers
+                    var mediaRef: String? = null
+                    try {
+                        val mediaDir = java.io.File(context.filesDir, "buxman_media")
+                        if (!mediaDir.exists()) mediaDir.mkdirs()
+                        val fileName = "wallet_${System.currentTimeMillis()}.jpg"
+                        val destFile = java.io.File(mediaDir, fileName)
+                        java.io.FileOutputStream(destFile).use { fos ->
+                            fos.write(jpegBytes)
+                        }
+                        mediaRef = "media://fs/buxman_media/$fileName"
+                    } catch (ioEx: Exception) {
+                        Log.w("FinancialNotification", "Could not persist scanned JPEG natively, returning dataUrl only", ioEx)
+                    }
+
+                    val b64 = android.util.Base64.encodeToString(jpegBytes, android.util.Base64.NO_WRAP)
                     val dataUrl = "data:image/jpeg;base64,$b64"
 
                     val image = InputImage.fromBitmap(bitmap, 0)
@@ -232,17 +303,22 @@ class FinancialNotificationPlugin : Plugin() {
                         .addOnSuccessListener { visionText ->
                             call.resolve(JSObject().apply {
                                 put("dataUrl", dataUrl)
+                                if (mediaRef != null) put("mediaRef", mediaRef)
                                 put("text", visionText.text ?: "")
                             })
+                            bridge.releaseCall(call)
                         }
                         .addOnFailureListener {
                             call.resolve(JSObject().apply {
                                 put("dataUrl", dataUrl)
+                                if (mediaRef != null) put("mediaRef", mediaRef)
                                 put("text", "")
                             })
+                            bridge.releaseCall(call)
                         }
                 } catch (e: Exception) {
                     call.reject("Failed to process scanned document", e)
+                    bridge.releaseCall(call)
                 }
             }.start()
         }
@@ -769,15 +845,32 @@ class FinancialNotificationPlugin : Plugin() {
     @PluginMethod
     fun recognizeText(call: PluginCall) {
         val rawBase64 = call.getString("imageBase64")
-        if (rawBase64.isNullOrBlank()) {
-            call.reject("imageBase64 is required")
+        val rawFilePath = call.getString("filePath")
+        if (rawBase64.isNullOrBlank() && rawFilePath.isNullOrBlank()) {
+            call.reject("imageBase64 or filePath is required")
             return
         }
         Thread {
             try {
-                val pureB64 = if (rawBase64.contains(",")) rawBase64.substringAfter(",") else rawBase64
-                val bytes = android.util.Base64.decode(pureB64, android.util.Base64.DEFAULT)
-                val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                val bitmap: android.graphics.Bitmap? = when {
+                    !rawFilePath.isNullOrBlank() -> {
+                        val relPath = rawFilePath.removePrefix("media://fs/")
+                        val file = java.io.File(context.filesDir, relPath)
+                        if (!file.exists()) null
+                        else decodeScaledBitmapFromStream({ java.io.FileInputStream(file) }, 1600)
+                    }
+                    rawBase64 != null && rawBase64.startsWith("media://fs/") -> {
+                        val relPath = rawBase64.removePrefix("media://fs/")
+                        val file = java.io.File(context.filesDir, relPath)
+                        if (!file.exists()) null
+                        else decodeScaledBitmapFromStream({ java.io.FileInputStream(file) }, 1600)
+                    }
+                    else -> {
+                        val pureB64 = if (rawBase64!!.contains(",")) rawBase64.substringAfter(",") else rawBase64
+                        val bytes = android.util.Base64.decode(pureB64, android.util.Base64.DEFAULT)
+                        decodeScaledBitmapFromStream({ java.io.ByteArrayInputStream(bytes) }, 1600)
+                    }
+                }
                 if (bitmap == null) {
                     call.reject("Invalid image data")
                     return@Thread
@@ -807,7 +900,13 @@ class FinancialNotificationPlugin : Plugin() {
             call.reject("Document scanner unavailable")
             return
         }
-        pendingDocScanCall = call
+        bridge.saveCall(call)
+        pendingDocScanCallId = call.callbackId
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_PENDING_DOC_SCAN_CALL_ID, call.callbackId)
+            .apply()
+
         val options = GmsDocumentScannerOptions.Builder()
             .setGalleryImportAllowed(true)
             .setPageLimit(1)
@@ -820,7 +919,12 @@ class FinancialNotificationPlugin : Plugin() {
                 launcher.launch(IntentSenderRequest.Builder(intentSender).build())
             }
             .addOnFailureListener { e ->
-                pendingDocScanCall = null
+                pendingDocScanCallId = null
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .remove(KEY_PENDING_DOC_SCAN_CALL_ID)
+                    .apply()
+                bridge.releaseCall(call)
                 call.reject("Could not launch ML Kit document scanner", e)
             }
     }

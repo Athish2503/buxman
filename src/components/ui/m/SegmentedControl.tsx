@@ -65,7 +65,8 @@ export function SegmentedControl<T extends string = string>({
               }
             }}
             className={cn(
-              'relative z-10 flex-1 flex items-center justify-center gap-1.5 rounded-full px-3 transition-colors select-none touch-manipulation',
+              'relative z-10 flex-1 flex items-center justify-center gap-1.5 rounded-full transition-colors select-none touch-manipulation',
+              options.length >= 5 ? 'px-1.5' : 'px-3',
               size === 'sm' ? 'min-h-[36px] type-micro font-semibold' : 'min-h-[40px] type-label font-semibold',
               active ? 'text-foreground' : 'text-muted-foreground'
             )}

@@ -11,7 +11,7 @@ import { Expense } from '@/types/expense';
 import { FullScreenSheet, getCurrencySymbol } from '@/components/ui/m';
 import { categoryService } from '@/lib/category-service';
 import { haptics } from '@/lib/haptics';
-import { cn, calculateUserShare, formatCompactCurrency } from '@/lib/utils';
+import { cn, calculateUserShare, formatCompactCurrency, isDebitExpense } from '@/lib/utils';
 
 interface MonthlySpendModuleProps {
   open: boolean;
@@ -50,12 +50,13 @@ export function MonthlySpendModule({
     budgetPct,
   } = useMemo(() => {
     const prevMonth = subMonths(selectedMonth, 1);
+    const debitExpenses = expenses.filter(isDebitExpense);
 
-    const current = expenses
+    const current = debitExpenses
       .filter((e) => isSameMonth(new Date(e.date), selectedMonth))
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-    const previous = expenses.filter((e) => isSameMonth(new Date(e.date), prevMonth));
+    const previous = debitExpenses.filter((e) => isSameMonth(new Date(e.date), prevMonth));
 
     const currTotal = current.reduce((s, e) => s + calculateUserShare(e), 0);
     const prevTotal = previous.reduce((s, e) => s + calculateUserShare(e), 0);

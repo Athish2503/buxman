@@ -6,7 +6,7 @@ import { mediaService } from '@/lib/media-service';
 import { fuelService } from '@/lib/modules-storage';
 import { settingsService } from '@/lib/settings';
 import { categoryService } from '@/lib/category-service';
-import { calculateUserShare } from '@/lib/utils';
+import { calculateUserShare, isDebitExpense } from '@/lib/utils';
 
 export interface MonthlyWrappedData {
   monthName: string; // e.g., "August 2026"
@@ -68,7 +68,7 @@ export const wrappedService = {
       }
     }
 
-    const expenses = storageService.getExpenses();
+    const expenses = storageService.getExpenses().filter(isDebitExpense);
     const settings = settingsService.get();
     const userProfile = settings.userProfile;
     const monthlyBudget =
