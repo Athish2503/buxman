@@ -42,6 +42,16 @@ export const storageService = {
     return this.saveExpenses(expenses);
   },
 
+  batchAddExpenses(newExpenses: Expense[]): Expense[] {
+    if (newExpenses.length === 0) return this.getExpenses();
+    const expenses = this.getExpenses();
+    const existingIds = new Set(expenses.map((e) => e.id));
+    const uniqueNew = newExpenses.filter((e) => !existingIds.has(e.id));
+    if (uniqueNew.length === 0) return expenses;
+    uniqueNew.forEach((exp) => syncService.enqueue('add', exp.id, exp));
+    return this.saveExpenses([...uniqueNew, ...expenses]);
+  },
+
   updateExpense(expense: Expense): Expense[] {
     const expenses = this.getExpenses();
     const index = expenses.findIndex(e => e.id === expense.id);

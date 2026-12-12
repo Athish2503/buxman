@@ -19,6 +19,8 @@ import {
   formatCompactCurrency,
   formatCurrency,
   calculateUserShare,
+  isDebitExpense,
+  isCreditExpense,
 } from '@/lib/utils';
 import { categoryService } from '@/lib/category-service';
 import {
@@ -83,8 +85,17 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
   const [period, setPeriod] = useState<PeriodFilter>('M');
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
 
-  const filtered = useMemo(() => filterByPeriod(expenses, period), [expenses, period]);
-  const forecast = useMemo(() => localIntelligence.forecastNextMonthSpending(), [expenses]);
+  const debitExpenses = useMemo(() => expenses.filter(isDebitExpense), [expenses]);
+  const filtered = useMemo(() => filterByPeriod(debitExpenses, period), [debitExpenses, period]);
+  const periodIncome = useMemo(
+    () =>
+      filterByPeriod(expenses.filter(isCreditExpense), period).reduce(
+        (s, e) => s + e.amount,
+        0
+      ),
+    [expenses, period]
+  );
+  const forecast = useMemo(() => localIntelligence.forecastNextMonthSpending(), [debitExpenses]);
 
   const totalSpend = useMemo(
     () => filtered.reduce((s, e) => s + calculateUserShare(e), 0),
@@ -93,8 +104,8 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
 
   const { thisMonthSpend, lastMonthSpend, momDelta, topCatInsight, categoryBars } = useMemo(() => {
     const now = new Date();
-    const thisM = expenses.filter((e) => isSameMonth(new Date(e.date), now));
-    const lastM = expenses.filter((e) => isSameMonth(new Date(e.date), subMonths(now, 1)));
+    const thisM = debitExpenses.filter((e) => isSameMonth(new Date(e.date), now));
+    const lastM = debitExpenses.filter((e) => isSameMonth(new Date(e.date), subMonths(now, 1)));
 
     const currSum = thisM.reduce((s, e) => s + calculateUserShare(e), 0);
     const prevSum = lastM.reduce((s, e) => s + calculateUserShare(e), 0);
@@ -142,7 +153,7 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
       topCatInsight: insight,
       categoryBars: bars,
     };
-  }, [expenses, filtered]);
+  }, [debitExpenses, filtered]);
 
   if (expenses.length === 0) {
     return (
@@ -211,10 +222,13 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
           deltaTone={momDelta <= 0 ? 'positive' : 'negative'}
         />
         <StatTile
-          label="Next mo forecast"
-          value={formatCompactCurrency(forecast.predicted || thisMonthSpend)}
+          label={periodIncome > 0 ? 'Period income' : 'Next mo forecast'}
+          value={formatCompactCurrency(
+            periodIncome > 0 ? periodIncome : forecast.predicted || thisMonthSpend
+          )}
           icon={ArrowRight}
-          tintColor="#5659E8"
+          tintColor={periodIncome > 0 ? '#36A66B' : '#5659E8'}
+          onClick={periodIncome > 0 ? () => onNavigate('income') : undefined}
         />
       </div>
 
@@ -267,7 +281,7 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
       {/* Monthly Comparison Bar Chart */}
       <Card className="space-y-3">
         <SectionHeader title="Monthly overview" />
-        <MonthlyBarChart expenses={expenses} />
+        <MonthlyBarChart expenses={debitExpenses} />
         <p className="type-label text-muted-foreground pt-1">
           Tap any bar to inspect monthly totals.
         </p>

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Briefcase } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import { categoryService, iconMap } from '@/lib/category-service';
-import { formatCompactCurrency, calculateUserShare } from '@/lib/utils';
+import { formatCompactCurrency, calculateUserShare, isDebitExpense } from '@/lib/utils';
 import { Card, SectionHeader } from '@/components/ui/m';
 
 interface CategoryRingsProps {
@@ -15,6 +15,7 @@ export function CategoryRings({ expenses, onSeeAll, limit = 3 }: CategoryRingsPr
   const cats = useMemo(() => {
     const map: Record<string, number> = {};
     for (const e of expenses) {
+      if (!isDebitExpense(e)) continue;
       map[e.category] = (map[e.category] || 0) + calculateUserShare(e);
     }
     const total = Object.values(map).reduce((a, b) => a + b, 0);

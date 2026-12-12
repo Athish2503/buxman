@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { RotateCcw, Camera, Repeat, ChevronRight } from 'lucide-react';
-import { Expense } from '@/types/expense';
+import { RotateCcw, Camera, Repeat, ChevronRight, FileUp } from 'lucide-react';
+import { Expense, ExpenseStatus } from '@/types/expense';
 import { ExpenseList } from '@/components/expense-list';
 import { ReceiptWallet } from '@/components/receipt-wallet';
 import { RecurringManager } from '@/components/recurring-manager';
+import { PdfStatementImportSheet } from '@/components/pdf-statement-import-sheet';
 import { haptics } from '@/lib/haptics';
 import { Card, FullScreenSheet } from '@/components/ui/m';
 import { walletService } from '@/lib/modules-storage';
@@ -15,7 +16,7 @@ interface ExpensesModuleProps {
   onDeleteExpense: (id: string) => void;
   onDeleteAll: () => void;
   onBatchDelete: (ids: string[]) => void;
-  onBatchStatus: (ids: string[], status: any) => void;
+  onBatchStatus: (ids: string[], status: ExpenseStatus) => void;
 }
 
 export function ExpensesModule({
@@ -29,6 +30,7 @@ export function ExpensesModule({
 }: ExpensesModuleProps) {
   const [walletOpen, setWalletOpen] = useState(false);
   const [recurringOpen, setRecurringOpen] = useState(false);
+  const [pdfImportOpen, setPdfImportOpen] = useState(false);
   const [walletCount, setWalletCount] = useState(() => walletService.getReceipts().length);
 
   useEffect(() => {
@@ -43,22 +45,35 @@ export function ExpensesModule({
 
   return (
     <div className="space-y-4">
-      {/* Header Row with Sync SMS tonal button */}
-      <div className="flex items-center justify-between gap-3">
-        <p className="type-label text-muted-foreground">
-          Daily spending and personal ledger
+      {/* Header Row with Import PDF & Sync SMS tonal buttons */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="type-label text-muted-foreground truncate">
+          Daily spending ledger
         </p>
-        <button
-          type="button"
-          onClick={() => {
-            haptics.selection();
-            window.dispatchEvent(new Event('trigger-sms-scan'));
-          }}
-          className="h-10 px-4 rounded-full bg-primary-container text-primary-on-container type-label font-medium flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
-        >
-          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-          <span>Sync SMS</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              haptics.selection();
+              setPdfImportOpen(true);
+            }}
+            className="h-10 px-3.5 rounded-full bg-surface-2 text-foreground type-label font-medium flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
+          >
+            <FileUp className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} />
+            <span>Import PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              haptics.selection();
+              window.dispatchEvent(new Event('trigger-sms-scan'));
+            }}
+            className="h-10 px-3.5 rounded-full bg-primary-container text-primary-on-container type-label font-medium flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
+          >
+            <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Sync SMS</span>
+          </button>
+        </div>
       </div>
 
       {/* Two Compact Entry Cards: Receipt Wallet & Recurring */}
@@ -112,10 +127,11 @@ export function ExpensesModule({
         </Card>
       </div>
 
-      {/* Personal Expense Ledger */}
+      {/* Personal Expense Ledger (Debits only; Credits live in Income tab) */}
       <ExpenseList
         expenses={expenses}
         initialFilterType="personal"
+        flowFilter="debit"
         showTypeTabs={false}
         onUpdateExpense={onUpdateExpense}
         onDeleteExpense={onDeleteExpense}
@@ -145,6 +161,13 @@ export function ExpensesModule({
       >
         <RecurringManager onAddExpense={onAddExpense} />
       </FullScreenSheet>
+
+      {/* Statement PDF Batch Import Sheet */}
+      <PdfStatementImportSheet
+        open={pdfImportOpen}
+        onOpenChange={setPdfImportOpen}
+        existingExpenses={expenses}
+      />
     </div>
   );
 }

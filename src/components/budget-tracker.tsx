@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Expense, BudgetGoal } from '@/types/expense';
 import { categoryService, iconMap } from '@/lib/category-service';
-import { formatCurrency, cn, calculateUserShare } from '@/lib/utils';
+import { formatCurrency, cn, calculateUserShare, isDebitExpense } from '@/lib/utils';
 import { startOfMonth } from 'date-fns';
 import { AlertTriangle, CheckCircle2, Target } from 'lucide-react';
 
@@ -16,7 +16,7 @@ export function BudgetTracker({ expenses, budgets, onManage }: BudgetTrackerProp
 
   const budgetProgress = useMemo(() => {
     return budgets.map(budget => {
-      const periodExpenses = expenses.filter(e => {
+      const periodExpenses = expenses.filter(isDebitExpense).filter(e => {
         const d = new Date(e.date);
         if (budget.period === 'monthly') return d >= currentMonthStart;
         if (budget.period === 'quarterly') {
