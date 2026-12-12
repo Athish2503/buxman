@@ -178,23 +178,31 @@ export function FloatingAddMenu({
         try {
           const { ocrService } = await import('@/lib/ocr-service');
           const nativeDoc = await ocrService.scanDocumentNative();
-          let rawDataUrl = nativeDoc?.dataUrl || null;
-          if (!rawDataUrl) {
-            const image = await CapacitorCamera.getPhoto({
-              quality: 80,
-              width: 1400,
-              height: 1400,
-              correctOrientation: true,
-              allowEditing: false,
-              resultType: CameraResultType.DataUrl,
-              source: CameraSource.Camera,
-            });
-            rawDataUrl = cameraPhotoToDataUrl(image);
+          if (nativeDoc?.cancelled) return;
+
+          let mediaRef = nativeDoc?.mediaRef || null;
+          if (!mediaRef) {
+            let rawDataUrl = nativeDoc?.dataUrl || null;
+            if (!rawDataUrl) {
+              const image = await CapacitorCamera.getPhoto({
+                quality: 80,
+                width: 1400,
+                height: 1400,
+                correctOrientation: true,
+                allowEditing: false,
+                resultType: CameraResultType.DataUrl,
+                source: CameraSource.Camera,
+              });
+              rawDataUrl = cameraPhotoToDataUrl(image);
+            }
+            if (rawDataUrl) {
+              const compressed = await compressImageDataUrl(rawDataUrl);
+              mediaRef = await mediaStorage.saveImage('wallet_' + Date.now(), compressed);
+            }
           }
-          if (rawDataUrl) {
-            const compressed = await compressImageDataUrl(rawDataUrl);
-            const mediaRef = await mediaStorage.saveImage('wallet_' + Date.now(), compressed);
-            const saved = await walletService.addReceipt(mediaRef);
+
+          if (mediaRef) {
+            const saved = await walletService.addReceipt(mediaRef, nativeDoc?.text);
             if (saved) {
               haptics.success();
               toast.success(nativeDoc ? 'Auto-cropped receipt saved to Wallet' : 'Receipt saved to Wallet');
@@ -203,9 +211,10 @@ export function FloatingAddMenu({
               toast.error('Storage full — could not save receipt');
             }
           }
-        } catch (e: any) {
-          if (!String(e?.message || '').toLowerCase().includes('cancel')) {
-            toast.error('Camera unavailable');
+        } catch (e: unknown) {
+          const msg = String((e as { message?: unknown })?.message || '').toLowerCase();
+          if (!msg.includes('cancel')) {
+            toast.error('Could not capture or save receipt');
           }
         }
       } else if (id === 'fuel') {

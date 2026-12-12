@@ -64,6 +64,25 @@ function stripDataUrlPrefix(dataUrl: string): { mime: string; base64: string; ex
   return { mime: match[1], base64: match[3], ext };
 }
 
+function inferMimeFromPath(filePath: string): string {
+  const lower = filePath.toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Failed to convert blob to data URL'));
+    };
+    reader.onerror = () => reject(reader.error || new Error('FileReader error'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
  * Mobile-first binary media storage:
  * - Native Android/iOS: writes to private app Directory.Data via @capacitor/filesystem
@@ -100,8 +119,11 @@ export const mediaStorage = {
         });
         return `${MEDIA_SCHEME}fs/${filePath}`;
       } catch (err) {
-        console.warn('[mediaStorage] Filesystem write failed, falling back to inline data URL:', err);
-        return dataUrl;
+        console.warn('[mediaStorage] Filesystem write failed:', err);
+        if (dataUrl.length <= 180_000) {
+          return dataUrl;
+        }
+        throw err;
       }
     }
 
@@ -109,8 +131,11 @@ export const mediaStorage = {
       await idbPut(safeId, dataUrl);
       return `${MEDIA_SCHEME}idb/${safeId}`;
     } catch (err) {
-      console.warn('[mediaStorage] IndexedDB write failed, falling back to inline data URL:', err);
-      return dataUrl;
+      console.warn('[mediaStorage] IndexedDB write failed:', err);
+      if (dataUrl.length <= 180_000) {
+        return dataUrl;
+      }
+      throw err;
     }
   },
 
@@ -127,17 +152,7 @@ export const mediaStorage = {
         });
         return Capacitor.convertFileSrc(uriResult.uri);
       } catch {
-        try {
-          const read = await Filesystem.readFile({
-            path: filePath,
-            directory: Directory.Data,
-          });
-          const dataStr = typeof read.data === 'string' ? read.data : '';
-          return dataStr.startsWith('data:') ? dataStr : `data:image/jpeg;base64,${dataStr}`;
-        } catch (err) {
-          console.error('[mediaStorage] Failed to resolve native media:', err);
-          return null;
-        }
+        return this.resolveImageAsDataUrl(refOrDataUrl);
       }
     }
 
@@ -147,6 +162,63 @@ export const mediaStorage = {
         return await idbGet(key);
       } catch (err) {
         console.error('[mediaStorage] Failed to resolve IDB media:', err);
+        return null;
+      }
+    }
+
+    return refOrDataUrl;
+  },
+
+  /**
+   * Resolves a stored media:// reference (or URL) into a base64 data URL
+   * suitable for OCR engines (ML Kit / Tesseract) and PDF embedding (jsPDF).
+   */
+  async resolveImageAsDataUrl(refOrDataUrl?: string | null): Promise<string | null> {
+    if (!refOrDataUrl) return null;
+    if (refOrDataUrl.startsWith('data:image/')) return refOrDataUrl;
+
+    if (refOrDataUrl.startsWith(`${MEDIA_SCHEME}fs/`)) {
+      const filePath = refOrDataUrl.slice(`${MEDIA_SCHEME}fs/`.length);
+      try {
+        const read = await Filesystem.readFile({
+          path: filePath,
+          directory: Directory.Data,
+        });
+        const dataStr = typeof read.data === 'string' ? read.data : await blobToDataUrl(read.data);
+        if (!dataStr) return null;
+        if (dataStr.startsWith('data:')) return dataStr;
+        const mime = inferMimeFromPath(filePath);
+        return `data:${mime};base64,${dataStr}`;
+      } catch (err) {
+        console.error('[mediaStorage] Failed to read native media as data URL:', err);
+        return null;
+      }
+    }
+
+    if (refOrDataUrl.startsWith(`${MEDIA_SCHEME}idb/`)) {
+      const key = refOrDataUrl.slice(`${MEDIA_SCHEME}idb/`.length);
+      try {
+        return await idbGet(key);
+      } catch (err) {
+        console.error('[mediaStorage] Failed to read IDB media as data URL:', err);
+        return null;
+      }
+    }
+
+    if (
+      typeof fetch !== 'undefined' &&
+      (refOrDataUrl.startsWith('http://') ||
+        refOrDataUrl.startsWith('https://') ||
+        refOrDataUrl.startsWith('blob:') ||
+        refOrDataUrl.startsWith('capacitor://'))
+    ) {
+      try {
+        const res = await fetch(refOrDataUrl);
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        return await blobToDataUrl(blob);
+      } catch (err) {
+        console.error('[mediaStorage] Failed to fetch media as data URL:', err);
         return null;
       }
     }

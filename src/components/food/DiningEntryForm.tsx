@@ -260,6 +260,7 @@ export function DiningEntryForm({
     if (Capacitor.isNativePlatform()) {
       try {
         const scanned = await ocrService.scanDocumentNative();
+        if (scanned?.cancelled) return;
         if (scanned?.dataUrl) {
           await processBillImage(scanned.dataUrl, scanned.text);
           return;

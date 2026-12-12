@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import FinancialNotification from './financial-notifications';
 import { localIntelligence } from './intelligence';
+import { mediaStorage } from './media-storage';
 import { format } from 'date-fns';
 
 export interface ParsedOCRData {
@@ -48,33 +49,46 @@ function parseCurrencyNumber(raw: string): number {
 export const ocrService = {
   /**
    * Launches native Android ML Kit Document Scanner (auto-crop, perspective fix, OCR).
-   * Returns null on web or if cancelled/unavailable.
+   * Returns `{ cancelled: true }` if user cancelled, or null on web/unavailable.
    */
-  async scanDocumentNative(): Promise<{ dataUrl: string; text: string } | null> {
+  async scanDocumentNative(): Promise<{
+    dataUrl: string;
+    mediaRef?: string;
+    text: string;
+    cancelled?: boolean;
+  } | null> {
     if (!Capacitor.isNativePlatform()) return null;
     try {
       const res = await FinancialNotification.scanDocument();
-      if (res && res.dataUrl) {
+      if (res && (res.mediaRef || res.dataUrl)) {
         return res;
       }
       return null;
-    } catch {
+    } catch (err: unknown) {
+      const msg = String((err as { message?: unknown })?.message || err || '').toLowerCase();
+      if (msg.includes('cancel')) {
+        return { dataUrl: '', text: '', cancelled: true };
+      }
       return null;
     }
   },
 
   /**
-   * Scans a receipt base64 image completely offline.
+   * Scans a receipt image (base64 dataUrl or media:// reference) completely offline.
    * Uses native Android ML Kit Text Recognition first, falling back to Tesseract.js Wasm.
    */
   async scanReceipt(
-    base64Image: string, 
+    imageOrRef: string,
     onStatus?: (status: string, progress: number) => void
   ): Promise<ParsedOCRData> {
     if (Capacitor.isNativePlatform()) {
       try {
         if (onStatus) onStatus('Reading receipt with ML Kit...', 0.45);
-        const res = await FinancialNotification.recognizeText({ imageBase64: base64Image });
+        const res = imageOrRef.startsWith('media://fs/')
+          ? await FinancialNotification.recognizeText({ filePath: imageOrRef })
+          : await FinancialNotification.recognizeText({
+              imageBase64: (await mediaStorage.resolveImageAsDataUrl(imageOrRef)) || imageOrRef,
+            });
         if (res?.text && res.text.trim().length > 0) {
           if (onStatus) onStatus('Categorizing details...', 0.95);
           return this.parseRawText(res.text);
@@ -82,6 +96,11 @@ export const ocrService = {
       } catch (err) {
         console.warn('[ocrService] Native ML Kit fallback to Tesseract:', err);
       }
+    }
+
+    const resolvedImage = await mediaStorage.resolveImageAsDataUrl(imageOrRef);
+    if (!resolvedImage) {
+      throw new Error('Could not load receipt image for OCR');
     }
 
     let worker: any = null;
@@ -101,7 +120,7 @@ export const ocrService = {
       });
       
       if (onStatus) onStatus('Analyzing pixels...', 0.3);
-      const { data: { text } } = await worker.recognize(base64Image);
+      const { data: { text } } = await worker.recognize(resolvedImage);
       
       if (onStatus) onStatus('Categorizing details...', 0.95);
       const parsed = this.parseRawText(text);
@@ -300,13 +319,17 @@ export const ocrService = {
    * restaurant metadata + itemized dishes.
    */
   async scanRestaurantReceipt(
-    base64Image: string,
+    imageOrRef: string,
     onStatus?: (status: string, progress: number) => void
   ): Promise<ParsedRestaurantReceipt> {
     if (Capacitor.isNativePlatform()) {
       try {
         if (onStatus) onStatus('Reading bill with ML Kit...', 0.45);
-        const res = await FinancialNotification.recognizeText({ imageBase64: base64Image });
+        const res = imageOrRef.startsWith('media://fs/')
+          ? await FinancialNotification.recognizeText({ filePath: imageOrRef })
+          : await FinancialNotification.recognizeText({
+              imageBase64: (await mediaStorage.resolveImageAsDataUrl(imageOrRef)) || imageOrRef,
+            });
         if (res?.text && res.text.trim().length > 0) {
           if (onStatus) onStatus('Detecting dishes & prices...', 0.95);
           return this.parseRestaurantReceipt(res.text);
@@ -314,6 +337,11 @@ export const ocrService = {
       } catch (err) {
         console.warn('[ocrService] Native ML Kit restaurant fallback to Tesseract:', err);
       }
+    }
+
+    const resolvedImage = await mediaStorage.resolveImageAsDataUrl(imageOrRef);
+    if (!resolvedImage) {
+      throw new Error('Could not load restaurant receipt image for OCR');
     }
 
     let worker: any = null;
@@ -330,7 +358,7 @@ export const ocrService = {
       });
 
       if (onStatus) onStatus('Analyzing restaurant bill...', 0.3);
-      const { data: { text } } = await worker.recognize(base64Image);
+      const { data: { text } } = await worker.recognize(resolvedImage);
 
       if (onStatus) onStatus('Detecting dishes & prices...', 0.95);
       const parsed = this.parseRestaurantReceipt(text);

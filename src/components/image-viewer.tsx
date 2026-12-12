@@ -31,7 +31,7 @@ export function ImageViewer({
   const [rotation, setRotation] = useState(0);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [imgError, setImgError] = useState(false);
-  const resolvedSrc = useResolvedMedia(src) || src;
+  const resolvedSrc = useResolvedMedia(src);
   const isDragging = useRef(false);
   const startPos = useRef({ x: 0, y: 0 });
 
@@ -42,7 +42,7 @@ export function ImageViewer({
       setPosition({ x: 0, y: 0 });
       setImgError(false);
     }
-  }, [isOpen, src]);
+  }, [isOpen, src, resolvedSrc]);
 
   const handleZoomIn = () => {
     haptics.light();
@@ -197,6 +197,8 @@ export function ImageViewer({
               <p className="text-sm font-medium text-white/80">Could not load receipt image</p>
               <p className="text-xs text-white/50">Try capturing the receipt again</p>
             </div>
+          ) : !resolvedSrc ? (
+            <div className="h-7 w-7 rounded-full border-2 border-white/40 border-t-white animate-spin" />
           ) : (
             <div
               style={{

@@ -7,6 +7,7 @@ import { Expense, ExpenseSummary } from '@/types/expense';
 import { getCategoryConfig } from '@/lib/categories';
 import { settingsService } from '@/lib/settings';
 import { localIntelligence } from '@/lib/intelligence';
+import { mediaStorage } from '@/lib/media-storage';
 import { cleanAndNormalizeVendor, assessVendorQuality } from '@/lib/vendor-utils';
 import { format } from 'date-fns';
 
@@ -946,7 +947,9 @@ export const generateExpensesPDF = async (
       );
 
       try {
-        pdf.addImage(exp.receiptImage!, 'JPEG', M + 5, y + 15.5, 60, 60);
+        const resolvedImg = await mediaStorage.resolveImageAsDataUrl(exp.receiptImage);
+        if (!resolvedImg) throw new Error('Unresolved receipt image');
+        pdf.addImage(resolvedImg, 'JPEG', M + 5, y + 15.5, 60, 60);
       } catch {
         renderText(pdf, '[Receipt image unavailable]', M + 5, y + 30, 8, P.muted, 'normal', 'left', 'body', hasCustomFonts);
       }
