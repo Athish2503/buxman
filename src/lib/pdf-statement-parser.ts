@@ -21,7 +21,7 @@ export interface ParsedStatementRow {
 }
 
 export interface PdfStatementParseResult {
-  sourceApp: 'super.money';
+  sourceApp: 'super.money' | 'Google Pay' | 'POP UPI';
   dateRangeLabel?: string;
   transactions: ParsedStatementRow[];
   skippedFailedCount: number;
@@ -35,6 +35,7 @@ export interface RawStatementRow {
   date: string;
   status: string;
   rawLine: string;
+  explicitType?: 'debit' | 'credit';
 }
 
 const MONTH_MAP: Record<string, string> = {
@@ -70,10 +71,13 @@ const SUCCESS_STATUSES = new Set(['SUCCESS', 'COMPLETED', 'SETTLED']);
  * Parse super.money / UPI date strings like "12 December 2026", "9 Dec 2026", or "12/12/2026".
  */
 export function parseStatementDate(rawDate: string): string | null {
-  const clean = rawDate.trim();
+  const clean = rawDate
+    .trim()
+    .replace(/\s+\d{1,2}:\d{2}(?:\s*(?:AM|PM))?$/i, '')
+    .trim();
 
-  // "12 December 2026" or "9 Dec 2026"
-  const textMatch = clean.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  // "12 December 2026", "9 Dec 2026", or "06 Nov, 2026"
+  const textMatch = clean.match(/^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/);
   if (textMatch) {
     const day = textMatch[1].padStart(2, '0');
     const month = MONTH_MAP[textMatch[2].toLowerCase()];
@@ -218,10 +222,11 @@ export function parseSuperMoneyLine(line: string): RawStatementRow | null {
 export function buildParsedStatementResult(
   rawRows: RawStatementRow[],
   existingExpenses: Expense[],
-  meta?: { dateRangeLabel?: string; pageCount?: number }
+  meta?: { sourceApp?: PdfStatementParseResult['sourceApp']; dateRangeLabel?: string; pageCount?: number }
 ): PdfStatementParseResult {
   const transactions: ParsedStatementRow[] = [];
   let skippedFailedCount = 0;
+  const sourceApp = meta?.sourceApp ?? 'super.money';
 
   rawRows.forEach((row, idx) => {
     const status = (row.status || '').trim().toUpperCase();
@@ -238,19 +243,20 @@ export function buildParsedStatementResult(
       return;
     }
 
+    const txType = row.explicitType ?? parsedAmount.type;
     const bankLabel = formatBankLabel(row.bank);
     const dup = findStatementDuplicate(
       {
         amount: parsedAmount.amount,
         date: isoDate,
-        type: parsedAmount.type,
+        type: txType,
         vendor,
       },
       existingExpenses
     );
 
     const predictedCategory: ExpenseCategory =
-      parsedAmount.type === 'credit'
+      txType === 'credit'
         ? 'other'
         : localIntelligence.predictCategory(`${vendor} ${row.bank}`, parsedAmount.amount);
 
@@ -260,7 +266,7 @@ export function buildParsedStatementResult(
       bank: row.bank.trim(),
       bankLabel,
       amount: parsedAmount.amount,
-      type: parsedAmount.type,
+      type: txType,
       date: isoDate,
       displayDate: row.date.trim(),
       status,
@@ -274,7 +280,7 @@ export function buildParsedStatementResult(
   });
 
   return {
-    sourceApp: 'super.money',
+    sourceApp,
     dateRangeLabel: meta?.dateRangeLabel,
     transactions,
     skippedFailedCount,
@@ -407,6 +413,336 @@ function sliceRowByBounds(row: PositionedTextItem[], bounds: ColumnBounds): {
   return { name, bank, amount, date, status, rawLine };
 }
 
+function detectStatementApp(
+  pages: PositionedTextItem[][]
+): 'Google Pay' | 'POP UPI' | 'super.money' {
+  for (const items of pages) {
+    const visualRows = groupItemsIntoVisualRows(items);
+    for (const row of visualRows) {
+      const joined = row
+        .map((i) => i.str.trim())
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!joined) continue;
+      if (/pop\s+upi\s*-\s*transaction\s+statement/i.test(joined)) {
+        return 'POP UPI';
+      }
+      if (/payer\s+vpa/i.test(joined) && /payee\s+vpa/i.test(joined)) {
+        return 'POP UPI';
+      }
+      if (/google\s+pay/i.test(joined) || /transaction\s+statement\s+period/i.test(joined)) {
+        return 'Google Pay';
+      }
+      if (/date\s*&\s*time/i.test(joined) && /transaction\s+details/i.test(joined)) {
+        return 'Google Pay';
+      }
+    }
+  }
+  return 'super.money';
+}
+
+interface GooglePayColumnBounds {
+  dateEnd: number;
+  detailsEnd: number;
+}
+
+function detectGooglePayBounds(row: PositionedTextItem[]): GooglePayColumnBounds | null {
+  const detailsCol = row.find((item) => /transaction\s+details/i.test(item.str.trim()));
+  const amountCol = row.find((item) => /^amount$/i.test(item.str.trim()));
+  if (!detailsCol || !amountCol) return null;
+  return {
+    dateEnd: detailsCol.x - 4,
+    detailsEnd: amountCol.x - 4,
+  };
+}
+
+function parseGooglePayPositionedPages(
+  pages: PositionedTextItem[][],
+  existingExpenses: Expense[]
+): PdfStatementParseResult {
+  let bounds: GooglePayColumnBounds | null = null;
+  let dateRangeLabel: string | undefined;
+  let expectPeriodNext = false;
+
+  interface GPayBlock {
+    date: string;
+    detailsLines: string[];
+    amount: string;
+  }
+
+  const blocks: GPayBlock[] = [];
+
+  for (const items of pages) {
+    const visualRows = groupItemsIntoVisualRows(items);
+    for (const rowItems of visualRows) {
+      const joined = rowItems
+        .map((i) => i.str.trim())
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!joined) continue;
+
+      if (/^transaction\s+statement\s+period$/i.test(joined)) {
+        expectPeriodNext = true;
+        continue;
+      }
+      if (expectPeriodNext) {
+        expectPeriodNext = false;
+        if (!dateRangeLabel && /\d{4}\s*-\s*\d{1,2}\s+[A-Za-z]+\s+\d{4}/.test(joined)) {
+          dateRangeLabel = joined;
+          continue;
+        }
+      }
+      if (
+        !dateRangeLabel &&
+        /^\d{1,2}\s+[A-Za-z]+\s+\d{4}\s*-\s*\d{1,2}\s+[A-Za-z]+\s+\d{4}$/i.test(joined)
+      ) {
+        dateRangeLabel = joined;
+        continue;
+      }
+
+      if (
+        /^note:/i.test(joined) ||
+        /^powered\s+by/i.test(joined) ||
+        /^page\s+\d+\s+of\s+\d+$/i.test(joined) ||
+        /^google\s+pay$/i.test(joined) ||
+        /^transaction\s+statement$/i.test(joined)
+      ) {
+        continue;
+      }
+
+      const detected = detectGooglePayBounds(rowItems);
+      if (detected) {
+        bounds = detected;
+        continue;
+      }
+
+      if (!bounds) continue;
+
+      const dateParts: string[] = [];
+      const detailsParts: string[] = [];
+      const amountParts: string[] = [];
+
+      for (const item of rowItems) {
+        const text = item.str.trim();
+        if (!text) continue;
+        if (item.x < bounds.dateEnd) dateParts.push(text);
+        else if (item.x < bounds.detailsEnd) detailsParts.push(text);
+        else amountParts.push(text);
+      }
+
+      const dateStr = dateParts.join(' ').replace(/\s+/g, ' ').trim();
+      const detailsStr = detailsParts.join(' ').replace(/\s+/g, ' ').trim();
+      const amountStr = amountParts.join('').replace(/\s+/g, '').trim();
+
+      if (dateStr && parseStatementDate(dateStr) && amountStr) {
+        blocks.push({
+          date: dateStr,
+          detailsLines: detailsStr ? [detailsStr] : [],
+          amount: amountStr,
+        });
+      } else if (blocks.length > 0 && detailsStr) {
+        blocks[blocks.length - 1].detailsLines.push(detailsStr);
+      }
+    }
+  }
+
+  const rawRows: RawStatementRow[] = [];
+  for (const block of blocks) {
+    let vendor = '';
+    let explicitType: 'debit' | 'credit' = 'debit';
+    let bank = '';
+
+    for (const line of block.detailsLines) {
+      const paidTo = line.match(/^(?:Paid\s+to|Sent\s+to)\s+(.+)$/i);
+      if (paidTo) {
+        vendor = paidTo[1].trim();
+        explicitType = 'debit';
+        continue;
+      }
+      const receivedFrom = line.match(/^Received\s+from\s+(.+)$/i);
+      if (receivedFrom) {
+        vendor = receivedFrom[1].trim();
+        explicitType = 'credit';
+        continue;
+      }
+      const bankMatch = line.match(/^(?:Paid\s+by|Received\s+in|Credited\s+to)\s+(.+)$/i);
+      if (bankMatch) {
+        bank = bankMatch[1].trim();
+        continue;
+      }
+    }
+
+    if (!vendor && block.detailsLines.length > 0) {
+      vendor = block.detailsLines[0];
+    }
+
+    if (vendor && block.amount && block.date) {
+      rawRows.push({
+        name: vendor,
+        bank: bank || 'Google Pay',
+        amount: block.amount,
+        date: block.date,
+        status: 'SUCCESS',
+        rawLine: `${block.date} ${block.detailsLines.join(' ')} ${block.amount}`.trim(),
+        explicitType,
+      });
+    }
+  }
+
+  return buildParsedStatementResult(rawRows, existingExpenses, {
+    sourceApp: 'Google Pay',
+    dateRangeLabel,
+    pageCount: pages.length,
+  });
+}
+
+interface PopUpiColumnBounds {
+  dateEnd: number;
+  payerVpaEnd: number;
+  payeeVpaEnd: number;
+  payeeNameEnd: number;
+  amountEnd: number;
+  typeEnd: number;
+  statusEnd: number;
+}
+
+function detectPopUpiBounds(row: PositionedTextItem[]): PopUpiColumnBounds | null {
+  const findCol = (re: RegExp) => row.find((item) => re.test(item.str.trim()));
+  const dateCol = findCol(/^date$/i);
+  const payerCol = findCol(/^payer\s*vpa$/i);
+  const payeeVpaCol = findCol(/^payee\s*vpa$/i);
+  const payeeNameCol = findCol(/^payee\s*name$/i);
+  const amountCol = findCol(/^amount$/i);
+  const typeCol = findCol(/^type$/i);
+  const statusCol = findCol(/^status$/i);
+  const remarksCol = findCol(/^remarks$/i);
+
+  if (!dateCol || !payerCol || !payeeVpaCol || !payeeNameCol || !amountCol || !typeCol || !statusCol || !remarksCol) {
+    return null;
+  }
+
+  // POP UPI table headers and cells are centered, so use midpoints between column centers
+  const center = (col: PositionedTextItem) => col.x + (col.width > 0 ? col.width / 2 : 0);
+  const mid = (a: PositionedTextItem, b: PositionedTextItem) => (center(a) + center(b)) / 2;
+
+  return {
+    dateEnd: mid(dateCol, payerCol),
+    payerVpaEnd: mid(payerCol, payeeVpaCol),
+    payeeVpaEnd: mid(payeeVpaCol, payeeNameCol),
+    payeeNameEnd: mid(payeeNameCol, amountCol),
+    amountEnd: mid(amountCol, typeCol),
+    typeEnd: mid(typeCol, statusCol),
+    statusEnd: mid(statusCol, remarksCol),
+  };
+}
+
+function parsePopUpiPositionedPages(
+  pages: PositionedTextItem[][],
+  existingExpenses: Expense[]
+): PdfStatementParseResult {
+  let bounds: PopUpiColumnBounds | null = null;
+  let dateRangeLabel: string | undefined;
+  const rawRows: RawStatementRow[] = [];
+
+  for (const items of pages) {
+    const visualRows = groupItemsIntoVisualRows(items);
+    for (const rowItems of visualRows) {
+      const joined = rowItems
+        .map((i) => i.str.trim())
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!joined) continue;
+
+      const rangeMatch = joined.match(/^Date\s+Range:\s*(.+)$/i);
+      if (rangeMatch) {
+        if (!dateRangeLabel) dateRangeLabel = rangeMatch[1].trim();
+        continue;
+      }
+
+      if (
+        /^pop\s+upi\s*-\s*transaction\s+statement$/i.test(joined) ||
+        /^generated\s+on\s+/i.test(joined) ||
+        /^page\s+\d+\s+of\s+\d+$/i.test(joined)
+      ) {
+        continue;
+      }
+
+      const detected = detectPopUpiBounds(rowItems);
+      if (detected) {
+        bounds = detected;
+        continue;
+      }
+
+      if (!bounds) continue;
+
+      const cols = {
+        date: [] as string[],
+        payerVpa: [] as string[],
+        payeeVpa: [] as string[],
+        payeeName: [] as string[],
+        amount: [] as string[],
+        type: [] as string[],
+        status: [] as string[],
+        remarks: [] as string[],
+      };
+
+      for (const item of rowItems) {
+        const text = item.str.trim();
+        if (!text) continue;
+        if (item.x < bounds.dateEnd) cols.date.push(text);
+        else if (item.x < bounds.payerVpaEnd) cols.payerVpa.push(text);
+        else if (item.x < bounds.payeeVpaEnd) cols.payeeVpa.push(text);
+        else if (item.x < bounds.payeeNameEnd) cols.payeeName.push(text);
+        else if (item.x < bounds.amountEnd) cols.amount.push(text);
+        else if (item.x < bounds.typeEnd) cols.type.push(text);
+        else if (item.x < bounds.statusEnd) cols.status.push(text);
+        else cols.remarks.push(text);
+      }
+
+      const date = cols.date.join(' ').replace(/\s+/g, ' ').trim();
+      const payerVpa = cols.payerVpa.join(' ').replace(/\s+/g, ' ').trim();
+      const payeeVpa = cols.payeeVpa.join(' ').replace(/\s+/g, ' ').trim();
+      const payeeName = cols.payeeName.join(' ').replace(/\s+/g, ' ').trim();
+      const amount = cols.amount.join('').replace(/\s+/g, '').trim();
+      const typeStr = cols.type.join(' ').replace(/\s+/g, ' ').trim().toLowerCase();
+      const status = cols.status.join(' ').replace(/\s+/g, ' ').trim().toUpperCase();
+      const remarks = cols.remarks.join(' ').replace(/\s+/g, ' ').trim();
+
+      if (!date || !amount || !status) continue;
+
+      const explicitType: 'debit' | 'credit' = typeStr === 'receive' ? 'credit' : 'debit';
+      let vendor = payeeName;
+      if (!vendor || vendor === '-') {
+        vendor = explicitType === 'credit' ? payerVpa || remarks : payeeVpa || remarks;
+      }
+
+      if (vendor) {
+        rawRows.push({
+          name: vendor,
+          bank: 'POP UPI',
+          amount,
+          date,
+          status,
+          rawLine: joined,
+          explicitType,
+        });
+      }
+    }
+  }
+
+  return buildParsedStatementResult(rawRows, existingExpenses, {
+    sourceApp: 'POP UPI',
+    dateRangeLabel,
+    pageCount: pages.length,
+  });
+}
+
 /**
  * Parse pre-extracted PDF text items (with x/y coordinates) into a statement result.
  * Exported separately so coordinate-based table reconstruction is directly unit-testable.
@@ -415,6 +751,13 @@ export function parsePositionedPdfPages(
   pages: PositionedTextItem[][],
   existingExpenses: Expense[] = []
 ): PdfStatementParseResult {
+  const app = detectStatementApp(pages);
+  if (app === 'Google Pay') {
+    return parseGooglePayPositionedPages(pages, existingExpenses);
+  }
+  if (app === 'POP UPI') {
+    return parsePopUpiPositionedPages(pages, existingExpenses);
+  }
   let columnBounds: ColumnBounds | null = null;
   let dateRangeLabel: string | undefined;
   const rawRows: RawStatementRow[] = [];
@@ -492,10 +835,106 @@ export function parsePositionedPdfPages(
   });
 }
 
+function hasGarbledText(pages: PositionedTextItem[][]): boolean {
+  for (const page of pages) {
+    for (const item of page) {
+      if (item.str.includes('\uFFFD')) return true;
+    }
+  }
+  return false;
+}
+
 /**
- * Parse a super.money Transaction History PDF file completely offline via pdfjs-dist.
+ * Parse OCR-extracted text from a POP UPI statement (used when the PDF embeds
+ * a custom font without a valid ToUnicode CMap for digits).
  */
-export async function parseSuperMoneyPdfFile(
+export function parsePopUpiOcrText(
+  text: string,
+  existingExpenses: Expense[] = [],
+  pageCount = 1
+): PdfStatementParseResult {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  let dateRangeLabel: string | undefined;
+  const rawRows: RawStatementRow[] = [];
+
+  for (const line of lines) {
+    const rangeMatch = line.match(/^Date\s+Range:\s*(.+)$/i);
+    if (rangeMatch && !dateRangeLabel) {
+      dateRangeLabel = rangeMatch[1].trim();
+      continue;
+    }
+
+    // Match: DD/MM/YYYY HH:MM <middle> <amount> (send|receive) (success|failed|...) [<remarks>]
+    const rowMatch = line.match(
+      /^(\d{1,2}\/\d{1,2}\/\d{4})\s+\d{1,2}:\d{2}\s+(.+?)\s+(?:[₹Rs.]*\s*)([\d,]+(?:\.\d{1,2})?)\s+(send|receive)\s+(success|failed|failure|pending|declined|cancelled|reversed|completed)(?:\s+(.*))?$/i
+    );
+    if (!rowMatch) continue;
+
+    const date = rowMatch[1];
+    const middle = rowMatch[2].trim();
+    const amount = rowMatch[3].replace(/,/g, '');
+    const typeStr = rowMatch[4].toLowerCase();
+    const status = rowMatch[5].toUpperCase();
+    const remarks = (rowMatch[6] || '').trim();
+
+    const explicitType: 'debit' | 'credit' = typeStr === 'receive' ? 'credit' : 'debit';
+
+    // Middle contains: <payerVpa> <payeeVpa> <payeeName>
+    // VPAs are single tokens containing '@'
+    const tokens = middle.split(/\s+/);
+    const vpaIndices: number[] = [];
+    tokens.forEach((t, i) => {
+      if (t.includes('@')) vpaIndices.push(i);
+    });
+
+    let payerVpa = '';
+    let payeeVpa = '';
+    let payeeName = '';
+
+    if (vpaIndices.length >= 2) {
+      payerVpa = tokens[vpaIndices[0]];
+      payeeVpa = tokens[vpaIndices[1]];
+      payeeName = tokens.slice(vpaIndices[1] + 1).join(' ').trim();
+    } else if (vpaIndices.length === 1) {
+      payerVpa = tokens[vpaIndices[0]];
+      payeeName = tokens.slice(vpaIndices[0] + 1).join(' ').trim();
+    } else {
+      payeeName = middle;
+    }
+
+    let vendor = payeeName;
+    if (!vendor || vendor === '-') {
+      vendor = explicitType === 'credit' ? payerVpa || remarks : payeeVpa || remarks;
+    }
+
+    if (vendor) {
+      rawRows.push({
+        name: vendor,
+        bank: 'POP UPI',
+        amount,
+        date,
+        status,
+        rawLine: line,
+        explicitType,
+      });
+    }
+  }
+
+  return buildParsedStatementResult(rawRows, existingExpenses, {
+    sourceApp: 'POP UPI',
+    dateRangeLabel,
+    pageCount,
+  });
+}
+
+/**
+ * Parse a UPI Transaction History PDF file (super.money, Google Pay, or POP UPI) completely offline via pdfjs-dist.
+ */
+export async function parseStatementPdfFile(
   file: File,
   existingExpenses: Expense[] = []
 ): Promise<PdfStatementParseResult> {
@@ -527,5 +966,42 @@ export async function parseSuperMoneyPdfFile(
     pages.push(items);
   }
 
-  return parsePositionedPdfPages(pages, existingExpenses);
+  const result = parsePositionedPdfPages(pages, existingExpenses);
+
+  // Fallback to offline canvas OCR when the PDF embeds custom fonts without ToUnicode CMaps (e.g. POP UPI)
+  if (result.transactions.length === 0 && hasGarbledText(pages) && typeof document !== 'undefined') {
+    const { createWorker } = await import('tesseract.js');
+    const worker = await createWorker('eng');
+    try {
+      const ocrPages: string[] = [];
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) continue;
+
+        await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+        const { data } = await worker.recognize(canvas);
+        if (data?.text) {
+          ocrPages.push(data.text);
+        }
+      }
+      if (ocrPages.length > 0) {
+        const ocrResult = parsePopUpiOcrText(ocrPages.join('\n'), existingExpenses, pdf.numPages);
+        if (ocrResult.transactions.length > 0) {
+          return ocrResult;
+        }
+      }
+    } finally {
+      await worker.terminate();
+    }
+  }
+
+  return result;
 }
+
+/** @deprecated Use parseStatementPdfFile instead. */
+export const parseSuperMoneyPdfFile = parseStatementPdfFile;

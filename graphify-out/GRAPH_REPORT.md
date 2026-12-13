@@ -1,4 +1,4 @@
-# Graph Report - pixel-reimburse  (2026-12-08)
+ # Graph Report - pixel-reimburse  (2026-12-08)
 
 ## Corpus Check
 - 443 files · ~259,942 words

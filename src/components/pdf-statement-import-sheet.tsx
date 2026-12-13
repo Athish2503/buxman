@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import {
-  parseSuperMoneyPdfFile,
+  parseStatementPdfFile,
   ParsedStatementRow,
   PdfStatementParseResult,
 } from '@/lib/pdf-statement-parser';
@@ -102,14 +102,14 @@ export function PdfStatementImportSheet({
     setRows([]);
 
     try {
-      const result = await parseSuperMoneyPdfFile(file, existingExpenses);
+      const result = await parseStatementPdfFile(file, existingExpenses);
       setParseResult(result);
       setRows(result.transactions);
       setIsParsing(false);
 
       if (result.transactions.length === 0) {
         haptics.warning();
-        toast.info('No super.money transactions found in this PDF');
+        toast.info('No UPI transactions found in this PDF');
       } else {
         haptics.success();
       }
@@ -117,7 +117,7 @@ export function PdfStatementImportSheet({
       console.error('[PdfImport] Failed to parse PDF:', err);
       setIsParsing(false);
       haptics.error();
-      toast.error('Could not read PDF. Ensure it is an unencrypted super.money statement.');
+      toast.error('Could not read PDF. Ensure it is an unencrypted UPI statement.');
     }
   };
 
@@ -193,7 +193,7 @@ export function PdfStatementImportSheet({
       amount: row.amount,
       date: row.date,
       category: row.type === 'credit' ? row.category || 'other' : row.category,
-      description: `Imported from super.money PDF · ${row.bankLabel}`,
+      description: `Imported from ${parseResult?.sourceApp || 'UPI'} PDF · ${row.bankLabel}`,
       status: row.isReimbursement ? 'pending' : 'approved',
       isReimbursement: row.type === 'debit' && row.isReimbursement,
       type: row.type,
@@ -243,7 +243,7 @@ export function PdfStatementImportSheet({
         onOpenChange={handleClose}
         navigationStyle="close"
         title="Import Statement PDF"
-        subtitle="super.money UPI Transaction History"
+        subtitle={parseResult ? `${parseResult.sourceApp} Transaction Statement` : 'UPI Transaction History (super.money, Google Pay, POP UPI)'}
         headerRight={
           rows.length > 0 ? (
             <button
@@ -298,7 +298,7 @@ export function PdfStatementImportSheet({
               </div>
               <div className="space-y-1">
                 <p className="type-title-s text-foreground">
-                  Choose super.money PDF
+                  Choose Statement PDF
                 </p>
                 <p className="type-label text-muted-foreground max-w-[280px]">
                   Reads transaction history 100% offline on your device. Negative amounts log as expenses; credits log as income.
@@ -344,7 +344,7 @@ export function PdfStatementImportSheet({
             <EmptyState
               icon={AlertCircle}
               mascot
-              message="No completed super.money transactions were found in this PDF."
+              message="No completed transactions were found in this PDF."
               ctaLabel="Try another PDF"
               onCta={() => fileInputRef.current?.click()}
             />

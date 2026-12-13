@@ -36,6 +36,7 @@ const {
   parseStatementAmount,
   parseStatementDate,
   formatBankLabel,
+  parsePopUpiOcrText,
 } = await import('../pdf-statement-parser.ts');
 import type { Expense } from '../../types/expense.ts';
 
@@ -206,4 +207,132 @@ test('parseSuperMoneyText skips FAILED and PENDING rows and flags existing dupli
   const teaDesk = result.transactions.find((t) => t.vendor === 'TEA DESK');
   assert.equal(teaDesk?.isDuplicate, false);
   assert.equal(teaDesk?.selected, true);
+});
+
+test('parsePositionedPdfPages parses Google Pay statement with Paid to and Received from rows', () => {
+  const gpayPage: PositionedTextItem[] = [
+    { str: 'Google Pay', x: 50, y: 780, width: 80 },
+    { str: 'Transaction statement period', x: 50, y: 720, width: 140 },
+    { str: '01 November 2026 - 30 November 2026', x: 50, y: 700, width: 180 },
+    // Table header
+    { str: 'Date & time', x: 40, y: 650, width: 60 },
+    { str: 'Transaction details', x: 160, y: 650, width: 100 },
+    { str: 'Amount', x: 500, y: 650, width: 40 },
+    // Row 1 (debit)
+    { str: '06 Nov, 2026', x: 40, y: 620, width: 60 },
+    { str: 'Paid to HEADPHONE ZONE PRIVATE LIMITED', x: 160, y: 620, width: 200 },
+    { str: '₹1,699', x: 500, y: 620, width: 40 },
+    { str: '10:53 PM', x: 40, y: 605, width: 50 },
+    { str: 'UPI Transaction ID: 667679347151', x: 160, y: 605, width: 160 },
+    { str: 'Paid by Indian Overseas Bank 1553', x: 160, y: 590, width: 160 },
+    // Row 2 (credit)
+    { str: '07 Nov, 2026', x: 40, y: 560, width: 60 },
+    { str: 'Received from CHRIS JOSHUA', x: 160, y: 560, width: 150 },
+    { str: '₹500.00', x: 500, y: 560, width: 40 },
+    { str: 'Received in Indian Overseas Bank 1553', x: 160, y: 545, width: 160 },
+  ];
+
+  const result = parsePositionedPdfPages([gpayPage], []);
+  assert.equal(result.sourceApp, 'Google Pay');
+  assert.equal(result.dateRangeLabel, '01 November 2026 - 30 November 2026');
+  assert.equal(result.transactions.length, 2);
+
+  assert.equal(result.transactions[0].vendor, 'HEADPHONE ZONE PRIVATE LIMITED');
+  assert.equal(result.transactions[0].amount, 1699);
+  assert.equal(result.transactions[0].type, 'debit');
+  assert.equal(result.transactions[0].date, '2026-11-06');
+  assert.equal(result.transactions[0].bankLabel, 'Indian Overseas Bank ••1553');
+
+  assert.equal(result.transactions[1].vendor, 'CHRIS JOSHUA');
+  assert.equal(result.transactions[1].amount, 500);
+  assert.equal(result.transactions[1].type, 'credit');
+  assert.equal(result.transactions[1].date, '2026-11-07');
+});
+
+test('parsePositionedPdfPages parses POP UPI statement with send and receive rows', () => {
+  const popPage: PositionedTextItem[] = [
+    { str: 'POP UPI - Transaction Statement', x: 100, y: 780, width: 200 },
+    { str: 'Date Range: 14/11/2026 to 11/12/2026', x: 100, y: 760, width: 180 },
+    // Table header
+    { str: 'Date', x: 30, y: 720, width: 30 },
+    { str: 'Payer VPA', x: 110, y: 720, width: 50 },
+    { str: 'Payee VPA', x: 200, y: 720, width: 50 },
+    { str: 'Payee Name', x: 290, y: 720, width: 60 },
+    { str: 'Amount', x: 390, y: 720, width: 40 },
+    { str: 'Type', x: 450, y: 720, width: 30 },
+    { str: 'Status', x: 500, y: 720, width: 35 },
+    { str: 'Remarks', x: 560, y: 720, width: 45 },
+    // Row 1 (send)
+    { str: '11/12/2026 17:48', x: 30, y: 690, width: 70 },
+    { str: '8825585785@yespop', x: 110, y: 690, width: 80 },
+    { str: 'vijay.anbu86@axl', x: 200, y: 690, width: 80 },
+    { str: 'VIJAYA KUMAR M', x: 290, y: 690, width: 80 },
+    { str: '₹120.00', x: 390, y: 690, width: 40 },
+    { str: 'send', x: 450, y: 690, width: 25 },
+    { str: 'success', x: 500, y: 690, width: 35 },
+    { str: 'PUC', x: 560, y: 690, width: 25 },
+    // Row 2 (receive with '-' Payee Name)
+    { str: '10/12/2026 12:31', x: 30, y: 660, width: 70 },
+    { str: '7708184285@upi', x: 110, y: 660, width: 80 },
+    { str: '8825585785@yespop', x: 200, y: 660, width: 80 },
+    { str: '-', x: 290, y: 660, width: 10 },
+    { str: '₹100.00', x: 390, y: 660, width: 40 },
+    { str: 'receive', x: 450, y: 660, width: 30 },
+    { str: 'success', x: 500, y: 660, width: 35 },
+    // Row 3 (failed)
+    { str: '09/12/2026 10:00', x: 30, y: 630, width: 70 },
+    { str: '8825585785@yespop', x: 110, y: 630, width: 80 },
+    { str: 'swiggy@axb', x: 200, y: 630, width: 60 },
+    { str: 'Swiggy Ltd', x: 290, y: 630, width: 60 },
+    { str: '₹450.00', x: 390, y: 630, width: 40 },
+    { str: 'send', x: 450, y: 630, width: 25 },
+    { str: 'failed', x: 500, y: 630, width: 30 },
+  ];
+
+  const result = parsePositionedPdfPages([popPage], []);
+  assert.equal(result.sourceApp, 'POP UPI');
+  assert.equal(result.dateRangeLabel, '14/11/2026 to 11/12/2026');
+  assert.equal(result.skippedFailedCount, 1);
+  assert.equal(result.transactions.length, 2);
+
+  assert.equal(result.transactions[0].vendor, 'VIJAYA KUMAR M');
+  assert.equal(result.transactions[0].amount, 120);
+  assert.equal(result.transactions[0].type, 'debit');
+  assert.equal(result.transactions[0].date, '2026-12-11');
+  assert.equal(result.transactions[0].bankLabel, 'POP UPI');
+
+  assert.equal(result.transactions[1].vendor, '7708184285@upi');
+  assert.equal(result.transactions[1].amount, 100);
+  assert.equal(result.transactions[1].type, 'credit');
+  assert.equal(result.transactions[1].date, '2026-12-10');
+});
+
+test('parsePopUpiOcrText parses OCR fallback text when PDF font encoding is garbled', () => {
+  const ocrText = `
+    POP UPI - Transaction Statement
+    Date Range: 14/11/2026 to 11/12/2026
+    11/12/2026 17:48 8825585785@yespop vijay.anbu86@axl VIJAYA KUMAR M ₹120.00 send success PUC
+    10/12/2026 12:31 7708184285@upi 8825585785@yespop - 100.00 receive success
+    06/12/2026 13:40 8825585785@yespop swiggyupi@axb Swiggy Ltd ₹728.00 send success Pay for Intent
+  `;
+
+  const result = parsePopUpiOcrText(ocrText, [], 5);
+  assert.equal(result.sourceApp, 'POP UPI');
+  assert.equal(result.pageCount, 5);
+  assert.equal(result.dateRangeLabel, '14/11/2026 to 11/12/2026');
+  assert.equal(result.transactions.length, 3);
+
+  assert.equal(result.transactions[0].vendor, 'VIJAYA KUMAR M');
+  assert.equal(result.transactions[0].amount, 120);
+  assert.equal(result.transactions[0].type, 'debit');
+  assert.equal(result.transactions[0].date, '2026-12-11');
+
+  assert.equal(result.transactions[1].vendor, '7708184285@upi');
+  assert.equal(result.transactions[1].amount, 100);
+  assert.equal(result.transactions[1].type, 'credit');
+  assert.equal(result.transactions[1].date, '2026-12-10');
+
+  assert.equal(result.transactions[2].vendor, 'Swiggy Ltd');
+  assert.equal(result.transactions[2].amount, 728);
+  assert.equal(result.transactions[2].type, 'debit');
 });
