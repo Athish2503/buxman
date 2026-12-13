@@ -243,7 +243,7 @@ class FinancialNotificationPlugin : Plugin() {
             pendingDocScanCallId = null
             prefs.edit().remove(KEY_PENDING_DOC_SCAN_CALL_ID).apply()
 
-            val call = (savedId?.let { bridge.getSavedCall(it) }) ?: bridge.getPluginCallForLastActivity()
+            val call = savedId?.let { bridge.getSavedCall(it) }
             if (call == null) {
                 Log.w("FinancialNotification", "docScannerLauncher received result but no saved PluginCall found.")
                 return@registerForActivityResult

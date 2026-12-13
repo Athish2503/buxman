@@ -940,8 +940,12 @@ export async function parseStatementPdfFile(
 ): Promise<PdfStatementParseResult> {
   const buffer = await file.arrayBuffer();
   const pdfjs = await import('pdfjs-dist');
-  const workerModule = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-  pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
+  try {
+    const workerModule = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+    pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
+  } catch {
+    // Fallback to pdf.js fake-worker mode if module worker URL cannot be loaded (e.g. Capacitor WebView)
+  }
 
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buffer) });
   const pdf = await loadingTask.promise;

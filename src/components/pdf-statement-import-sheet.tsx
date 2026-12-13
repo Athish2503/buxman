@@ -10,6 +10,7 @@ import {
   FileText,
   SlidersHorizontal,
 } from 'lucide-react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Expense } from '@/types/expense';
 import {
   parseStatementPdfFile,
@@ -37,6 +38,12 @@ import {
 } from '@/components/ui/m';
 import { BuxLoading } from '@/components/brand/BuxLoading';
 import { Switch } from '@/components/ui/switch';
+
+interface PdfPickerPlugin {
+  pickPdf(): Promise<{ name: string; base64: string }>;
+}
+
+const PdfPicker = registerPlugin<PdfPickerPlugin>('PdfPicker');
 
 interface PdfStatementImportSheetProps {
   open: boolean;
@@ -85,11 +92,7 @@ export function PdfStatementImportSheet({
     onOpenChange(nextOpen);
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
+  const processPdfFile = async (file: File) => {
     if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
       toast.error('Please select a PDF transaction statement');
       return;
@@ -119,6 +122,38 @@ export function PdfStatementImportSheet({
       haptics.error();
       toast.error('Could not read PDF. Ensure it is an unencrypted UPI statement.');
     }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await processPdfFile(file);
+  };
+
+  const openPdfPicker = async () => {
+    haptics.selection();
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const picked = await PdfPicker.pickPdf();
+        const binary = atob(picked.base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const file = new File([bytes], picked.name || 'statement.pdf', {
+          type: 'application/pdf',
+        });
+        await processPdfFile(file);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!/cancel/i.test(msg)) {
+          toast.error('Could not open PDF file from device');
+        }
+      }
+      return;
+    }
+    fileInputRef.current?.click();
   };
 
   const toggleRowSelected = (id: string) => {
@@ -231,11 +266,12 @@ export function PdfStatementImportSheet({
   return (
     <>
       <input
+        id="pdf-statement-file-input"
         ref={fileInputRef}
         type="file"
-        accept="application/pdf,.pdf"
+        accept="application/pdf"
         onChange={handleFileChange}
-        className="hidden"
+        className="sr-only"
       />
 
       <FullScreenSheet
@@ -248,10 +284,7 @@ export function PdfStatementImportSheet({
           rows.length > 0 ? (
             <button
               type="button"
-              onClick={() => {
-                haptics.selection();
-                fileInputRef.current?.click();
-              }}
+              onClick={openPdfPicker}
               className="h-9 px-3 rounded-full bg-surface-2 text-foreground type-micro font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
             >
               <FileUp className="h-3.5 w-3.5" />
@@ -287,10 +320,7 @@ export function PdfStatementImportSheet({
           <div className="space-y-4 pt-2">
             <Card
               interactive
-              onClick={() => {
-                haptics.selection();
-                fileInputRef.current?.click();
-              }}
+              onClick={openPdfPicker}
               className="border border-dashed border-primary/40 bg-primary-container/25 py-10 px-6 flex flex-col items-center text-center gap-3"
             >
               <div className="h-14 w-14 rounded-2xl bg-primary-container text-primary-on-container flex items-center justify-center">
@@ -304,10 +334,17 @@ export function PdfStatementImportSheet({
                   Reads transaction history 100% offline on your device. Negative amounts log as expenses; credits log as income.
                 </p>
               </div>
-              <span className="mt-2 h-10 px-5 rounded-full bg-primary text-primary-foreground type-label font-semibold inline-flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void openPdfPicker();
+                }}
+                className="mt-2 h-10 px-5 rounded-full bg-primary text-primary-foreground type-label font-semibold inline-flex items-center gap-2 cursor-pointer active:scale-95 transition-transform"
+              >
                 <FileText className="h-4 w-4" />
                 Select PDF file
-              </span>
+              </button>
             </Card>
 
             <Card padding="sm" className="space-y-2 bg-surface-2/60">
@@ -346,7 +383,7 @@ export function PdfStatementImportSheet({
               mascot
               message="No completed transactions were found in this PDF."
               ctaLabel="Try another PDF"
-              onCta={() => fileInputRef.current?.click()}
+              onCta={() => void openPdfPicker()}
             />
           </div>
         )}
