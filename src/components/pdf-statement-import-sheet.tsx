@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/m';
 import { BuxLoading } from '@/components/brand/BuxLoading';
 import { Bux } from '@/components/brand/Bux';
+import { merchantRulesService } from '@/lib/merchant-rules';
 import { Switch } from '@/components/ui/switch';
 
 interface PdfPickerPlugin {
@@ -648,6 +649,36 @@ export function PdfStatementImportSheet({
                     }
                   />
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pattern = editingRow.vendor.trim();
+                    if (!pattern) return;
+                    merchantRulesService.saveRule({
+                      pattern,
+                      category: editingRow.category,
+                      isReimbursement: editingRow.isReimbursement,
+                    });
+                    const lower = pattern.toLowerCase();
+                    setRows((prev) =>
+                      prev.map((r) =>
+                        r.type === 'debit' && r.vendor.toLowerCase().includes(lower)
+                          ? {
+                              ...r,
+                              category: editingRow.category,
+                              isReimbursement: editingRow.isReimbursement,
+                            }
+                          : r
+                      )
+                    );
+                    haptics.success();
+                    toast.success(`Saved auto-tag rule for "${pattern}"`);
+                  }}
+                  className="w-full min-h-[44px] rounded-tile bg-primary-container text-primary-on-container type-label font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+                >
+                  <span>Remember rule for &ldquo;{editingRow.vendor}&rdquo;</span>
+                </button>
               </>
             )}
           </div>

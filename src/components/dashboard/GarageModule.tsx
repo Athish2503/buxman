@@ -1,4 +1,5 @@
 import { VehicleTracker } from '@/components/fuel-tracker';
+import { GarageMaintenanceCard } from '@/components/vehicle/GarageMaintenanceCard';
 import { Expense } from '@/types/expense';
 
 interface GarageModuleProps {
@@ -10,11 +11,14 @@ interface GarageModuleProps {
 
 export function GarageModule({ vehicles, logs, onRefresh, onAddExpense }: GarageModuleProps) {
   return (
-    <VehicleTracker
-      vehicles={vehicles}
-      logs={logs}
-      onRefresh={onRefresh}
-      onAddExpense={onAddExpense}
-    />
+    <div className="space-y-4">
+      <VehicleTracker
+        vehicles={vehicles}
+        logs={logs}
+        onRefresh={onRefresh}
+        onAddExpense={onAddExpense}
+      />
+      <GarageMaintenanceCard vehicles={vehicles} logs={logs} />
+    </div>
   );
 }

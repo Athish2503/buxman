@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Expense } from '@/types/expense';
 import { Bux } from '@/components/brand/Bux';
+import { SavingsGoalsCard } from '@/components/savings-goals-card';
 import {
   cn,
   calculateUserShare,
@@ -607,6 +608,9 @@ export function DashboardModule({
           onSeeAll={() => onNavigate('analytics')}
           limit={3}
         />
+
+        {/* 4b. Savings Goals / Sinking Funds */}
+        <SavingsGoalsCard />
 
         {/* 5. Recent Activity */}
         <section className="space-y-3">

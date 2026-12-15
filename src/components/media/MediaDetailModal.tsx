@@ -9,7 +9,11 @@ import {
   Play,
   Check,
   FolderHeart,
+  Share2,
+  Plus,
+  Minus,
 } from 'lucide-react';
+import { toast } from '@/lib/toast';
 import { MediaRecommendation } from '@/types/media';
 import { PLATFORM_CONFIG } from './platformConfig';
 import { cn } from '@/lib/utils';
@@ -26,6 +30,10 @@ export interface MediaDetailModalProps {
   onStartWatching: (item: MediaRecommendation) => void;
   onRate: (item: MediaRecommendation) => void;
   onManageLists?: (item: MediaRecommendation) => void;
+  onUpdateProgress?: (
+    item: MediaRecommendation,
+    patch: { currentSeason?: number; currentEpisode?: number; totalEpisodes?: number }
+  ) => void;
   contactName?: string;
 }
 
@@ -39,12 +47,37 @@ export function MediaDetailModal({
   onStartWatching,
   onRate,
   onManageLists,
+  onUpdateProgress,
   contactName = 'Self',
 }: MediaDetailModalProps) {
   if (!item) return null;
 
   const platformInfo = item.platform ? PLATFORM_CONFIG[item.platform] : null;
   const isMovie = item.type === 'movie';
+
+  const handleShare = async () => {
+    haptics.selection();
+    const epPart =
+      !isMovie && (item.currentSeason || item.currentEpisode)
+        ? ` (S${item.currentSeason || 1}·Ep${item.currentEpisode || 1})`
+        : '';
+    const ratingPart = item.rating ? ` · ${item.rating}/5★` : item.imdbRating ? ` · IMDb ${item.imdbRating}` : '';
+    const text = `🎬 ${item.title}${item.releaseYear ? ` (${item.releaseYear})` : ''}${epPart}${ratingPart}${item.notes ? `\n"${item.notes}"` : ''}\n\nShared from Buxman Watchlist`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: item.title, text });
+        return;
+      }
+    } catch {
+      // Fallback to clipboard if user cancels or share unsupported
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success('Recommendation copied to share');
+    } catch {
+      toast.error('Could not copy recommendation');
+    }
+  };
 
   return (
     <FullScreenSheet
@@ -54,6 +87,14 @@ export function MediaDetailModal({
       title={item.title}
       headerRight={
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Share recommendation"
+            onClick={() => void handleShare()}
+            className="h-11 w-11 rounded-full flex items-center justify-center bg-surface-2 text-muted-foreground active:scale-95 transition-transform"
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
           <button
             type="button"
             aria-label={item.pinned ? 'Unpin' : 'Pin'}
@@ -212,6 +253,89 @@ export function MediaDetailModal({
             </div>
           </div>
         </div>
+
+        {/* Season & Episode Progress (Series / Anime) */}
+        {!isMovie && onUpdateProgress && (
+          <Card tonal="surface-2" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-label font-semibold text-foreground">
+                Season &amp; Episode Progress
+              </span>
+              <span className="type-micro font-mono tabular-nums text-muted-foreground">
+                S{item.currentSeason || 1} · Ep {item.currentEpisode || 0}
+                {item.totalEpisodes ? ` / ${item.totalEpisodes}` : ''}
+              </span>
+            </div>
+            {item.totalEpisodes && item.totalEpisodes > 0 && (
+              <div className="h-1.5 w-full rounded-full bg-surface-3 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-300"
+                  style={{
+                    width: `${Math.min(100, Math.round(((item.currentEpisode || 0) / item.totalEpisodes) * 100))}%`,
+                  }}
+                />
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.light();
+                    onUpdateProgress(item, {
+                      currentSeason: Math.max(1, (item.currentSeason || 1) - 1),
+                    });
+                  }}
+                  className="h-9 px-2.5 rounded-tile bg-surface-1 border border-border type-micro font-semibold"
+                >
+                  -S
+                </button>
+                <span className="type-label font-mono px-1">S{item.currentSeason || 1}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.light();
+                    onUpdateProgress(item, {
+                      currentSeason: (item.currentSeason || 1) + 1,
+                      currentEpisode: 1,
+                    });
+                  }}
+                  className="h-9 px-2.5 rounded-tile bg-surface-1 border border-border type-micro font-semibold"
+                >
+                  +S
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous episode"
+                  onClick={() => {
+                    haptics.light();
+                    onUpdateProgress(item, {
+                      currentEpisode: Math.max(0, (item.currentEpisode || 0) - 1),
+                    });
+                  }}
+                  className="h-9 w-9 rounded-tile bg-surface-1 border border-border flex items-center justify-center"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.selection();
+                    onUpdateProgress(item, {
+                      currentEpisode: (item.currentEpisode || 0) + 1,
+                    });
+                  }}
+                  className="h-9 px-3 rounded-tile bg-primary-container text-primary-on-container type-micro font-semibold flex items-center gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>+1 Ep</span>
+                </button>
+              </div>
+            </div>
+          </Card>
+        )}
 
         {/* Status & Meta Chips */}
         <div className="flex flex-wrap gap-2">

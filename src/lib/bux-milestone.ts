@@ -3,7 +3,8 @@ export type MilestoneType =
   | 'claim-reimbursed'
   | 'split-settled'
   | 'workout-finished'
-  | 'backup-completed';
+  | 'backup-completed'
+  | 'goal-milestone';
 
 export interface MilestonePayload {
   type: MilestoneType;
@@ -17,7 +18,7 @@ export interface MilestonePayload {
 
 const LIFETIME_STORAGE_KEY = 'buxman_lifetime_milestones_v1';
 const LIFETIME_MILESTONES = new Set<MilestoneType>(['first-expense']);
-const ALWAYS_REPEATABLE_MILESTONES = new Set<MilestoneType>(['split-settled']);
+const ALWAYS_REPEATABLE_MILESTONES = new Set<MilestoneType>(['split-settled', 'goal-milestone']);
 const shownThisSession = new Set<MilestoneType>();
 
 function readLifetimeMilestones(): Set<MilestoneType> {

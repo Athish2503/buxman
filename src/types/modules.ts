@@ -1,3 +1,16 @@
+export type MaintenanceKind = 'insurance' | 'puc' | 'service' | 'other';
+
+export interface MaintenanceReminder {
+  id: string;
+  vehicleId: string;
+  kind: MaintenanceKind;
+  title: string;
+  dueDate?: string; // YYYY-MM-DD
+  dueOdometerKm?: number;
+  notifyEnabled: boolean;
+  createdAt: string;
+}
+
 export interface VehicleRate {
   id: string;
   name: string;

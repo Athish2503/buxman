@@ -7,6 +7,9 @@ import { Plus, MapPin, ArrowRight, ArrowLeft, Check, Camera, Loader2 } from 'luc
 import { Textarea } from '@/components/ui/textarea';
 import { DiningExperience, Dish, PriceRange } from '@/types/food';
 import { foodService } from '@/lib/food-service';
+import { storageService } from '@/lib/storage';
+import { settingsService } from '@/lib/settings';
+import { Switch } from '@/components/ui/switch';
 import { ocrService } from '@/lib/ocr-service';
 import { Capacitor } from '@capacitor/core';
 import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -80,6 +83,11 @@ export function DiningEntryForm({
   const [overallRating, setOverallRating] = useState<number>(
     initialData?.overallRating || 4
   );
+  const [alsoLogExpense, setAlsoLogExpense] = useState(false);
+  const [expenseTotalStr, setExpenseTotalStr] = useState(() => {
+    const dishSum = (initialData?.dishes || []).reduce((s, d) => s + (d.price || 0), 0);
+    return dishSum > 0 ? String(Math.round(dishSum)) : '';
+  });
   const [overallNotes, setOverallNotes] = useState<string>(
     initialData?.overallNotes || ''
   );
@@ -206,6 +214,26 @@ export function DiningEntryForm({
       foodService.updateExperience(exp);
     } else {
       foodService.addExperience(exp);
+      const parsedTotal = parseFloat(expenseTotalStr);
+      if (alsoLogExpense && Number.isFinite(parsedTotal) && parsedTotal > 0) {
+        const currency = settingsService.get().currency || 'INR';
+        const nowIso = new Date().toISOString();
+        storageService.addExpense({
+          id: crypto.randomUUID(),
+          date: exp.visitDate ? new Date(exp.visitDate).toISOString() : nowIso,
+          vendor: exp.restaurantName,
+          category: 'food',
+          amount: parsedTotal,
+          currency,
+          description: `Dining visit${exp.dishes.length > 0 ? ` · ${exp.dishes.length} dishes` : ''}`,
+          status: 'pending',
+          isReimbursement: false,
+          type: 'debit',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+        window.dispatchEvent(new Event('storage-hydrated'));
+      }
     }
     onSubmit?.(exp);
     haptics.success();
@@ -546,6 +574,44 @@ export function DiningEntryForm({
                 className="min-h-[120px] rounded-input bg-surface-2 border-transparent"
               />
             </FormField>
+
+            {!isEdit && (
+              <div className="rounded-card bg-surface-2 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="type-label font-semibold text-foreground">
+                      Also log as Expense
+                    </p>
+                    <p className="type-micro text-muted-foreground">
+                      Adds this visit to your Food spending ledger
+                    </p>
+                  </div>
+                  <Switch
+                    checked={alsoLogExpense}
+                    onCheckedChange={(checked) => {
+                      haptics.selection();
+                      setAlsoLogExpense(checked);
+                      if (checked && !expenseTotalStr) {
+                        const dishSum = dishes.reduce((s, d) => s + (d.price || 0), 0);
+                        if (dishSum > 0) setExpenseTotalStr(String(Math.round(dishSum)));
+                      }
+                    }}
+                  />
+                </div>
+                {alsoLogExpense && (
+                  <FormField label="Bill total" htmlFor="dining-expense-total">
+                    <MobileInput
+                      id="dining-expense-total"
+                      type="number"
+                      inputMode="decimal"
+                      value={expenseTotalStr}
+                      onChange={(e) => setExpenseTotalStr(e.target.value)}
+                      placeholder="Enter amount (e.g. 1250)"
+                    />
+                  </FormField>
+                )}
+              </div>
+            )}
           </div>
         )}
       </FullScreenSheet>

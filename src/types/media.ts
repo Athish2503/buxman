@@ -30,6 +30,10 @@ export interface MediaRecommendation {
   status: 'to_watch' | 'watching' | 'watched';
   rating?: number; // 1 to 5 stars (optional)
   notes?: string;
+  // Series / Season & Episode tracking
+  currentSeason?: number;
+  currentEpisode?: number;
+  totalEpisodes?: number;
   // New fields
   platform?: MediaPlatform;
   pinned?: boolean;

@@ -23,10 +23,12 @@ export const reimbursementService = {
 
   addReport(report: Omit<ReimbursementReport, 'id' | 'status' | 'date'>): ReimbursementReport {
     const reports = this.getReports();
+    const now = new Date().toISOString();
     const newReport: ReimbursementReport = {
       ...report,
       id: crypto.randomUUID(),
-      date: new Date().toISOString(),
+      date: now,
+      submittedAt: now,
       status: 'pending',
     };
     reports.unshift(newReport);
@@ -34,13 +36,39 @@ export const reimbursementService = {
     return newReport;
   },
 
+  markAsApproved(reportId: string): void {
+    const reports = this.getReports();
+    const index = reports.findIndex(r => r.id === reportId);
+    if (index !== -1 && reports[index].status === 'pending') {
+      reports[index].status = 'approved';
+      reports[index].approvedAt = new Date().toISOString();
+      storageService.batchUpdateStatus(reports[index].expenseIds, 'approved');
+      this.saveReports(reports);
+    }
+  },
+
   markAsReimbursed(reportId: string): void {
     const reports = this.getReports();
     const index = reports.findIndex(r => r.id === reportId);
     if (index !== -1 && reports[index].status !== 'reimbursed') {
+      const now = new Date().toISOString();
       reports[index].status = 'reimbursed';
+      if (!reports[index].approvedAt) reports[index].approvedAt = now;
+      reports[index].paidAt = now;
       // Mark all containing expenses as reimbursed
       storageService.batchUpdateStatus(reports[index].expenseIds, 'reimbursed');
+      this.saveReports(reports);
+    }
+  },
+
+  setFollowUpReminder(reportId: string, days: number): void {
+    const reports = this.getReports();
+    const index = reports.findIndex(r => r.id === reportId);
+    if (index !== -1) {
+      reports[index].followUpDays = days;
+      reports[index].followUpScheduledAt = new Date(
+        Date.now() + days * 24 * 60 * 60 * 1000
+      ).toISOString();
       this.saveReports(reports);
     }
   },

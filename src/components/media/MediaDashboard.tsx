@@ -1322,6 +1322,11 @@ export function MediaDashboard() {
         onStartWatching={(item) => handleStartWatching(item)}
         onRate={(item) => handleOpenRate(item)}
         onManageLists={(item) => handleOpenManageLists(item)}
+        onUpdateProgress={(item, patch) => {
+          const updated = { ...item, ...patch };
+          mediaService.updateMedia(updated);
+          loadData();
+        }}
         contactName={getFriendName(activeDetailItem?.recommendedBy)}
       />
 

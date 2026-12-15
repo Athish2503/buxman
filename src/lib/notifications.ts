@@ -123,6 +123,28 @@ export const notificationService = {
   async cancelWalletReminders(receiptId: string) {
     const ids = [0, 1, 2, 3, 4].map(idx => ({ id: getNotificationId(receiptId, idx) }));
     await LocalNotifications.cancel({ notifications: ids });
-  }
+  },
+
+  async scheduleClaimFollowUp(reportId: string, title: string, amountText: string, days: number) {
+    try {
+      await this.requestPermissions();
+      const targetAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: getNotificationId(`claim-${reportId}`, 0),
+            title: 'Claim Follow-Up Reminder 💼',
+            body: `"${title}" (${amountText}) has been pending for ${days} days. Time to nudge!`,
+            schedule: { at: targetAt },
+            sound: 'default',
+            channelId: 'wallet-reminders',
+            extra: { reportId, type: 'claim_followup' },
+          },
+        ],
+      });
+    } catch {
+      // Ignore on unsupported web browsers
+    }
+  },
 };
 

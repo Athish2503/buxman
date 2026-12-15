@@ -30,8 +30,13 @@ export interface ReimbursementReport {
   date: string;
   expenseIds: string[];
   totalAmount: number;
-  status: 'pending' | 'reimbursed';
+  status: 'pending' | 'approved' | 'reimbursed';
   count: number;
+  submittedAt?: string;
+  approvedAt?: string;
+  paidAt?: string;
+  followUpDays?: number;
+  followUpScheduledAt?: string;
 }
 
 export interface ExpenseSummary {

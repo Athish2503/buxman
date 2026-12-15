@@ -1,4 +1,5 @@
 import type { Expense, ExpenseCategory } from '../types/expense';
+import { merchantRulesService } from './merchant-rules';
 import { localIntelligence } from './intelligence';
 import { cleanAndNormalizeVendor } from './vendor-utils';
 
@@ -255,9 +256,12 @@ export function buildParsedStatementResult(
       existingExpenses
     );
 
+    const matchedRule = txType === 'debit' ? merchantRulesService.matchRule(vendor) : null;
     const predictedCategory: ExpenseCategory =
       txType === 'credit'
         ? 'other'
+        : matchedRule
+        ? matchedRule.category
         : localIntelligence.predictCategory(`${vendor} ${row.bank}`, parsedAmount.amount);
 
     transactions.push({
@@ -271,7 +275,7 @@ export function buildParsedStatementResult(
       displayDate: row.date.trim(),
       status,
       category: predictedCategory,
-      isReimbursement: false,
+      isReimbursement: matchedRule ? Boolean(matchedRule.isReimbursement) : false,
       isDuplicate: Boolean(dup),
       duplicateReason: dup ? `Matches ${dup.vendor} on ${dup.date.slice(0, 10)}` : undefined,
       selected: !dup,

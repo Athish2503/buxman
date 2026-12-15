@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { FileText, CheckCircle2, Share2, Trash2, ChevronDown, ChevronUp, Clock, Calendar, Check } from 'lucide-react';
+import { FileText, CheckCircle2, Share2, Trash2, ChevronDown, ChevronUp, Clock, Calendar, Check, Bell } from 'lucide-react';
+import { notificationService } from '@/lib/notifications';
 import { toast } from '@/lib/toast';
 
 import { ReimbursementReport, Expense } from '@/types/expense';
@@ -37,6 +38,24 @@ export function SentReportsList({ expenses }: SentReportsListProps) {
   const toggleExpand = (id: string) => {
     haptics.light();
     setExpandedId(prev => (prev === id ? null : id));
+  };
+
+  const handleMarkApproved = (report: ReimbursementReport) => {
+    haptics.selection();
+    reimbursementService.markAsApproved(report.id);
+    toast.success(`Report ${report.invoiceNo} marked as approved`);
+  };
+
+  const handleScheduleNudge = async (report: ReimbursementReport, days: number) => {
+    haptics.selection();
+    reimbursementService.setFollowUpReminder(report.id, days);
+    await notificationService.scheduleClaimFollowUp(
+      report.id,
+      report.title,
+      formatCurrency(report.totalAmount),
+      days
+    );
+    toast.success(`Follow-up reminder set for ${days} days`);
   };
 
   const handleMarkReimbursed = (report: ReimbursementReport) => {
@@ -185,36 +204,117 @@ export function SentReportsList({ expenses }: SentReportsListProps) {
               </div>
             </div>
 
-            {/* Quick Reimbursement Action Button */}
-            <div className="mt-3.5 flex items-center justify-between gap-3" onClick={e => e.stopPropagation()}>
-              <span className="type-label text-muted-foreground flex items-center gap-1">
-                {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                {isExpanded ? 'Hide claims' : 'View claims'}
-              </span>
+            {/* 3-Step Approval Timeline: Submitted -> Approved -> Paid */}
+            {(() => {
+              const submittedAt = report.submittedAt || report.date;
+              const isApproved = report.status === 'approved' || isReimbursed;
+              const steps = [
+                { label: 'Submitted', done: true, ts: submittedAt },
+                { label: 'Approved', done: isApproved, ts: report.approvedAt },
+                { label: 'Paid', done: isReimbursed, ts: report.paidAt },
+              ];
+              return (
+                <div className="mt-3 pt-3 border-t border-border/60">
+                  <div className="grid grid-cols-3 gap-2">
+                    {steps.map((st, idx) => (
+                      <div key={st.label} className="relative flex flex-col items-start min-w-0">
+                        <div className="flex items-center gap-1.5 w-full">
+                          <span
+                            className={cn(
+                              'h-2.5 w-2.5 rounded-full shrink-0',
+                              st.done ? 'bg-primary' : 'bg-surface-3 border border-border'
+                            )}
+                          />
+                          <span
+                            className={cn(
+                              'type-micro font-semibold truncate',
+                              st.done ? 'text-foreground' : 'text-muted-foreground'
+                            )}
+                          >
+                            {st.label}
+                          </span>
+                          {idx < 2 && (
+                            <div
+                              className={cn(
+                                'h-px flex-1',
+                                steps[idx + 1].done ? 'bg-primary/60' : 'bg-border'
+                              )}
+                            />
+                          )}
+                        </div>
+                        <span className="text-[10px] text-muted-foreground mt-0.5 pl-4 truncate">
+                          {st.ts ? format(new Date(st.ts), 'd MMM') : 'Pending'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
-              <button
-                type="button"
-                onClick={() => !isReimbursed && handleMarkReimbursed(report)}
-                disabled={isReimbursed}
-                className={cn(
-                  "min-h-[44px] px-4 rounded-full type-label font-semibold flex items-center gap-1.5 transition-transform active:scale-95",
-                  isReimbursed
-                    ? "bg-primary-container text-primary-on-container cursor-default active:scale-100"
-                    : "bg-success text-success-foreground shadow-xs"
+            {/* Quick Reimbursement Action & Follow-up Nudge */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center gap-2">
+                <span className="type-label text-muted-foreground flex items-center gap-1">
+                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  {isExpanded ? 'Hide' : 'View'}
+                </span>
+                {!isReimbursed && (
+                  <button
+                    type="button"
+                    onClick={() => void handleScheduleNudge(report, report.followUpDays === 3 ? 7 : 3)}
+                    className={cn(
+                      'min-h-[36px] px-2.5 rounded-full type-micro font-semibold flex items-center gap-1 transition-colors',
+                      report.followUpScheduledAt
+                        ? 'bg-primary-container text-primary-on-container'
+                        : 'bg-surface-2 text-muted-foreground hover:text-foreground'
+                    )}
+                    title="Schedule follow-up notification"
+                  >
+                    <Bell className="h-3 w-3" />
+                    <span>
+                      {report.followUpScheduledAt
+                        ? `Nudge ${report.followUpDays || 3}d`
+                        : 'Nudge 3d'}
+                    </span>
+                  </button>
                 )}
-              >
-                {isReimbursed ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Reimbursed</span>
-                  </>
-                ) : (
-                  <>
-                    <Check className="h-4 w-4" />
-                    <span>Mark Reimbursed</span>
-                  </>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {report.status === 'pending' && (
+                  <button
+                    type="button"
+                    onClick={() => handleMarkApproved(report)}
+                    className="min-h-[40px] px-3 rounded-full bg-surface-2 text-foreground type-micro font-semibold active:scale-95 transition-transform"
+                  >
+                    Approve
+                  </button>
                 )}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => !isReimbursed && handleMarkReimbursed(report)}
+                  disabled={isReimbursed}
+                  className={cn(
+                    "min-h-[40px] px-4 rounded-full type-label font-semibold flex items-center gap-1.5 transition-transform active:scale-95",
+                    isReimbursed
+                      ? "bg-primary-container text-primary-on-container cursor-default active:scale-100"
+                      : "bg-success text-success-foreground shadow-xs"
+                  )}
+                >
+                  {isReimbursed ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>Reimbursed</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-4 w-4" />
+                      <span>Mark Paid</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Expandable Expense Details list */}

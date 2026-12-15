@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { RepeatIcon, Plus, Trash2, Play, Pause, ChevronRight, Clock } from 'lucide-react';
+import { RepeatIcon, Plus, Trash2, Play, Pause, ChevronRight, Clock, CalendarDays } from 'lucide-react';
+import { Card, Sheet, FormField, MobileInput, ChipRow } from '@/components/ui/m';
+import { settingsService } from '@/lib/settings';
 import { RecurringExpense } from '@/types/recurring';
 import { Expense, ExpenseCategory } from '@/types/expense';
 import { recurringService } from '@/lib/recurring';
@@ -20,6 +22,29 @@ const FREQ_LABELS = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', quar
 export function RecurringManager({ onAddExpense }: RecurringManagerProps) {
   const [items, setItems] = useState<RecurringExpense[]>(() => recurringService.getAll());
   const [adding, setAdding] = useState(false);
+
+  const monthlyCommitted = useMemo(() => {
+    return items
+      .filter((i) => i.isActive)
+      .reduce((sum, i) => {
+        if (i.frequency === 'daily') return sum + i.amount * 30;
+        if (i.frequency === 'weekly') return sum + i.amount * 4.33;
+        if (i.frequency === 'quarterly') return sum + i.amount / 3;
+        return sum + i.amount;
+      }, 0);
+  }, [items]);
+
+  const totalBudget = useMemo(() => {
+    const budgets = settingsService.get().budgets || [];
+    return budgets.reduce((s, b) => s + (b.limit || 0), 0);
+  }, []);
+
+  const upcomingSorted = useMemo(() => {
+    return [...items].sort((a, b) => {
+      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+      return new Date(a.nextDue).getTime() - new Date(b.nextDue).getTime();
+    });
+  }, [items]);
   const [draft, setDraft] = useState<Partial<RecurringExpense>>({
     frequency: 'monthly',
     isActive: true,
@@ -103,7 +128,10 @@ export function RecurringManager({ onAddExpense }: RecurringManagerProps) {
         </div>
         <button
           type="button"
-          onClick={() => setAdding((p) => !p)}
+          onClick={() => {
+            haptics.selection();
+            setAdding(true);
+          }}
           className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium inline-flex items-center gap-1.5 active:scale-95 transition-transform shrink-0"
         >
           <Plus className="h-4 w-4" strokeWidth={1.75} />
@@ -111,119 +139,8 @@ export function RecurringManager({ onAddExpense }: RecurringManagerProps) {
         </button>
       </div>
 
-      {/* Add form */}
-      {adding && (
-        <div className="rounded-card border border-border bg-surface-1 p-4 space-y-3">
-          <p className="text-xs font-medium text-muted-foreground">New recurring expense</p>
-
-          <input
-            placeholder="Vendor name"
-            value={draft.vendor || ''}
-            onChange={(e) => setDraft((p) => ({ ...p, vendor: e.target.value }))}
-            className="w-full h-10 px-3 rounded-tile bg-surface-2 border border-border text-sm outline-none focus:border-primary"
-          />
-
-          <div className="grid grid-cols-2 gap-2">
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                ₹
-              </span>
-              <input
-                type="number"
-                placeholder="Amount"
-                value={draft.amount || ''}
-                onChange={(e) => setDraft((p) => ({ ...p, amount: Number(e.target.value) }))}
-                className="w-full h-10 pl-7 pr-3 rounded-tile bg-surface-2 border border-border text-sm tabular-nums outline-none focus:border-primary"
-              />
-            </div>
-            <select
-              value={draft.frequency}
-              onChange={(e) =>
-                setDraft((p) => ({
-                  ...p,
-                  frequency: e.target.value as RecurringExpense['frequency'],
-                }))
-              }
-              className="h-10 px-3 rounded-tile bg-surface-2 border border-border text-sm outline-none focus:border-primary"
-            >
-              {Object.entries(FREQ_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <select
-            value={draft.category || ''}
-            onChange={(e) =>
-              setDraft((p) => ({ ...p, category: e.target.value as ExpenseCategory }))
-            }
-            className="w-full h-10 px-3 rounded-tile bg-surface-2 border border-border text-sm outline-none focus:border-primary"
-          >
-            <option value="">Select category</option>
-            {categoryService.getAll().map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.label}
-              </option>
-            ))}
-          </select>
-
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              placeholder="Project code (optional)"
-              value={draft.projectCode || ''}
-              onChange={(e) => setDraft((p) => ({ ...p, projectCode: e.target.value }))}
-              className="h-10 px-3 rounded-tile bg-surface-2 border border-border text-sm outline-none focus:border-primary font-mono"
-            />
-            <input
-              type="date"
-              value={draft.nextDue || ''}
-              onChange={(e) => setDraft((p) => ({ ...p, nextDue: e.target.value }))}
-              className="h-10 px-3 rounded-tile bg-surface-2 border border-border text-sm tabular-nums outline-none focus:border-primary"
-            />
-          </div>
-
-          <div className="flex items-center justify-between p-3 rounded-tile bg-surface-2 border border-border">
-            <div className="flex items-center gap-2">
-              <RefreshCw
-                className={cn(
-                  'h-4 w-4',
-                  draft.isReimbursement ? 'text-primary' : 'text-muted-foreground'
-                )}
-                strokeWidth={1.75}
-              />
-              <span className="text-xs font-medium text-foreground">Reimbursable</span>
-            </div>
-            <Switch
-              checked={!!draft.isReimbursement}
-              onCheckedChange={(checked) =>
-                setDraft((p) => ({ ...p, isReimbursement: checked }))
-              }
-            />
-          </div>
-
-          <div className="flex gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setAdding(false)}
-              className="flex-1 h-10 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-surface-2 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={addNew}
-              className="flex-1 h-10 rounded-lg bg-primary text-primary-foreground text-sm font-medium active:scale-95 transition-transform"
-            >
-              Save
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* List */}
-      {items.length === 0 && !adding && (
+      {/* Empty State */}
+      {items.length === 0 && (
         <div className="text-center py-12 px-4 border border-dashed border-border rounded-card bg-surface-1">
           <RepeatIcon className="h-8 w-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
           <p className="text-sm font-medium text-foreground">No recurring expenses</p>
@@ -233,72 +150,246 @@ export function RecurringManager({ onAddExpense }: RecurringManagerProps) {
         </div>
       )}
 
-      <div className="space-y-2">
-        {items.map((r) => {
-          const cat = categoryService.getById(r.category);
-          const Icon = iconMap[cat.iconName] || RepeatIcon;
-          const isDue = new Date(r.nextDue) <= new Date();
-          return (
-            <div
-              key={r.id}
-              className={cn(
-                'rounded-card border p-4 flex items-center gap-3 transition-[background-color,border-color,opacity]',
-                r.isActive
-                  ? 'border-border bg-surface-1'
-                  : 'border-border/60 bg-surface-2 opacity-60'
-              )}
-            >
-              <div className="h-10 w-10 rounded-tile bg-surface-2 border border-border flex items-center justify-center shrink-0 text-muted-foreground">
-                <Icon className="h-4 w-4" strokeWidth={1.75} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground truncate">{r.vendor}</p>
-                  {isDue && r.isActive && (
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-warning/15 text-warning shrink-0">
-                      Due
-                    </span>
-                  )}
+      {/* Unified Calendar & Cashflow View */}
+      {items.length > 0 && (
+        <div className="space-y-3">
+          <Card tonal="surface-2" className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-label text-muted-foreground flex items-center gap-1.5">
+                <CalendarDays className="h-4 w-4 text-primary" />
+                Est. monthly recurring
+              </span>
+              <span className="type-title-s font-mono tabular-nums text-foreground">
+                {formatCurrency(Math.round(monthlyCommitted))}
+              </span>
+            </div>
+            {totalBudget > 0 && (
+              <>
+                <div className="h-2 w-full rounded-full bg-surface-3 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-300"
+                    style={{
+                      width: `${Math.min(100, Math.round((monthlyCommitted / totalBudget) * 100))}%`,
+                    }}
+                  />
                 </div>
-                <p className="text-xs text-muted-foreground tabular-nums mt-0.5 truncate">
-                  {formatCurrency(r.amount)} · {FREQ_LABELS[r.frequency]} · Next{' '}
-                  {format(new Date(r.nextDue), 'dd MMM')}
+                <p className="type-micro text-muted-foreground">
+                  {Math.round((monthlyCommitted / totalBudget) * 100)}% of your{' '}
+                  {formatCurrency(totalBudget)} total budget
                 </p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                {r.isActive && (
-                  <button
-                    type="button"
-                    onClick={() => addNow(r)}
-                    className="h-8 w-8 rounded-lg bg-primary-container text-primary-on-container flex items-center justify-center active:scale-95 transition-transform"
-                    title="Add expense now"
-                  >
-                    <Plus className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => toggle(r)}
-                  className="h-8 w-8 rounded-lg bg-surface-2 text-muted-foreground hover:text-foreground flex items-center justify-center active:scale-95 transition-[transform,color]"
-                >
-                  {r.isActive ? (
-                    <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  ) : (
-                    <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </>
+            )}
+          </Card>
+
+          <div className="space-y-2">
+            {upcomingSorted.map((r) => {
+              const daysLeft = Math.ceil(
+                (new Date(r.nextDue).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+              );
+              const isOverdue = daysLeft < 0;
+              const isTodayDue = daysLeft === 0;
+              return (
+                <div
+                  key={r.id}
+                  className={cn(
+                    'flex items-center justify-between gap-2.5 rounded-tile border px-3.5 py-3 transition-[background-color,border-color,opacity]',
+                    r.isActive
+                      ? 'border-border bg-surface-1'
+                      : 'border-border/60 bg-surface-2 opacity-60'
                   )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remove(r.id)}
-                  className="h-8 w-8 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center active:scale-95 transition-transform"
                 >
-                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </button>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={cn(
+                        'h-10 w-10 rounded-tile flex flex-col items-center justify-center shrink-0 leading-none',
+                        r.isActive
+                          ? 'bg-primary-container text-primary-on-container'
+                          : 'bg-surface-3 text-muted-foreground'
+                      )}
+                    >
+                      <span className="text-[9px] font-bold uppercase">
+                        {format(new Date(r.nextDue), 'MMM')}
+                      </span>
+                      <span className="text-sm font-mono font-bold">
+                        {format(new Date(r.nextDue), 'd')}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="type-label font-semibold text-foreground truncate">{r.vendor}</p>
+                      <p
+                        className={cn(
+                          'type-micro truncate',
+                          !r.isActive
+                            ? 'text-muted-foreground'
+                            : isOverdue
+                            ? 'text-destructive'
+                            : isTodayDue
+                            ? 'text-warning'
+                            : 'text-muted-foreground'
+                        )}
+                      >
+                        {!r.isActive
+                          ? 'Paused'
+                          : isOverdue
+                          ? `${Math.abs(daysLeft)}d overdue`
+                          : isTodayDue
+                          ? 'Due today'
+                          : `In ${daysLeft}d`}{' '}
+                        · {FREQ_LABELS[r.frequency]}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="type-label font-mono tabular-nums font-semibold text-foreground mr-1">
+                      {formatCurrency(r.amount)}
+                    </span>
+                    {r.isActive && (
+                      <button
+                        type="button"
+                        onClick={() => addNow(r)}
+                        className="h-8 px-2.5 rounded-full bg-primary-container text-primary-on-container type-micro font-semibold active:scale-95 transition-transform"
+                      >
+                        Log
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => toggle(r)}
+                      aria-label={r.isActive ? 'Pause recurring bill' : 'Resume recurring bill'}
+                      className="h-8 w-8 rounded-lg bg-surface-2 text-muted-foreground hover:text-foreground flex items-center justify-center active:scale-95 transition-[transform,color]"
+                    >
+                      {r.isActive ? (
+                        <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      ) : (
+                        <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => remove(r.id)}
+                      aria-label="Delete recurring bill"
+                      className="h-8 w-8 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center active:scale-95 transition-transform"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {/* Add Recurring Bottom Sheet */}
+      <Sheet
+        open={adding}
+        onOpenChange={setAdding}
+        title="New recurring bill"
+        subtitle="Auto-fill subscriptions, EMIs, or regular costs"
+        footer={
+          <button
+            type="button"
+            onClick={addNew}
+            className="w-full min-h-[48px] rounded-tile bg-primary text-primary-foreground type-label font-semibold active:scale-[0.99] transition-transform"
+          >
+            Save recurring bill
+          </button>
+        }
+      >
+        <div className="space-y-4 py-1">
+          <FormField label="Vendor / Name" htmlFor="rec-vendor" required>
+            <MobileInput
+              id="rec-vendor"
+              placeholder="e.g. Netflix, Rent, Internet"
+              value={draft.vendor || ''}
+              onChange={(e) => setDraft((p) => ({ ...p, vendor: e.target.value }))}
+            />
+          </FormField>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Amount" htmlFor="rec-amount" required>
+              <MobileInput
+                id="rec-amount"
+                type="number"
+                inputMode="decimal"
+                placeholder="0"
+                value={draft.amount || ''}
+                onChange={(e) => setDraft((p) => ({ ...p, amount: Number(e.target.value) }))}
+              />
+            </FormField>
+            <FormField label="Next due date" htmlFor="rec-date">
+              <MobileInput
+                id="rec-date"
+                type="date"
+                value={draft.nextDue || ''}
+                onChange={(e) => setDraft((p) => ({ ...p, nextDue: e.target.value }))}
+              />
+            </FormField>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="type-label text-muted-foreground px-1">Frequency</span>
+            <ChipRow
+              value={draft.frequency || 'monthly'}
+              onChange={(v) =>
+                setDraft((p) => ({
+                  ...p,
+                  frequency: v as RecurringExpense['frequency'],
+                }))
+              }
+              options={Object.entries(FREQ_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="type-label text-muted-foreground px-1">
+              Category <span className="text-destructive">*</span>
+            </span>
+            <ChipRow
+              value={draft.category || ''}
+              onChange={(val) =>
+                setDraft((p) => ({ ...p, category: val as ExpenseCategory }))
+              }
+              options={categoryService.getVisible().map((cat) => ({
+                value: cat.id,
+                label: cat.label.split(' ')[0],
+                icon: iconMap[cat.iconName] || RepeatIcon,
+                tintColor: cat.gradientFrom,
+              }))}
+            />
+          </div>
+
+          <FormField label="Project code (optional)" htmlFor="rec-proj">
+            <MobileInput
+              id="rec-proj"
+              placeholder="e.g. OPS-2026"
+              value={draft.projectCode || ''}
+              onChange={(e) => setDraft((p) => ({ ...p, projectCode: e.target.value }))}
+            />
+          </FormField>
+
+          <div className="flex items-center justify-between p-3.5 rounded-tile bg-surface-2">
+            <div className="flex items-center gap-2.5">
+              <RefreshCw
+                className={cn(
+                  'h-4 w-4',
+                  draft.isReimbursement ? 'text-primary' : 'text-muted-foreground'
+                )}
+                strokeWidth={1.75}
+              />
+              <div>
+                <p className="type-label font-medium text-foreground">Reimbursable</p>
+                <p className="type-micro text-muted-foreground">Flag logged expenses as claims</p>
               </div>
             </div>
-          );
-        })}
-      </div>
+            <Switch
+              checked={!!draft.isReimbursement}
+              onCheckedChange={(checked) =>
+                setDraft((p) => ({ ...p, isReimbursement: checked }))
+              }
+            />
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }
