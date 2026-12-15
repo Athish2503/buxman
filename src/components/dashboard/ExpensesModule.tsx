@@ -11,6 +11,7 @@ import { walletService } from '@/lib/modules-storage';
 
 interface ExpensesModuleProps {
   expenses: Expense[];
+  initialCategoryFilter?: string;
   onAddExpense: (e: Expense) => void;
   onUpdateExpense: (e: Expense) => void;
   onDeleteExpense: (id: string) => void;
@@ -21,6 +22,7 @@ interface ExpensesModuleProps {
 
 export function ExpensesModule({
   expenses,
+  initialCategoryFilter,
   onAddExpense,
   onUpdateExpense,
   onDeleteExpense,
@@ -131,6 +133,7 @@ export function ExpensesModule({
       <ExpenseList
         expenses={expenses}
         initialFilterType="personal"
+        initialCategoryFilter={initialCategoryFilter}
         flowFilter="debit"
         showTypeTabs={false}
         onUpdateExpense={onUpdateExpense}

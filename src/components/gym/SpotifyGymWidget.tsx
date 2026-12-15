@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
+import { BuxLoading } from '@/components/brand/BuxLoading';
 import {
   spotifyService,
   SpotifyTrack,
@@ -737,9 +738,8 @@ export const SpotifyGymWidget: React.FC<SpotifyGymWidgetProps> = ({
 
                     {/* Playlist Loading State */}
                     {isLoadingPlaylistTracks && (
-                      <div className="py-8 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
-                        <RefreshCw className="w-4 h-4 animate-spin text-success" />
-                        Loading playlist items...
+                      <div className="py-4">
+                        <BuxLoading variant="inline" status="Loading playlist items…" />
                       </div>
                     )}
 

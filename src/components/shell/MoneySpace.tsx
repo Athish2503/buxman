@@ -46,6 +46,8 @@ export function MoneySpace({
   onNavigate,
   onScrollDirection,
 }: MoneySpaceProps) {
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = React.useState<string | undefined>(undefined);
+
   return (
     <Screen
       title="Money"
@@ -68,6 +70,7 @@ export function MoneySpace({
         {activeSubTab === 'expenses' && (
           <ExpensesModule
             expenses={expenses}
+            initialCategoryFilter={selectedCategoryFilter}
             onAddExpense={onAddExpense}
             onUpdateExpense={onUpdateExpense}
             onDeleteExpense={onDeleteExpense}
@@ -100,7 +103,14 @@ export function MoneySpace({
         )}
         {activeSubTab === 'splits' && <SplitsModule />}
         {activeSubTab === 'charts' && (
-          <AnalyticsModule expenses={expenses} onNavigate={onNavigate} />
+          <AnalyticsModule
+            expenses={expenses}
+            onNavigate={onNavigate}
+            onSelectCategory={(catId) => {
+              setSelectedCategoryFilter(catId);
+              onSubTabChange('expenses');
+            }}
+          />
         )}
       </Suspense>
     </Screen>

@@ -403,6 +403,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
           {!currentEx ? (
             <EmptyState
               icon={Dumbbell}
+              mascot
               message="No exercises added yet. Pick an exercise to start logging sets."
               ctaLabel="Add exercise"
               onCta={() => setIsExerciseModalOpen(true)}

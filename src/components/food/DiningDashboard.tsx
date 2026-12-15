@@ -728,6 +728,23 @@ export function DiningDashboard() {
               if (exp) setEditingExperience(exp);
               setExpandedId(null);
             }}
+            onRepeat={() => {
+              const exp = filtered.find(e => e.id === expandedId) || experiences.find(e => e.id === expandedId);
+              if (exp) {
+                haptics.selection();
+                setScannedExperience({
+                  ...exp,
+                  id: crypto.randomUUID(),
+                  visitDate: new Date().toISOString().split('T')[0],
+                  dishes: (exp.dishes || []).map((d) => ({
+                    ...d,
+                    id: crypto.randomUUID(),
+                  })),
+                  createdAt: new Date().toISOString(),
+                });
+              }
+              setExpandedId(null);
+            }}
             onDelete={() => handleDelete(expandedId)}
             onShare={() => {
               const exp = filtered.find(e => e.id === expandedId) || experiences.find(e => e.id === expandedId);

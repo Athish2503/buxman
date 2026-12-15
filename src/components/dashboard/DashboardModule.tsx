@@ -619,6 +619,7 @@ export function DashboardModule({
           {recentGroups.length === 0 ? (
             <EmptyState
               icon={Receipt}
+              mascot
               message="No expenses logged yet. Tap + below to add your first entry."
             />
           ) : (

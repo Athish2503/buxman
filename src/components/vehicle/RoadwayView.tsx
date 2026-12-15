@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { VehicleRate, FuelLog } from '@/types/modules';
 import { RouteTimeline } from './RouteTimeline';
 import { FuelStopSheet } from './FuelStopSheet';
@@ -10,6 +11,7 @@ import { DateFilterOption, filterLogsByDate } from './roadway-utils';
 import { Maximize2, Minimize2, Car, Bike } from 'lucide-react';
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
+import { useBackHandler } from '@/components/ui/m';
 
 interface RoadwayViewProps {
   vehicle: VehicleRate;
@@ -69,12 +71,17 @@ export const RoadwayView: React.FC<RoadwayViewProps> = ({
     return { avgEconomy, totalSpent, totalDist, costPerKm };
   }, [filteredLogs]);
 
-  return (
+  useBackHandler(isFullscreen, () => {
+    setIsFullscreen(false);
+    return true;
+  });
+
+  const content = (
     <div
       className={cn(
         'text-foreground transition-all duration-300 relative',
         isFullscreen
-          ? 'fixed inset-0 z-[9999] overflow-y-auto bg-background p-4 md:p-8'
+          ? 'fixed inset-0 z-[90] overflow-y-auto bg-background p-4 md:p-8'
           : 'space-y-4'
       )}
     >
@@ -190,4 +197,9 @@ export const RoadwayView: React.FC<RoadwayViewProps> = ({
       />
     </div>
   );
+
+  if (isFullscreen && typeof document !== 'undefined') {
+    return createPortal(content, document.body);
+  }
+  return content;
 };

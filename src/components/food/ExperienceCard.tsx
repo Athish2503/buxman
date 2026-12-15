@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   MapPin, Calendar, Star, ThumbsUp, ThumbsDown, 
   Share2, Download, Trash2, Edit, Utensils,
-  ChevronRight, ArrowLeft, Camera, Quote, Copy, Check, FileText
+  ChevronRight, ArrowLeft, Camera, Quote, Copy, Check, FileText, RotateCcw
 } from 'lucide-react';
 import { DiningExperience, Dish } from '@/types/food';
 import { FormattedText } from './FormattedText';
@@ -23,6 +23,7 @@ interface ExperienceCardProps {
   onShare?: () => void;
   onExport?: () => void;
   onEdit?: () => void;
+  onRepeat?: () => void;
   onDelete?: () => void;
   onClose?: () => void;
   isExpanded?: boolean;
@@ -33,6 +34,7 @@ export const ExperienceCard = forwardRef<HTMLDivElement, ExperienceCardProps>(({
   onShare, 
   onExport, 
   onEdit, 
+  onRepeat,
   onDelete, 
   onClose,
   isExpanded = false 
@@ -397,6 +399,18 @@ export const ExperienceCard = forwardRef<HTMLDivElement, ExperienceCardProps>(({
           overallRating: undefined,
         }}
       />
+
+      {onRepeat && (
+        <button
+          type="button"
+          aria-label="Order again"
+          onClick={(e) => { e.stopPropagation(); onRepeat(); }}
+          className="h-12 px-3.5 rounded-tile bg-primary-container text-primary-on-container type-label font-semibold shrink-0 flex items-center gap-1.5 active:scale-95 transition-transform"
+        >
+          <RotateCcw className="h-4 w-4" />
+          <span>Order again</span>
+        </button>
+      )}
 
       <button
         type="button"

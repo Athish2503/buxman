@@ -17,6 +17,7 @@ import { audio } from '@/lib/audio';
 import { shareService } from '@/lib/share-service';
 import { rewardBurst } from '@/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useBackHandler } from '@/components/ui/m';
 
 interface MonthlyWrappedModalProps {
   isOpen: boolean;
@@ -37,6 +38,11 @@ export const MonthlyWrappedModal: React.FC<MonthlyWrappedModalProps> = ({
   const [isPaused, setIsPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [progress, setProgress] = useState(0);
+
+  useBackHandler(isOpen, () => {
+    onClose();
+    return true;
+  });
 
   const startTimeRef = useRef<number>(Date.now());
   const elapsedBeforePauseRef = useRef<number>(0);

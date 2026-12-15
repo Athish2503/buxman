@@ -502,6 +502,7 @@ export function DiningEntryForm({
             {dishes.length === 0 ? (
               <EmptyState
                 icon={Plus}
+                mascot
                 message="Add dishes you tried with photos and ratings (optional)."
                 ctaLabel="Add first dish"
                 onCta={addDish}

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
+import { BuxLoading } from '@/components/brand/BuxLoading';
 
 // Import Leaflet styles
 import 'leaflet/dist/leaflet.css';
@@ -355,6 +356,11 @@ export function LocationPicker({
             )}
           </div>
         </div>
+
+        {/* Searching indicator */}
+        {isSearching && (
+          <BuxLoading variant="inline" status="Searching places…" className="mt-2" />
+        )}
 
         {/* Floating Suggestions Dropdown */}
         {showSuggestions && suggestions.length > 0 && (

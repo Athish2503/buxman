@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Camera as CameraIcon,
@@ -218,9 +219,11 @@ export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
   return (
     <div className="space-y-5">
       {/* Local OCR scanning overlay */}
-      <AnimatePresence>
-        {isOcrActive && ocrScanningReceipt && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {isOcrActive && ocrScanningReceipt && (
+              <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -273,7 +276,9 @@ export function ReceiptWallet({ onAddExpense }: ReceiptWalletProps) {
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body
+        )}
 
       {/* Header */}
       <div className="flex items-center justify-between gap-4">

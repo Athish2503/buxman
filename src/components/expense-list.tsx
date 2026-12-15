@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { format, isToday, isYesterday } from 'date-fns';
 import {
   Search,
@@ -36,6 +36,7 @@ import {
 interface ExpenseListProps {
   expenses: Expense[];
   initialFilterType?: 'all' | 'personal' | 'reimbursable';
+  initialCategoryFilter?: string;
   flowFilter?: 'all' | 'debit' | 'credit';
   showTypeTabs?: boolean;
   title?: string;
@@ -61,6 +62,7 @@ const STATUS_DOT: Record<ExpenseStatus, { color: string; label: string }> = {
 export function ExpenseList({
   expenses,
   initialFilterType = 'all',
+  initialCategoryFilter,
   flowFilter = 'all',
   onUpdateExpense,
   onDeleteExpense,
@@ -79,7 +81,13 @@ export function ExpenseList({
   };
 
   const [search, setSearch] = useState('');
-  const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [filterCategory, setFilterCategory] = useState<string>(initialCategoryFilter || 'all');
+
+  useEffect(() => {
+    if (initialCategoryFilter) {
+      setFilterCategory(initialCategoryFilter);
+    }
+  }, [initialCategoryFilter]);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterDateRange, setFilterDateRange] = useState<'all' | '7d' | '30d'>('all');
   const [filterTripId, setFilterTripId] = useState<string>('all');

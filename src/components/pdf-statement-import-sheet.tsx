@@ -37,6 +37,7 @@ import {
   EmptyState,
 } from '@/components/ui/m';
 import { BuxLoading } from '@/components/brand/BuxLoading';
+import { Bux } from '@/components/brand/Bux';
 import { Switch } from '@/components/ui/switch';
 
 interface PdfPickerPlugin {
@@ -64,6 +65,7 @@ export function PdfStatementImportSheet({
   const [isParsing, setIsParsing] = useState(false);
   const [fileName, setFileName] = useState<string>('');
   const [parseResult, setParseResult] = useState<PdfStatementParseResult | null>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
   const [rows, setRows] = useState<ParsedStatementRow[]>([]);
   const [filter, setFilter] = useState<FilterMode>('all');
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
@@ -80,6 +82,7 @@ export function PdfStatementImportSheet({
     setIsParsing(false);
     setFileName('');
     setParseResult(null);
+    setParseError(null);
     setRows([]);
     setFilter('all');
     setEditingRowId(null);
@@ -102,6 +105,7 @@ export function PdfStatementImportSheet({
     setIsParsing(true);
     setFileName(file.name);
     setParseResult(null);
+    setParseError(null);
     setRows([]);
 
     try {
@@ -118,9 +122,16 @@ export function PdfStatementImportSheet({
       }
     } catch (err) {
       console.error('[PdfImport] Failed to parse PDF:', err);
+      const msg = err instanceof Error ? err.message : String(err);
+      const isPassword = /password|encrypt/i.test(msg);
+      setParseError(
+        isPassword
+          ? 'This PDF is password-protected. Export or print an unlocked copy without a password, then try again.'
+          : 'Could not read transactions from this PDF. Make sure it is an unencrypted PhonePe, GPay, or Paytm UPI statement.'
+      );
       setIsParsing(false);
       haptics.error();
-      toast.error('Could not read PDF. Ensure it is an unencrypted UPI statement.');
+      toast.error(isPassword ? 'PDF is password-protected' : 'Could not read PDF');
     }
   };
 
@@ -316,7 +327,7 @@ export function PdfStatementImportSheet({
         }
       >
         {/* Initial Picker State */}
-        {!isParsing && !parseResult && (
+        {!isParsing && !parseResult && !parseError && (
           <div className="space-y-4 pt-2">
             <Card
               interactive
@@ -375,16 +386,24 @@ export function PdfStatementImportSheet({
           </div>
         )}
 
-        {/* Empty Parse State */}
-        {!isParsing && parseResult && rows.length === 0 && (
-          <div className="pt-6">
-            <EmptyState
-              icon={AlertCircle}
-              mascot
-              message="No completed transactions were found in this PDF."
-              ctaLabel="Try another PDF"
-              onCta={() => void openPdfPicker()}
-            />
+        {/* Parse Error / Zero-Transactions Recovery State */}
+        {!isParsing && (parseError || (parseResult && rows.length === 0)) && (
+          <div className="pt-6 flex flex-col items-center text-center px-4">
+            <Bux pose="error" size={132} surface="surface" decorative className="mb-3" />
+            <p className="type-title-s text-foreground">
+              {parseError ? 'Could not read statement' : 'No transactions found'}
+            </p>
+            <p className="type-body text-muted-foreground mt-1.5 max-w-[300px]">
+              {parseError ||
+                'No completed UPI transactions matched in this PDF. Try exporting a fresh unencrypted statement from PhonePe, GPay, or Paytm.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void openPdfPicker()}
+              className="mt-5 min-h-[48px] px-6 rounded-full bg-primary-container text-primary-on-container type-label font-semibold active:scale-[0.97] transition-transform"
+            >
+              Try another PDF
+            </button>
           </div>
         )}
 

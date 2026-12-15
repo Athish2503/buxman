@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Clapperboard, Plus, Search, Film, Tv, Star, Edit2, Trash2, 
@@ -8,7 +9,7 @@ import {
   FolderHeart, Bookmark, Layers
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/m';
+import { EmptyState, useBackHandler } from '@/components/ui/m';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -101,6 +102,11 @@ export function MediaDashboard() {
   // Surprise Me modal
   const [surpriseItem, setSurpriseItem]   = useState<MediaRecommendation | null>(null);
   const [isSurpriseOpen, setIsSurpriseOpen] = useState(false);
+
+  useBackHandler(isSurpriseOpen, () => {
+    setIsSurpriseOpen(false);
+    return true;
+  });
   const [isShuffling, setIsShuffling]     = useState(false);
 
   const handlePickDifferent = () => {
@@ -1407,9 +1413,11 @@ export function MediaDashboard() {
       </AlertDialog>
 
       {/* ── Surprise Me Modal ──────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {isSurpriseOpen && surpriseItem && (
-          <div className="fixed inset-0 z-[9999] grid place-items-center p-3 sm:p-4 pointer-events-auto overflow-hidden">
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {isSurpriseOpen && surpriseItem && (
+              <div className="fixed inset-0 z-[90] grid place-items-center p-3 sm:p-4 pointer-events-auto overflow-hidden">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1556,7 +1564,9 @@ export function MediaDashboard() {
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 }

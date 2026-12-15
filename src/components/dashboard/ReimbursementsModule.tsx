@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { format } from 'date-fns';
-import { FileText, Check, ArrowRight, ArrowLeft, AlertTriangle } from 'lucide-react';
+import { FileText, Check, ArrowRight, ArrowLeft, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { triggerBuxMilestone } from '@/lib/bux-milestone';
 import { Expense } from '@/types/expense';
 import { ExpenseList } from '@/components/expense-list';
 import { SentReportsList } from '@/components/sent-reports-list';
@@ -175,14 +176,41 @@ export function ReimbursementsModule({
                 </p>
               </div>
               {claims.length > 0 && (
-                <button
-                  type="button"
-                  onClick={openReportWizard}
-                  className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground type-label font-semibold flex items-center gap-1.5 shadow-glow active:scale-95 transition-transform shrink-0"
-                >
-                  <FileText className="h-4 w-4" />
-                  <span>Generate report</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {pending + approved > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const eligible = claims
+                          .filter((c) => c.status === 'pending' || c.status === 'approved')
+                          .map((c) => c.id);
+                        if (eligible.length === 0) return;
+                        haptics.success();
+                        onBatchStatus(eligible, 'reimbursed');
+                        toast.success(`Marked ${eligible.length} ${eligible.length === 1 ? 'claim' : 'claims'} reimbursed`);
+                        triggerBuxMilestone({
+                          type: 'claim-reimbursed',
+                          title: 'Claims reimbursed!',
+                          subtitle: `${eligible.length} ${eligible.length === 1 ? 'claim' : 'claims'} marked reimbursed.`,
+                          confetti: true,
+                          repeat: true,
+                        });
+                      }}
+                      className="min-h-[44px] px-3.5 rounded-full bg-surface-2 text-foreground type-label font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-success" />
+                      <span>Mark all reimbursed</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={openReportWizard}
+                    className="min-h-[44px] px-4 rounded-full bg-primary text-primary-foreground type-label font-semibold flex items-center gap-1.5 shadow-glow active:scale-95 transition-transform"
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span>Generate report</span>
+                  </button>
+                </div>
               )}
             </div>
 
@@ -340,6 +368,57 @@ export function ReimbursementsModule({
                 </span>
               </div>
             </Card>
+
+            {/* Claim Readiness Checklist */}
+            {(() => {
+              const missingReceipts = selectedClaims.filter((c) => !c.receiptImage).length;
+              const hasBilling =
+                Boolean(settings.billedTo?.name?.trim()) &&
+                Boolean(settings.billedFrom?.name?.trim());
+              const checks = [
+                {
+                  ok: missingReceipts === 0,
+                  label:
+                    missingReceipts === 0
+                      ? 'All selected claims have receipts'
+                      : `${missingReceipts} ${missingReceipts === 1 ? 'claim' : 'claims'} missing receipt photo`,
+                },
+                {
+                  ok: hasBilling,
+                  label: hasBilling
+                    ? 'Organization & billing details set'
+                    : 'Set Submitted To / From names in Settings',
+                },
+                {
+                  ok: qualityWarnings.length === 0,
+                  label:
+                    qualityWarnings.length === 0
+                      ? 'All vendor & amount details look clean'
+                      : `${qualityWarnings.length} ${qualityWarnings.length === 1 ? 'item needs' : 'items need'} review`,
+                },
+              ];
+              return (
+                <Card tonal="surface-2" className="space-y-2">
+                  <p className="type-micro text-muted-foreground uppercase tracking-wider">
+                    Readiness checklist
+                  </p>
+                  <div className="space-y-1.5">
+                    {checks.map((chk) => (
+                      <div key={chk.label} className="flex items-center gap-2 type-label">
+                        {chk.ok ? (
+                          <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
+                        ) : (
+                          <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
+                        )}
+                        <span className={chk.ok ? 'text-foreground' : 'text-warning'}>
+                          {chk.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              );
+            })()}
 
             {qualityWarnings.length > 0 && (
               <div className="rounded-tile border border-warning/40 bg-warning/10 p-3 space-y-1.5">

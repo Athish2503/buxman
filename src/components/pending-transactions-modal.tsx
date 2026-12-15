@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Receipt, Check, X, Sparkles, Building2, MoreHorizontal, AlertCircle, QrCode } from 'lucide-react';
 import { useTransactionStore } from '@/lib/useTransactionStore';
@@ -13,6 +14,7 @@ import { ExpenseSplit } from '@/types/split';
 import { settingsService } from '@/lib/settings';
 import QRCode from 'qrcode';
 import { toast } from '@/lib/toast';
+import { useBackHandler } from '@/components/ui/m';
 
 interface PendingTransactionsModalProps {
   onAddExpense: (expense: Expense) => void;
@@ -135,9 +137,16 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
     updateTransaction(pendingTx.id, { status: 'ignored' });
   };
 
-  return (
+  useBackHandler(true, () => {
+    handleDismiss();
+    return true;
+  });
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:px-4 bg-black/55 backdrop-blur-md overflow-hidden">
+      <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center sm:px-4 bg-black/55 backdrop-blur-md overflow-hidden">
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 24 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -402,6 +411,7 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
           </AnimatePresence>
         </motion.div>
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

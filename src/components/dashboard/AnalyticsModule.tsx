@@ -43,6 +43,7 @@ import {
 interface AnalyticsModuleProps {
   expenses: Expense[];
   onNavigate: (tab: any) => void;
+  onSelectCategory?: (categoryId: string) => void;
 }
 
 type PeriodFilter = 'W' | 'M' | '3M' | 'Y';
@@ -81,7 +82,7 @@ function exportCSV(expenses: Expense[]) {
   URL.revokeObjectURL(url);
 }
 
-export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) {
+export function AnalyticsModule({ expenses, onNavigate, onSelectCategory }: AnalyticsModuleProps) {
   const [period, setPeriod] = useState<PeriodFilter>('M');
   const [isWrappedOpen, setIsWrappedOpen] = useState(false);
 
@@ -159,6 +160,7 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
     return (
       <EmptyState
         icon={BarChart3}
+        mascot
         message="Add a few expenses to unlock spending charts and insights."
         ctaLabel="Go to Expenses"
         onCta={() => onNavigate('expenses')}
@@ -253,7 +255,16 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
         ) : (
           <div className="space-y-3">
             {categoryBars.map((b) => (
-              <div key={b.id} className="space-y-1.5">
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => {
+                  haptics.selection();
+                  if (onSelectCategory) onSelectCategory(b.id);
+                  else onNavigate('expenses');
+                }}
+                className="w-full text-left space-y-1.5 rounded-tile p-1.5 -mx-1.5 hover:bg-surface-2/60 active:scale-[0.99] transition-all"
+              >
                 <div className="flex items-center justify-between type-label">
                   <span className="text-foreground font-medium truncate">
                     {b.cfg.label}
@@ -271,7 +282,7 @@ export function AnalyticsModule({ expenses, onNavigate }: AnalyticsModuleProps) 
                     }}
                   />
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}

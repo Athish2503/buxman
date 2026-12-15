@@ -244,6 +244,7 @@ export function SplitsModule() {
 
   const handleMarkSplitPaid = (unpaid: UnpaidSplit, contactId: string, silent = false) => {
     haptics.light();
+    const prevSnapshot = structuredClone(unpaid.expense);
     const updated = { ...unpaid.expense };
     if (!updated.split) return;
     if (unpaid.type === 'you_lent') {
@@ -259,7 +260,16 @@ export function SplitsModule() {
     storageService.updateExpense(updated);
     if (!silent) {
       haptics.success();
-      toast.success('Marked as settled');
+      toast.success('Marked as settled', {
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            haptics.light();
+            storageService.updateExpense(prevSnapshot);
+            toast.info('Settlement undone');
+          },
+        },
+      });
       triggerBuxMilestone({
         type: 'split-settled',
         title: 'Split settled!',
@@ -270,8 +280,18 @@ export function SplitsModule() {
   };
 
   const handleSettleAllForPerson = (person: PersonBalance) => {
+    const snapshots = person.unpaidExpenses.map((u) => structuredClone(u.expense));
     haptics.success();
-    toast.success(`Settled all with ${person.contactName}`);
+    toast.success(`Settled all with ${person.contactName}`, {
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          haptics.light();
+          snapshots.forEach((snap) => storageService.updateExpense(snap));
+          toast.info(`Restored balances with ${person.contactName}`);
+        },
+      },
+    });
     triggerBuxMilestone({
       type: 'split-settled',
       title: 'Split settled!',

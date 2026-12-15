@@ -14,6 +14,7 @@ import { MediaRecommendation, CustomMediaList } from '@/types/media';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
+import { useBackHandler } from '@/components/ui/m';
 
 const COLOR_PRESETS = [
   { key: 'purple', label: 'Purple', bg: 'bg-purple-500/20 text-purple-400 border-purple-500/40' },
@@ -55,6 +56,11 @@ export function ManageListsModal({
     setLists(mediaService.getCustomLists());
     onListsChanged?.();
   };
+
+  useBackHandler(open, () => {
+    onOpenChange(false);
+    return true;
+  });
 
   useEffect(() => {
     if (open) {
