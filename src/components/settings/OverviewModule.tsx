@@ -19,6 +19,7 @@ import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Card, ListRow, SegmentedControl } from '@/components/ui/m';
+import { Bux } from '@/components/brand/Bux';
 
 interface OverviewModuleProps {
   onNavigate: (tab: any) => void;
@@ -264,6 +265,15 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
           />
         </div>
       </section>
+
+      {/* About Buxman */}
+      <Card className="flex items-center gap-3.5 py-3">
+        <Bux pose="idle" size={56} surface="surface" interactive label="Tap Bux" className="shrink-0" />
+        <div className="min-w-0">
+          <p className="type-title-s text-foreground">Buxman</p>
+          <p className="type-micro text-muted-foreground">Tap Bux anytime for a quick coin bounce.</p>
+        </div>
+      </Card>
     </div>
   );
 }

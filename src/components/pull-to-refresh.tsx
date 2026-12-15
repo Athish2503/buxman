@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { RefreshCw } from 'lucide-react';
 import { haptics } from '@/lib/haptics';
+import { Bux } from '@/components/brand/Bux';
 
 interface PullToRefreshProps {
   onRefresh: () => Promise<void>;
@@ -71,6 +71,8 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
     lockedAxisRef.current = null;
   };
 
+  const progress = Math.min(1, pullDistance / pullThreshold);
+
   return (
     <div
       onTouchStart={handleTouchStart}
@@ -81,21 +83,39 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
     >
       <motion.div
         style={{
-          height: isRefreshing ? 50 : pullDistance,
-          opacity: isRefreshing ? 1 : pullDistance / pullThreshold,
+          height: isRefreshing ? 64 : pullDistance,
+          opacity: isRefreshing ? 1 : progress,
         }}
         className="flex items-center justify-center overflow-hidden bg-primary/5"
       >
         <motion.div
-          animate={isRefreshing ? { rotate: 360 } : { rotate: (pullDistance / pullThreshold) * 180 }}
-          transition={isRefreshing ? { repeat: Infinity, duration: 1, ease: "linear" } : {}}
+          animate={
+            isRefreshing
+              ? { y: 0, scale: 1 }
+              : {
+                  y: (1 - progress) * 20,
+                  scale: 0.72 + progress * 0.28,
+                }
+          }
+          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+          className="flex items-center gap-2"
         >
-          <RefreshCw className={isRefreshing ? "text-primary h-5 w-5" : "text-muted-foreground h-5 w-5"} />
+          <Bux
+            pose={isRefreshing ? 'loading' : 'idle'}
+            size={44}
+            surface="surface"
+            decorative
+          />
+          {!isRefreshing && progress >= 1 && (
+            <span className="text-xs font-semibold text-primary animate-fade-in">
+              Release to refresh
+            </span>
+          )}
         </motion.div>
       </motion.div>
       
       <motion.div
-        animate={{ y: isRefreshing ? 50 : pullDistance }}
+        animate={{ y: isRefreshing ? 64 : pullDistance }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
       >
         {children}

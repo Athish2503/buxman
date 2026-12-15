@@ -12,6 +12,7 @@ import confetti from 'canvas-confetti';
 import { AVATAR_ICON_OPTIONS, UserAvatarIcon } from '@/lib/avatar-icons';
 import { Switch } from '@/components/ui/switch';
 import { ChipRow, FormField, MobileInput, Card, useBackHandler } from '@/components/ui/m';
+import { Bux } from '@/components/brand/Bux';
 
 interface OnboardingProps {
   onComplete: () => void;
@@ -127,8 +128,14 @@ export function Onboarding({ onComplete }: OnboardingProps) {
       <div className="flex-1 flex flex-col justify-start pt-4 py-6 overflow-y-auto no-scrollbar">
         {step === 0 && (
           <div className="space-y-6 text-center">
-            <div className="mx-auto h-20 w-20 rounded-card bg-surface-1 shadow-glow flex items-center justify-center">
-              <img src="/logo.png" alt="Buxman" className="h-12 w-12 object-contain" />
+            <div className="mx-auto flex items-center justify-center">
+              <Bux
+                pose="idle"
+                size={120}
+                surface="surface"
+                interactive
+                label="Tap Bux to say hi"
+              />
             </div>
             <div className="space-y-2">
               <h1 className="type-title-l text-foreground">Welcome to Buxman</h1>

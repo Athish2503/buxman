@@ -5,6 +5,7 @@ import { MonthlyWrappedData } from '@/lib/wrapped-service';
 import { WrappedCopyInsights } from '../wrapped-copy';
 import { formatEditorialCurrency, useCountUp } from '../wrapped-utils';
 import { UserAvatarIcon } from '@/lib/avatar-icons';
+import { Bux } from '@/components/brand/Bux';
 import { MOTION_EASE } from '../wrapped-theme';
 
 interface WrappedSlideCoverProps {
@@ -23,14 +24,17 @@ export const WrappedSlideCover: React.FC<WrappedSlideCoverProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-center text-center h-full px-2 space-y-6 text-white">
-      {/* Avatar */}
+      {/* Mascot Celebrate */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
         transition={{ duration: 0.25, ease: MOTION_EASE }}
       >
-        <div className="w-16 h-16 rounded-full bg-white/15 ring-2 ring-white/25 flex items-center justify-center">
-          <UserAvatarIcon iconId={data.avatarIcon} className="w-8 h-8 text-white" />
+        <div className="relative flex items-center justify-center">
+          <Bux pose="celebrate" size={112} surface="indigo" decorative />
+          <div className="absolute -bottom-1 -right-2 w-8 h-8 rounded-full bg-white/20 ring-2 ring-white/30 flex items-center justify-center backdrop-blur-sm">
+            <UserAvatarIcon iconId={data.avatarIcon} className="w-4 h-4 text-white" />
+          </div>
         </div>
       </motion.div>
 

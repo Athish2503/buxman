@@ -8,7 +8,17 @@ import {
   resetBuxMilestonesForTest,
 } from '@/lib/bux-milestone';
 
-const POSES: BuxPose[] = ['splash', 'idle', 'loading', 'empty', 'success'];
+const POSES: BuxPose[] = [
+  'splash',
+  'idle',
+  'loading',
+  'empty',
+  'success',
+  'error',
+  'locked',
+  'listening',
+  'celebrate',
+];
 const THEMES = ['light', 'dark', 'dark true-black'] as const;
 
 test('Bux renders all 5 poses across light, dark, and true-black themes with static snapshots', () => {
@@ -40,8 +50,8 @@ test('Bux renders all 5 poses across light, dark, and true-black themes with sta
       }
 
       if (pose === 'loading') {
-        assert.ok(html.includes('cx="66"'), 'loading pose should render 3-coin juggle');
-        assert.ok(html.includes('rx="6" ry="5"'), 'loading pose should render o-mouth');
+        assert.ok(html.includes('x="62"'), 'loading pose should render peek-a-boo paws');
+        assert.ok(html.includes('y="162"'), 'loading pose should render front pocket ledge');
       }
 
       if (pose === 'empty') {

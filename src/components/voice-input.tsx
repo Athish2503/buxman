@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import FinancialNotification from '@/lib/financial-notifications';
 import { permissions } from '@/lib/permissions';
 import { nlpEngine, ParsedNLPData } from '@/lib/nlp-engine';
+import { Bux } from '@/components/brand/Bux';
 
 interface VoiceInputProps {
   onParse: (data: ParsedNLPData) => void;
@@ -269,17 +270,8 @@ export function VoiceInput({ onParse, autoStart }: VoiceInputProps) {
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
               className="fixed bottom-24 left-4 right-4 mx-auto max-w-sm glass p-4 rounded-2xl border border-primary/20 shadow-2xl z-[100] text-center"
             >
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <div className="flex gap-1">
-                  {[1, 2, 3].map(i => (
-                    <motion.div
-                      key={i}
-                      animate={{ height: [4, 12, 4] }}
-                      transition={{ repeat: Infinity, duration: 0.6, delay: i * 0.1 }}
-                      className="w-1 bg-primary rounded-full"
-                    />
-                  ))}
-                </div>
+              <div className="flex flex-col items-center justify-center gap-1.5 mb-2">
+                <Bux pose="listening" size={64} surface="surface" decorative />
                 <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Listening...</span>
               </div>
               <p className="text-xs font-medium line-clamp-2">

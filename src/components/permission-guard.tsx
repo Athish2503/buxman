@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Shield } from 'lucide-react';
 import { permissions, PermissionStatus } from '@/lib/permissions';
+import { Bux } from '@/components/brand/Bux';
 import { haptics } from '@/lib/haptics';
 import { metaService } from '@/lib/recurring';
 
@@ -47,8 +47,8 @@ export function PermissionGuard({ children }: PermissionGuardProps) {
 
   return (
     <div className="fixed inset-0 z-[5000] bg-background flex flex-col items-center justify-center px-6 text-center">
-      <div className="h-20 w-20 rounded-card bg-primary-container text-primary-on-container flex items-center justify-center mb-6 shadow-glow">
-        <Shield className="h-10 w-10" strokeWidth={1.6} />
+      <div className="mb-4">
+        <Bux pose="locked" size={132} surface="surface" decorative />
       </div>
       <h1 className="type-title-m text-foreground">Permissions needed</h1>
       <p className="type-body text-muted-foreground mt-2 max-w-[280px]">

@@ -38,6 +38,7 @@ import { haptics } from '@/lib/haptics';
 import { cn, rewardBurst } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import { VoiceInput } from './voice-input';
+import { BuxLoading } from '@/components/brand/BuxLoading';
 import { localIntelligence } from '@/lib/intelligence';
 import { contactService } from '@/lib/contact-service';
 import { ExpenseSplit } from '@/types/split';
@@ -518,6 +519,9 @@ export function ExpenseForm({
         }
       >
         <div className="space-y-5 pt-1">
+          {isScanningOcr && (
+            <BuxLoading variant="inline" status="Scanning receipt…" />
+          )}
           {/* Debit / Credit Segmented Control */}
           <div className="max-w-[220px] mx-auto">
             <SegmentedControl

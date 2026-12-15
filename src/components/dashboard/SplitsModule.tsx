@@ -242,7 +242,7 @@ export function SplitsModule() {
     return () => clearTimeout(t);
   }, [settlePerson, tempUpiId, settleAmount, settings]);
 
-  const handleMarkSplitPaid = (unpaid: UnpaidSplit, contactId: string) => {
+  const handleMarkSplitPaid = (unpaid: UnpaidSplit, contactId: string, silent = false) => {
     haptics.light();
     const updated = { ...unpaid.expense };
     if (!updated.split) return;
@@ -257,22 +257,28 @@ export function SplitsModule() {
       updated.split = { ...updated.split, userPaid: true };
     }
     storageService.updateExpense(updated);
-    haptics.success();
-    toast.success('Marked as settled');
-    triggerBuxMilestone({
-      type: 'split-settled',
-      title: 'Split settled!',
-      subtitle: 'Balance marked as paid.',
-    });
+    if (!silent) {
+      haptics.success();
+      toast.success('Marked as settled');
+      triggerBuxMilestone({
+        type: 'split-settled',
+        title: 'Split settled!',
+        subtitle: 'Balance marked as paid.',
+        confetti: true,
+      });
+    }
   };
 
   const handleSettleAllForPerson = (person: PersonBalance) => {
+    haptics.success();
+    toast.success(`Settled all with ${person.contactName}`);
     triggerBuxMilestone({
       type: 'split-settled',
       title: 'Split settled!',
       subtitle: `All squared up with ${person.contactName}.`,
+      confetti: true,
     });
-    person.unpaidExpenses.forEach((u) => handleMarkSplitPaid(u, person.contactId));
+    person.unpaidExpenses.forEach((u) => handleMarkSplitPaid(u, person.contactId, true));
     setSettlePerson(null);
     setActivePersonId(null);
   };

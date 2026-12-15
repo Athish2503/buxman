@@ -3,6 +3,7 @@ import { ShieldCheck, Fingerprint, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Capacitor } from '@capacitor/core';
 import { biometrics } from '@/lib/biometrics';
+import { Bux } from '@/components/brand/Bux';
 import { Button } from '@/components/ui/button';
 import { haptics } from '@/lib/haptics';
 
@@ -16,6 +17,7 @@ interface BiometricLockProps {
 export function BiometricLock({ children, enabled, deferPrompt = false }: BiometricLockProps) {
   const [isLocked, setIsLocked] = useState(enabled);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [authFailed, setAuthFailed] = useState(false);
   const isAuthenticatingRef = useRef(false);
   const lastAuthTime = useRef<number>(0);
 
@@ -78,18 +80,22 @@ export function BiometricLock({ children, enabled, deferPrompt = false }: Biomet
     if (isAuthenticatingRef.current) return;
     
     setIsAuthenticating(true);
+    setAuthFailed(false);
     isAuthenticatingRef.current = true;
     try {
       const success = await biometrics.authenticate();
       if (success) {
         lastAuthTime.current = Date.now();
         setIsLocked(false);
+        setAuthFailed(false);
         haptics.success();
       } else {
+        setAuthFailed(true);
         haptics.error();
       }
     } catch (error) {
       console.error('Auth error:', error);
+      setAuthFailed(true);
       if (!Capacitor.isNativePlatform()) setIsLocked(false);
     } finally {
       setIsAuthenticating(false);
@@ -103,10 +109,17 @@ export function BiometricLock({ children, enabled, deferPrompt = false }: Biomet
 
   return (
     <div className="fixed inset-0 z-[10000] bg-background flex flex-col items-center justify-center px-6 text-center">
-      <div className="h-20 w-20 rounded-card bg-primary-container text-primary-on-container flex items-center justify-center mb-6 shadow-glow">
-        <Fingerprint className="h-10 w-10" strokeWidth={1.6} />
+      <div className="mb-4">
+        <Bux
+          pose={authFailed ? 'error' : 'locked'}
+          size={132}
+          surface="surface"
+          decorative
+        />
       </div>
-      <h1 className="type-title-m text-foreground">Buxman is locked</h1>
+      <h1 className="type-title-m text-foreground">
+        {authFailed ? 'Verification failed' : 'Buxman is locked'}
+      </h1>
       <p className="type-body text-muted-foreground mt-2 max-w-[260px]">
         Verify your identity to access your finances.
       </p>

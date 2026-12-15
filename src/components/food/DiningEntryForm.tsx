@@ -14,6 +14,7 @@ import { DishEditor } from './DishEditor';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { LocationPicker } from './LocationPicker';
+import { BuxLoading } from '@/components/brand/BuxLoading';
 import {
   FullScreenSheet,
   ChipRow,
@@ -385,6 +386,9 @@ export function DiningEntryForm({
           </div>
         }
       >
+        {isScanningBill && (
+          <BuxLoading variant="inline" status="Scanning bill for dishes & total…" className="mb-4" />
+        )}
         {step === 1 && (
           <div className="space-y-5 pt-1">
             <FormField

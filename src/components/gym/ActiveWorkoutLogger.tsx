@@ -11,7 +11,6 @@ import {
   Music,
   X,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { WorkoutLog, LoggedExercise, ExerciseSet, Exercise } from '@/types/gym';
 import { gymService } from '@/lib/gym-storage';
 import { haptics } from '@/lib/haptics';
@@ -229,13 +228,13 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
     isTerminatingRef.current = true;
     gymService.saveWorkoutLog(completed);
-    confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     haptics.heavy();
     toast.success('Workout completed!');
     triggerBuxMilestone({
       type: 'workout-finished',
       title: 'Workout complete!',
       subtitle: 'Great session logged.',
+      confetti: true,
     });
     onFinish();
   };

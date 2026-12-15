@@ -32,7 +32,7 @@ export function EmptyState({
     >
       {mascot ? (
         <div className="mb-3">
-          <Bux pose="empty" size={140} surface="surface" decorative />
+          <Bux pose="empty" size={140} surface="surface" decorative interactive />
         </div>
       ) : (
         <div

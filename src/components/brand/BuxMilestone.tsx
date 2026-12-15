@@ -1,17 +1,38 @@
 import { useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { Bux } from './Bux';
 import { haptics } from '@/lib/haptics';
 import type { MilestonePayload } from '@/lib/bux-milestone';
 
+function canPlayConfetti(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+  try {
+    const raw = localStorage.getItem('reimburse_settings_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw) as { reduceEffects?: boolean };
+      if (parsed?.reduceEffects) return false;
+    }
+  } catch {
+    // Ignore malformed settings
+  }
+  return true;
+}
+
 export function BuxMilestoneHost() {
   const [active, setActive] = useState<MilestonePayload | null>(null);
+  const [triggerKey, setTriggerKey] = useState(0);
 
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<MilestonePayload>).detail;
       if (detail?.type) {
         haptics.success();
+        if (detail.confetti && canPlayConfetti()) {
+          confetti({ particleCount: 70, spread: 65, origin: { y: 0.72 } });
+        }
+        setTriggerKey((k) => k + 1);
         setActive(detail);
       }
     };
@@ -50,7 +71,7 @@ export function BuxMilestoneHost() {
 
         <div className="shrink-0">
           <Bux
-            key={active.type}
+            key={`${active.type}-${triggerKey}`}
             pose="success"
             size={84}
             surface="surface"

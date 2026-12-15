@@ -17,6 +17,7 @@ import {
   Fingerprint,
 } from 'lucide-react';
 import { Expense } from '@/types/expense';
+import { Bux } from '@/components/brand/Bux';
 import {
   cn,
   calculateUserShare,
@@ -413,16 +414,26 @@ export function DashboardModule({
           </div>
 
           {totalBudget > 0 && (
-            <div className="mt-4 space-y-1.5">
-              <div className="h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-white transition-all duration-500"
-                  style={{ width: `${budgetPct}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between type-micro text-white/75 font-mono tabular-nums">
-                <span>{budgetPct}% of budget used</span>
-                <span>{formatCompactCurrency(totalBudget, currency)} limit</span>
+            <div className="mt-4 flex items-center gap-3">
+              <Bux
+                pose={budgetPct >= 85 ? 'error' : 'idle'}
+                size={40}
+                surface="indigo"
+                interactive
+                decorative
+                className="shrink-0"
+              />
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-white transition-all duration-500"
+                    style={{ width: `${budgetPct}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between type-micro text-white/75 font-mono tabular-nums">
+                  <span>{budgetPct}% of budget used</span>
+                  <span>{formatCompactCurrency(totalBudget, currency)} limit</span>
+                </div>
               </div>
             </div>
           )}

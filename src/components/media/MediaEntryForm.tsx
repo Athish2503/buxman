@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Film, Tv, Check, Search, Loader2, FolderHeart, Plus } from 'lucide-react';
+import { Film, Tv, Check, Search, FolderHeart, Plus } from 'lucide-react';
+import { BuxLoading } from '@/components/brand/BuxLoading';
 import { Textarea } from '@/components/ui/textarea';
 import { mediaService } from '@/lib/media-service';
 import { MediaRecommendation, MediaPlatform, CustomMediaList } from '@/types/media';
@@ -252,12 +253,12 @@ export function MediaEntryForm({
                 triggerSearch(e.target.value);
               }}
               placeholder="Search movies, series, anime…"
-              className="pl-10 pr-10"
+              className="pl-10 pr-4"
             />
-            {isSearching && (
-              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-primary" />
-            )}
           </div>
+          {isSearching && (
+            <BuxLoading variant="inline" status="Searching movies & shows…" className="mt-2" />
+          )}
         </FormField>
 
         {/* OMDb Poster Suggestions */}
