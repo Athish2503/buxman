@@ -14,22 +14,27 @@ export interface EmptyStateProps {
   className?: string;
 }
 
-export function EmptyState({
-  icon: Icon,
-  message,
-  ctaLabel,
-  onCta,
-  tintColor,
-  mascot = false,
-  className,
-}: EmptyStateProps) {
-  return (
-    <div
-      className={cn(
-        'flex flex-col items-center justify-center text-center py-10 px-6 rounded-card bg-surface-1',
-        className
-      )}
-    >
+export const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
+  function EmptyState(
+    {
+      icon: Icon,
+      message,
+      ctaLabel,
+      onCta,
+      tintColor,
+      mascot = false,
+      className,
+    },
+    ref
+  ) {
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          'flex flex-col items-center justify-center text-center py-10 px-6 rounded-card bg-surface-1',
+          className
+        )}
+      >
       {mascot ? (
         <div className="mb-3">
           <Bux pose="empty" size={140} surface="surface" decorative interactive />
@@ -58,6 +63,7 @@ export function EmptyState({
           {ctaLabel}
         </button>
       )}
-    </div>
-  );
-}
+      </div>
+    );
+  }
+);
