@@ -1,7 +1,18 @@
-import { AppSettings, BudgetGoal } from '@/types/expense';
+import { AppSettings, BudgetGoal, HomeWidgetConfig } from '@/types/expense';
 import { storageEngine } from '@/lib/storage-engine';
 
 const SETTINGS_KEY = 'reimburse_settings_v2';
+
+export const DEFAULT_HOME_WIDGETS: HomeWidgetConfig[] = [
+  { id: 'hero', visible: true },
+  { id: 'safe_to_spend', visible: true },
+  { id: 'quick_stats', visible: true },
+  { id: 'balances', visible: true },
+  { id: 'categories', visible: true },
+  { id: 'savings', visible: true },
+  { id: 'activity', visible: true },
+  { id: 'life_glance', visible: true },
+];
 
 const defaultSettings: AppSettings = {
   userProfile: {
@@ -30,6 +41,7 @@ const defaultSettings: AppSettings = {
   hapticsEnabled: true,
   navOrder: ['dashboard', 'expenses', 'gym', 'splits', 'media', 'food', 'reimbursements', 'trips', 'vehicle', 'analytics', 'settings'],
   fabActions: ['expense', 'gym', 'snap', 'fuel', 'dining', 'watchlist'],
+  homeWidgets: DEFAULT_HOME_WIDGETS,
   upiId: '',
   googleDriveClientId: '',
   googleDriveBackupEnabled: false,
@@ -76,6 +88,12 @@ export const settingsService = {
         billedFrom: { ...defaultSettings.billedFrom, ...parsed.billedFrom },
         budgets: parsed.budgets || [],
         fabActions: parsed.fabActions || defaultSettings.fabActions,
+        homeWidgets: (() => {
+          const current = Array.isArray(parsed.homeWidgets) ? parsed.homeWidgets : DEFAULT_HOME_WIDGETS;
+          const existingIds = new Set(current.map((w: HomeWidgetConfig) => w.id));
+          const missing = DEFAULT_HOME_WIDGETS.filter((w) => !existingIds.has(w.id));
+          return [...current, ...missing];
+        })(),
         navOrder: (() => {
           const currentOrder = parsed.navOrder || defaultSettings.navOrder;
           const missing = defaultSettings.navOrder.filter(t => !currentOrder.includes(t));

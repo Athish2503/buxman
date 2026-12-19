@@ -18,10 +18,19 @@ import {
   MobileInput,
 } from '@/components/ui/m';
 
+export interface VehicleLogFormPrefill {
+  totalCost?: number;
+  date?: string;
+  station?: string;
+  expenseId?: string;
+  disableExpenseSync?: boolean;
+}
+
 interface VehicleLogFormProps {
   onSuccess: () => void;
   trigger?: React.ReactNode;
   editLog?: FuelLog;
+  prefill?: VehicleLogFormPrefill;
   defaultVehicleId?: string;
   onAddExpense?: (expense: Expense) => void;
   open?: boolean;
@@ -42,6 +51,7 @@ export function VehicleLogForm({
   onSuccess,
   trigger,
   editLog,
+  prefill,
   defaultVehicleId,
   onAddExpense,
   open: externalOpen,
@@ -89,6 +99,22 @@ export function VehicleLogForm({
       }
     }
   }, [activeVehId, open, editLog]);
+
+  useEffect(() => {
+    if (open && !editLog && prefill) {
+      if (prefill.station) setStation(prefill.station);
+      if (prefill.date) setDate(prefill.date);
+      if (prefill.disableExpenseSync) setAddAsExpense(false);
+      if (prefill.totalCost !== undefined) {
+        const tc = prefill.totalCost;
+        setTotalCost(String(tc));
+        const p = parseFloat(price);
+        if (!Number.isNaN(p) && p > 0) {
+          setLiters((tc / p).toFixed(2));
+        }
+      }
+    }
+  }, [open, editLog, prefill]);
 
   useEffect(() => {
     if (editLog) {
@@ -175,7 +201,7 @@ export function VehicleLogForm({
       isFullTank,
       station,
       missedPreviousRefill,
-      expenseId: editLog?.expenseId,
+      expenseId: editLog?.expenseId || prefill?.expenseId,
       isExpenseAdded: addAsExpense,
       createdAt: editLog?.createdAt || new Date().toISOString(),
     };
@@ -365,15 +391,17 @@ export function VehicleLogForm({
               <Switch checked={isFullTank} onCheckedChange={setIsFullTank} />
             </div>
 
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="type-title-s text-foreground">Also add as expense</p>
-                <p className="type-micro text-muted-foreground">
-                  Logs this refill under Transportation
-                </p>
+            {!prefill?.disableExpenseSync && (
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="type-title-s text-foreground">Also add as expense</p>
+                  <p className="type-micro text-muted-foreground">
+                    Logs this refill under Transportation
+                  </p>
+                </div>
+                <Switch checked={addAsExpense} onCheckedChange={setAddAsExpense} />
               </div>
-              <Switch checked={addAsExpense} onCheckedChange={setAddAsExpense} />
-            </div>
+            )}
 
             {previousLog && gap > 0 && (
               <div className="flex items-center justify-between pt-2 border-t border-border/50">

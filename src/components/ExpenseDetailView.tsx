@@ -14,6 +14,9 @@ import {
   MoreHorizontal,
   Copy,
   Receipt,
+  Utensils,
+  Fuel,
+  ChevronRight,
 } from 'lucide-react';
 import { Expense, ExpenseStatus } from '@/types/expense';
 import { categoryService, iconMap } from '@/lib/category-service';
@@ -23,8 +26,16 @@ import { toast } from '@/lib/toast';
 import { storageService } from '@/lib/storage';
 import { contactService } from '@/lib/contact-service';
 import { scheduleSplitReminders } from '@/lib/split-reminders';
+import {
+  isDiningNudgeCandidate,
+  isGarageFuelNudgeCandidate,
+  getDiningPrefillFromExpense,
+  getGaragePrefillFromExpense,
+} from '@/lib/cross-module-nudges';
 import { ImageViewer } from '@/components/image-viewer';
 import { ContactlessExchangeModal } from '@/components/nfc/ContactlessExchangeModal';
+import { DiningEntryForm } from '@/components/food/DiningEntryForm';
+import { VehicleLogForm } from '@/components/vehicle-log-form';
 import {
   FullScreenSheet,
   Sheet,
@@ -63,6 +74,8 @@ export function ExpenseDetailView({
   const [isNfcOpen, setIsNfcOpen] = useState(false);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [diningNudgeOpen, setDiningNudgeOpen] = useState(false);
+  const [garageNudgeOpen, setGarageNudgeOpen] = useState(false);
 
   if (!expense) return null;
 
@@ -331,6 +344,71 @@ export function ExpenseDetailView({
             </Card>
           )}
 
+          {/* Cross-Module Personal OS Nudges */}
+          {(isDiningNudgeCandidate(expense) || isGarageFuelNudgeCandidate(expense)) && (
+            <div className="space-y-2">
+              {isDiningNudgeCandidate(expense) && (
+                <Card
+                  interactive
+                  padding="sm"
+                  onClick={() => {
+                    haptics.selection();
+                    setDiningNudgeOpen(true);
+                  }}
+                  className="flex items-center justify-between gap-3 border border-warning/25 bg-warning/5"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="h-9 w-9 rounded-tile flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: '#E9A13B1F', color: '#E9A13B' }}
+                    >
+                      <Utensils className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="type-label font-semibold text-foreground truncate">
+                        Log dishes &amp; rating in Dining?
+                      </p>
+                      <p className="type-micro text-muted-foreground truncate">
+                        Pre-fills {getDiningPrefillFromExpense(expense).restaurantName} · {format(new Date(expense.date), 'MMM d')}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                </Card>
+              )}
+
+              {isGarageFuelNudgeCandidate(expense) && (
+                <Card
+                  interactive
+                  padding="sm"
+                  onClick={() => {
+                    haptics.selection();
+                    setGarageNudgeOpen(true);
+                  }}
+                  className="flex items-center justify-between gap-3 border border-primary/25 bg-primary/5"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="h-9 w-9 rounded-tile flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: '#657FAD1F', color: '#657FAD' }}
+                    >
+                      <Fuel className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="type-label font-semibold text-foreground truncate">
+                        Add to Garage fuel log?
+                      </p>
+                      <p className="type-micro text-muted-foreground truncate">
+                        Auto-fills {formatCurrency(expense.amount, expense.currency)} &amp; {getGaragePrefillFromExpense(expense).station}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                </Card>
+              )}
+            </div>
+          )}
+
           {/* Notes */}
           {expense.description && (
             <Card className="space-y-1.5">
@@ -422,6 +500,24 @@ export function ExpenseDetailView({
           expense,
         }}
         defaultMode="beam"
+      />
+
+      <DiningEntryForm
+        open={diningNudgeOpen}
+        onOpenChange={setDiningNudgeOpen}
+        prefill={getDiningPrefillFromExpense(expense)}
+        onSubmit={() => {
+          toast.success('Added to Dining journal');
+        }}
+      />
+
+      <VehicleLogForm
+        open={garageNudgeOpen}
+        onOpenChange={setGarageNudgeOpen}
+        prefill={getGaragePrefillFromExpense(expense)}
+        onSuccess={() => {
+          window.dispatchEvent(new CustomEvent('expenses-updated'));
+        }}
       />
     </>
   );

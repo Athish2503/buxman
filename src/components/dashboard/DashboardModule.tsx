@@ -15,8 +15,16 @@ import {
   Trash2,
   Lock,
   Fingerprint,
+  SlidersHorizontal,
+  ArrowUp,
+  ArrowDown,
+  Pin,
+  Sparkles,
+  RotateCcw,
 } from 'lucide-react';
-import { Expense } from '@/types/expense';
+import { Expense, HomeWidgetConfig, HomeWidgetId } from '@/types/expense';
+import { Switch } from '@/components/ui/switch';
+import { computeSafeToSpend } from '@/lib/cashflow-forecast';
 import { Bux } from '@/components/brand/Bux';
 import { SavingsGoalsCard } from '@/components/savings-goals-card';
 import {
@@ -27,7 +35,7 @@ import {
   isDebitExpense,
 } from '@/lib/utils';
 import { categoryService, iconMap } from '@/lib/category-service';
-import { settingsService } from '@/lib/settings';
+import { settingsService, DEFAULT_HOME_WIDGETS } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
 import { UserAvatarIcon } from '@/lib/avatar-icons';
 import { fuelService } from '@/lib/modules-storage';
@@ -150,6 +158,53 @@ export function DashboardModule({
     subtitle: string;
     onSuccess: () => void;
   } | null>(null);
+  const [safeToSpendOpen, setSafeToSpendOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [homeWidgets, setHomeWidgets] = useState<HomeWidgetConfig[]>(
+    () => settings?.homeWidgets || settingsService.get().homeWidgets || DEFAULT_HOME_WIDGETS
+  );
+
+  useEffect(() => {
+    if (settings?.homeWidgets) {
+      setHomeWidgets(settings.homeWidgets);
+    }
+  }, [settings?.homeWidgets]);
+
+  const safeToSpend = useMemo(
+    () => computeSafeToSpend(expenses, settings?.budgets || []),
+    [expenses, settings?.budgets, refreshTick]
+  );
+
+  const persistWidgets = (next: HomeWidgetConfig[]) => {
+    setHomeWidgets(next);
+    const curr = settingsService.get();
+    settingsService.save({ ...curr, homeWidgets: next });
+  };
+
+  const moveWidget = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= homeWidgets.length) return;
+    haptics.selection();
+    const copy = [...homeWidgets];
+    const [item] = copy.splice(index, 1);
+    copy.splice(target, 0, item);
+    persistWidgets(copy);
+  };
+
+  const pinWidgetToTop = (index: number) => {
+    if (index === 0) return;
+    haptics.selection();
+    const copy = [...homeWidgets];
+    const [item] = copy.splice(index, 1);
+    copy.unshift({ ...item, visible: true });
+    persistWidgets(copy);
+  };
+
+  const toggleWidgetVisibility = (id: HomeWidgetId) => {
+    haptics.selection();
+    const next = homeWidgets.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w));
+    persistWidgets(next);
+  };
 
   const requestBalancesVerification = (
     title: string,
@@ -355,25 +410,44 @@ export function DashboardModule({
             <p className="type-label text-muted-foreground mt-0.5">{todayStr}</p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              haptics.selection();
-              onNavigate('settings');
-            }}
-            aria-label="Open You & Settings"
-            className="h-12 w-12 rounded-full bg-surface-1 flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-xs dark:shadow-none"
-          >
-            <UserAvatarIcon
-              iconId={userProfile?.avatarIcon || 'Zap'}
-              className="h-10 w-10 rounded-full bg-primary-container text-primary-on-container shadow-none"
-              iconClassName="h-5 w-5"
-            />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                haptics.selection();
+                setCustomizeOpen(true);
+              }}
+              aria-label="Customize Home widgets"
+              className="h-10 w-10 rounded-full bg-surface-1 flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-95 transition-transform shadow-xs dark:shadow-none"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.selection();
+                onNavigate('settings');
+              }}
+              aria-label="Open You & Settings"
+              className="h-12 w-12 rounded-full bg-surface-1 flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-xs dark:shadow-none"
+            >
+              <UserAvatarIcon
+                iconId={userProfile?.avatarIcon || 'Zap'}
+                className="h-10 w-10 rounded-full bg-primary-container text-primary-on-container shadow-none"
+                iconClassName="h-5 w-5"
+              />
+            </button>
+          </div>
         </header>
 
-        {/* 2. Hero Card */}
+        {homeWidgets
+          .filter((w) => w.visible)
+          .map((w) => {
+            switch (w.id) {
+              case 'hero':
+                return (
         <HeroCard
+          key="hero"
           role="button"
           tabIndex={0}
           aria-label="Open monthly spending breakdown"
@@ -439,9 +513,74 @@ export function DashboardModule({
             </div>
           )}
         </HeroCard>
+                );
 
-        {/* 3. Quick Stats Row */}
-        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5">
+              case 'safe_to_spend':
+                return (
+                  <Card
+                    key="safe_to_spend"
+                    interactive
+                    onClick={() => {
+                      haptics.selection();
+                      setSafeToSpendOpen(true);
+                    }}
+                    className="flex items-center justify-between gap-3 bg-surface-1"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className="h-10 w-10 rounded-tile flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: safeToSpend.availablePool < 0 ? '#DC66661F' : '#36A66B1F',
+                          color: safeToSpend.availablePool < 0 ? '#DC6666' : '#36A66B',
+                        }}
+                      >
+                        <Sparkles className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="type-micro text-muted-foreground flex items-center gap-1.5">
+                          <span>Safe to spend today</span>
+                          <span className="px-1.5 py-0.5 rounded-full bg-surface-2 text-[10px] font-mono">
+                            {safeToSpend.daysLeft}d left
+                          </span>
+                        </p>
+                        {safeToSpend.baselineSource === 'none' ? (
+                          <p className="type-label font-semibold text-foreground mt-0.5 truncate">
+                            Add income or monthly budget to forecast
+                          </p>
+                        ) : (
+                          <p className="type-title-m font-mono tabular-nums text-foreground mt-0.5 truncate">
+                            {formatCurrency(safeToSpend.safePerDay, currency)}
+                            <span className="type-micro text-muted-foreground font-sans font-normal ml-1">
+                              / day
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      {safeToSpend.baselineSource !== 'none' && (
+                        <p
+                          className={cn(
+                            'type-micro font-mono tabular-nums font-semibold',
+                            safeToSpend.availablePool < 0 ? 'text-destructive' : 'text-success'
+                          )}
+                        >
+                          {safeToSpend.availablePool < 0
+                            ? `Over ${formatCompactCurrency(Math.abs(safeToSpend.availablePool), currency)}`
+                            : `${formatCompactCurrency(safeToSpend.availablePool, currency)} pool`}
+                        </p>
+                      )}
+                      <p className="type-micro text-subtle-foreground flex items-center justify-end gap-0.5 mt-0.5">
+                        <span>Breakdown</span>
+                        <ChevronRight className="h-3 w-3" />
+                      </p>
+                    </div>
+                  </Card>
+                );
+
+              case 'quick_stats':
+                return (
+        <div key="quick_stats" className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5">
           <StatTile
             label="Pending claims"
             value={formatCompactCurrency(pendingClaims, currency)}
@@ -465,9 +604,11 @@ export function DashboardModule({
             onClick={() => onNavigate('analytics')}
           />
         </div>
+                );
 
-        {/* 3.5 Account Balances */}
-        <section className="space-y-2.5">
+              case 'balances':
+                return (
+        <section key="balances" className="space-y-2.5">
           <SectionHeader
             title="Account balances"
             actionLabel={
@@ -601,19 +742,24 @@ export function DashboardModule({
             </div>
           )}
         </section>
+                );
 
-        {/* 4. Category Rings */}
+              case 'categories':
+                return (
         <CategoryRings
+          key="categories"
           expenses={thisMonthExpenses.length > 0 ? thisMonthExpenses : expenses}
           onSeeAll={() => onNavigate('analytics')}
           limit={3}
         />
+                );
 
-        {/* 4b. Savings Goals / Sinking Funds */}
-        <SavingsGoalsCard />
+              case 'savings':
+                return <SavingsGoalsCard key="savings" />;
 
-        {/* 5. Recent Activity */}
-        <section className="space-y-3">
+              case 'activity':
+                return (
+        <section key="activity" className="space-y-3">
           <SectionHeader
             title="Recent activity"
             actionLabel="See all"
@@ -661,9 +807,11 @@ export function DashboardModule({
             </div>
           )}
         </section>
+                );
 
-        {/* 6. Life Glance Carousel */}
-        <section className="space-y-3">
+              case 'life_glance':
+                return (
+        <section key="life_glance" className="space-y-3">
           <SectionHeader
             title="Life glance"
             actionLabel="Explore"
@@ -705,6 +853,12 @@ export function DashboardModule({
             })}
           </div>
         </section>
+                );
+
+              default:
+                return null;
+            }
+          })}
 
         {/* 7. Monthly Wrapped Banner */}
         {wrappedBannerVisible && (
@@ -861,6 +1015,174 @@ export function DashboardModule({
           setBioPromptContext(null);
         }}
       />
+
+      {/* Safe to Spend Breakdown Sheet */}
+      <Sheet
+        open={safeToSpendOpen}
+        onOpenChange={setSafeToSpendOpen}
+        title="Safe to spend today"
+        subtitle={
+          safeToSpend.baselineSource === 'none'
+            ? 'Add monthly income or a budget limit to enable daily forecasting'
+            : `Based on ${safeToSpend.daysLeft} day${safeToSpend.daysLeft === 1 ? '' : 's'} remaining this month`
+        }
+      >
+        <div className="space-y-4 py-2">
+          <Card tonal="surface-2" className="space-y-2.5">
+            <div className="flex justify-between type-label">
+              <span className="text-muted-foreground">
+                {safeToSpend.baselineSource === 'income'
+                  ? 'Monthly income (credits)'
+                  : safeToSpend.baselineSource === 'budget'
+                  ? 'Monthly budget limit'
+                  : 'Baseline (Income or Budget)'}
+              </span>
+              <span className="font-mono tabular-nums font-semibold text-foreground">
+                {formatCurrency(safeToSpend.baselineAmount, currency)}
+              </span>
+            </div>
+            <div className="flex justify-between type-label">
+              <span className="text-muted-foreground">Spent this month</span>
+              <span className="font-mono tabular-nums text-destructive">
+                −{formatCurrency(safeToSpend.monthSpend, currency)}
+              </span>
+            </div>
+            <div className="flex justify-between type-label">
+              <span className="text-muted-foreground">
+                Upcoming recurring ({safeToSpend.upcomingRecurringCount})
+              </span>
+              <span className="font-mono tabular-nums text-warning">
+                −{formatCurrency(safeToSpend.upcomingRecurring, currency)}
+              </span>
+            </div>
+            <div className="flex justify-between type-label">
+              <span className="text-muted-foreground">Splits you owe</span>
+              <span className="font-mono tabular-nums text-warning">
+                −{formatCurrency(safeToSpend.netSplitsYouOwe, currency)}
+              </span>
+            </div>
+            <div className="flex justify-between type-label pt-2 border-t border-border/50">
+              <span className="font-semibold text-foreground">Remaining pool</span>
+              <span
+                className={cn(
+                  'font-mono tabular-nums font-bold',
+                  safeToSpend.availablePool < 0 ? 'text-destructive' : 'text-success'
+                )}
+              >
+                {formatCurrency(safeToSpend.availablePool, currency)}
+              </span>
+            </div>
+          </Card>
+
+          {(safeToSpend.pendingClaims > 0 || safeToSpend.netSplitsOwedToYou > 0) && (
+            <Card tonal="surface-2" className="space-y-1.5">
+              <p className="type-micro text-muted-foreground uppercase tracking-wider">
+                Expected inflows (excluded for safety)
+              </p>
+              {safeToSpend.pendingClaims > 0 && (
+                <div className="flex justify-between type-label">
+                  <span className="text-muted-foreground">Pending / approved claims</span>
+                  <span className="font-mono tabular-nums text-primary">
+                    +{formatCurrency(safeToSpend.pendingClaims, currency)}
+                  </span>
+                </div>
+              )}
+              {safeToSpend.netSplitsOwedToYou > 0 && (
+                <div className="flex justify-between type-label">
+                  <span className="text-muted-foreground">Splits owed to you</span>
+                  <span className="font-mono tabular-nums text-primary">
+                    +{formatCurrency(safeToSpend.netSplitsOwedToYou, currency)}
+                  </span>
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+      </Sheet>
+
+      {/* Customize Home Bento Sheet */}
+      <Sheet
+        open={customizeOpen}
+        onOpenChange={setCustomizeOpen}
+        title="Customize Home"
+        subtitle="Pin, reorder, or hide widgets on your Home feed"
+        snap="75%"
+        footer={
+          <button
+            type="button"
+            onClick={() => {
+              haptics.selection();
+              persistWidgets(DEFAULT_HOME_WIDGETS);
+              toast.success('Home layout reset');
+            }}
+            className="w-full min-h-[44px] rounded-tile bg-surface-2 text-foreground type-label font-semibold flex items-center justify-center gap-2"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>Reset to default</span>
+          </button>
+        }
+      >
+        <div className="space-y-2 py-2">
+          {homeWidgets.map((w, idx) => {
+            const labels: Record<HomeWidgetId, { title: string; desc: string }> = {
+              hero: { title: 'Monthly Spend Hero', desc: 'Total spend, sparkline & budget bar' },
+              safe_to_spend: { title: 'Safe to Spend Forecast', desc: 'Daily allowance from income & bills' },
+              quick_stats: { title: 'Quick Stats Row', desc: 'Pending claims, splits & budget left' },
+              balances: { title: 'Account Balances', desc: 'Biometric-protected bank balances' },
+              categories: { title: 'Top Categories', desc: 'Monthly category ring breakdown' },
+              savings: { title: 'Savings Goals', desc: 'Sinking funds & target progress' },
+              activity: { title: 'Recent Activity', desc: 'Latest 5 transactions' },
+              life_glance: { title: 'Life Glance', desc: 'Gym, Garage, Watchlist & Dining' },
+            };
+            const meta = labels[w.id];
+            return (
+              <div
+                key={w.id}
+                className="flex items-center justify-between gap-2 p-3 rounded-tile bg-surface-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="type-label font-semibold text-foreground truncate">{meta.title}</p>
+                  <p className="type-micro text-muted-foreground truncate">{meta.desc}</p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    aria-label={`Pin ${meta.title} to top`}
+                    disabled={idx === 0}
+                    onClick={() => pinWidgetToTop(idx)}
+                    className="h-8 w-8 rounded-lg bg-surface-3 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  >
+                    <Pin className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Move ${meta.title} up`}
+                    disabled={idx === 0}
+                    onClick={() => moveWidget(idx, -1)}
+                    className="h-8 w-8 rounded-lg bg-surface-3 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Move ${meta.title} down`}
+                    disabled={idx === homeWidgets.length - 1}
+                    onClick={() => moveWidget(idx, 1)}
+                    className="h-8 w-8 rounded-lg bg-surface-3 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                  <Switch
+                    checked={w.visible}
+                    onCheckedChange={() => toggleWidgetVisibility(w.id)}
+                    className="ml-1"
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Sheet>
     </PullToRefresh>
   );
 }

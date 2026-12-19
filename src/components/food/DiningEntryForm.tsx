@@ -37,9 +37,17 @@ const experienceSchema = z.object({
 
 type FormData = z.infer<typeof experienceSchema>;
 
+export interface DiningEntryFormPrefill {
+  restaurantName?: string;
+  visitDate?: string;
+  priceRange?: PriceRange;
+  disableExpenseSync?: boolean;
+}
+
 export interface DiningEntryFormProps {
   onSubmit?: (experience: DiningExperience) => void;
   initialData?: DiningExperience;
+  prefill?: DiningEntryFormPrefill;
   isEdit?: boolean;
   onClose?: () => void;
   trigger?: React.ReactNode;
@@ -61,6 +69,7 @@ const CUISINE_CHIPS = [
 export function DiningEntryForm({
   onSubmit,
   initialData,
+  prefill,
   isEdit = false,
   onClose,
   trigger,
@@ -145,16 +154,17 @@ export function DiningEntryForm({
         setOverallRating(4);
         setOverallNotes('');
         setResolvedCoords({});
+        setAlsoLogExpense(false);
         reset({
-          restaurantName: '',
-          visitDate: format(new Date(), 'yyyy-MM-dd'),
+          restaurantName: prefill?.restaurantName || '',
+          visitDate: prefill?.visitDate || format(new Date(), 'yyyy-MM-dd'),
           cuisine: '',
-          priceRange: 'mid',
+          priceRange: prefill?.priceRange || 'mid',
           address: '',
         });
       }
     }
-  }, [isOpen, initialData, reset]);
+  }, [isOpen, initialData, prefill, reset]);
 
   const restaurantName = watch('restaurantName');
   const cuisineValue = watch('cuisine');
@@ -575,7 +585,7 @@ export function DiningEntryForm({
               />
             </FormField>
 
-            {!isEdit && (
+            {!isEdit && !prefill?.disableExpenseSync && (
               <div className="rounded-card bg-surface-2 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>

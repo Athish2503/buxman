@@ -1,13 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Trip, SettleUpSummary, Contact } from '@/types/split';
 import { Expense } from '@/types/expense';
+import { DiningExperience } from '@/types/food';
+import { MediaRecommendation } from '@/types/media';
 import { tripService } from '@/lib/trip-service';
 import { contactService } from '@/lib/contact-service';
 import { storageService } from '@/lib/storage';
+import { foodService } from '@/lib/food-service';
+import { mediaService } from '@/lib/media-service';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Plus, Receipt, User, Wallet, CheckCircle2, AlertCircle, Trash2, Zap } from 'lucide-react';
+import { ArrowLeft, Plus, Receipt, User, Wallet, CheckCircle2, AlertCircle, Trash2, Zap, Utensils, Clapperboard, Star } from 'lucide-react';
 import { ExpenseForm } from '../expense-form';
+import { DiningEntryForm } from '../food/DiningEntryForm';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import { Edit2, Settings2, Share2, Copy, Download, ExternalLink, X } from 'lucide-react';
@@ -35,7 +40,14 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [summary, setSummary] = useState<SettleUpSummary[]>([]);
   const [debts, setDebts] = useState<{ from: string, to: string, amount: number }[]>([]);
-  const [activeTab, setActiveTab] = useState<'expenses' | 'settle'>('expenses');
+  const [activeTab, setActiveTab] = useState<'expenses' | 'settle' | 'life'>('expenses');
+  const [diningExperiences, setDiningExperiences] = useState<DiningExperience[]>(() => {
+    try { return foodService.getExperiences(); } catch { return []; }
+  });
+  const [mediaItems, setMediaItems] = useState<MediaRecommendation[]>(() => {
+    try { return mediaService.getMedia(); } catch { return []; }
+  });
+  const [isLogDiningOpen, setIsLogDiningOpen] = useState(false);
   const [isSettling, setIsSettling] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -102,7 +114,41 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
     setExpenses(tripService.getTripExpenses(trip.id));
     setSummary(tripService.calculateSettlement(trip.id));
     setDebts(tripService.getPeerToPeerDebts(trip.id));
+    try { setDiningExperiences(foodService.getExperiences()); } catch {}
+    try { setMediaItems(mediaService.getMedia()); } catch {}
   };
+
+  const tripWindow = useMemo(() => {
+    const timestamps = expenses
+      .map((e) => new Date(e.date).getTime())
+      .filter((t) => !Number.isNaN(t));
+    const startMs = trip.startDate
+      ? new Date(trip.startDate).getTime()
+      : timestamps.length > 0
+      ? Math.min(...timestamps) - 86400000
+      : new Date(trip.createdAt).getTime() - 86400000;
+    const endMs = trip.endDate
+      ? new Date(trip.endDate).getTime() + 86400000
+      : timestamps.length > 0
+      ? Math.max(...timestamps) + 86400000
+      : Date.now();
+    return { startMs, endMs };
+  }, [trip, expenses]);
+
+  const tripDining = useMemo(() => {
+    return diningExperiences.filter((exp) => {
+      const dateStr = exp.visitDate || exp.createdAt;
+      const t = new Date(dateStr).getTime();
+      return !Number.isNaN(t) && t >= tripWindow.startMs && t <= tripWindow.endMs;
+    });
+  }, [diningExperiences, tripWindow]);
+
+  const tripMedia = useMemo(() => {
+    return mediaItems.filter((item) => {
+      const t = new Date(item.updatedAt || item.createdAt).getTime();
+      return !Number.isNaN(t) && t >= tripWindow.startMs && t <= tripWindow.endMs;
+    });
+  }, [mediaItems, tripWindow]);
 
   const getShareText = () => {
     let text = `🏝️ *Trip Summary: ${trip.name}*\n`;
@@ -252,6 +298,21 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
           <Wallet className="h-3.5 w-3.5" />
           Settle Up
         </button>
+        <button
+          onClick={() => setActiveTab('life')}
+          className={cn(
+            "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all",
+            activeTab === 'life' ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+          )}
+        >
+          <Utensils className="h-3.5 w-3.5" />
+          Dining &amp; Media
+          {(tripDining.length + tripMedia.length) > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-mono">
+              {tripDining.length + tripMedia.length}
+            </span>
+          )}
+        </button>
       </div>
 
       <div className="space-y-4">
@@ -350,6 +411,128 @@ export function TripDetailView({ trip, onBack }: TripDetailViewProps) {
                 </div>
               ))
             )}
+          </div>
+        ) : activeTab === 'life' ? (
+          <div className="space-y-5">
+            {/* Restaurants Visited */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <div>
+                  <h3 className="font-bold text-sm flex items-center gap-1.5">
+                    <Utensils className="h-4 w-4 text-amber-500" />
+                    Restaurants visited ({tripDining.length})
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Logged during this trip&apos;s dates
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsLogDiningOpen(true)}
+                  className="h-8 rounded-xl text-xs font-bold gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Log spot
+                </Button>
+              </div>
+
+              {tripDining.length === 0 ? (
+                <div className="py-8 px-4 text-center rounded-2xl border border-dashed border-border/50 text-xs text-muted-foreground">
+                  No restaurants logged during these trip dates yet.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {tripDining.map((d) => (
+                    <div
+                      key={d.id}
+                      className="glass rounded-2xl p-3.5 border border-border/40 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-foreground truncate">{d.restaurantName}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          {d.cuisine || 'Dining'} · {d.dishes?.length || 0} dishes
+                          {d.visitDate ? ` · ${new Date(d.visitDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}
+                        </p>
+                      </div>
+                      {d.overallRating && (
+                        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-500 text-xs font-bold shrink-0">
+                          <Star className="h-3 w-3 fill-current" />
+                          <span>{d.overallRating}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Watchlist & Media Logged */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <div>
+                  <h3 className="font-bold text-sm flex items-center gap-1.5">
+                    <Clapperboard className="h-4 w-4 text-purple-500" />
+                    Watchlist &amp; media ({tripMedia.length})
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Movies or shows logged during this trip
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    window.dispatchEvent(new CustomEvent('app-navigate', { detail: 'media' }));
+                  }}
+                  className="h-8 rounded-xl text-xs font-bold text-primary"
+                >
+                  Open Watchlist
+                </Button>
+              </div>
+
+              {tripMedia.length === 0 ? (
+                <div className="py-8 px-4 text-center rounded-2xl border border-dashed border-border/50 text-xs text-muted-foreground">
+                  No watchlist titles logged during these trip dates.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {tripMedia.map((m) => (
+                    <div
+                      key={m.id}
+                      className="glass rounded-2xl p-3.5 border border-border/40 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-foreground truncate">{m.title}</p>
+                        <p className="text-[11px] text-muted-foreground truncate capitalize">
+                          {m.type} · {m.status.replace('_', ' ')}
+                          {m.platform ? ` · ${m.platform}` : ''}
+                        </p>
+                      </div>
+                      {m.rating && (
+                        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-400 text-xs font-bold shrink-0">
+                          <Star className="h-3 w-3 fill-current" />
+                          <span>{m.rating}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <DiningEntryForm
+              open={isLogDiningOpen}
+              onOpenChange={setIsLogDiningOpen}
+              prefill={{
+                visitDate: new Date(Math.min(tripWindow.endMs, Date.now())).toISOString().slice(0, 10),
+                disableExpenseSync: false,
+              }}
+              onSubmit={() => {
+                refreshData();
+                toast.success('Restaurant logged for trip');
+              }}
+            />
           </div>
         ) : (
           <div className="space-y-4">

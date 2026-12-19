@@ -90,6 +90,17 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
     });
   }, [amount, split, settings.upiId, pendingTx]);
 
+  const handleDismiss = () => {
+    if (!pendingTx) return;
+    haptics.medium();
+    updateTransaction(pendingTx.id, { status: 'ignored' });
+  };
+
+  useBackHandler(Boolean(pendingTx), () => {
+    handleDismiss();
+    return true;
+  });
+
   if (!pendingTx) return null;
 
   const handleSaveUpiId = () => {
@@ -131,16 +142,6 @@ export function PendingTransactionsModal({ onAddExpense }: PendingTransactionsMo
       setIsSuccessAnimating(false);
     }, 1100);
   };
-
-  const handleDismiss = () => {
-    haptics.medium();
-    updateTransaction(pendingTx.id, { status: 'ignored' });
-  };
-
-  useBackHandler(true, () => {
-    handleDismiss();
-    return true;
-  });
 
   if (typeof document === 'undefined') return null;
 

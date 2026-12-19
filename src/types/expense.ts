@@ -92,4 +92,20 @@ export interface AppSettings {
   googleDriveEncryptionKey?: string;
   omdbApiKey?: string;
   fabActions?: string[];
+  homeWidgets?: HomeWidgetConfig[];
+}
+
+export type HomeWidgetId =
+  | 'hero'
+  | 'safe_to_spend'
+  | 'quick_stats'
+  | 'balances'
+  | 'categories'
+  | 'savings'
+  | 'activity'
+  | 'life_glance';
+
+export interface HomeWidgetConfig {
+  id: HomeWidgetId;
+  visible: boolean;
 }
