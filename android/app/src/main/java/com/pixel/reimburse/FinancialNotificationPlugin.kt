@@ -23,6 +23,13 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONArray
 import org.json.JSONObject
+import org.vosk.Model
+import org.vosk.Recognizer
+import org.vosk.android.RecognitionListener
+import org.vosk.android.SpeechService
+import org.vosk.android.StorageService
+import java.io.File
+import java.io.IOException
 
 @CapacitorPlugin(
     name = "FinancialNotification",
@@ -33,6 +40,12 @@ import org.json.JSONObject
                 android.Manifest.permission.RECEIVE_SMS
             ],
             alias = "sms"
+        ),
+        Permission(
+            strings = [
+                android.Manifest.permission.RECORD_AUDIO
+            ],
+            alias = "microphone"
         )
     ]
 )
@@ -44,6 +57,11 @@ class FinancialNotificationPlugin : Plugin() {
     private var pendingDocScanCallId: String? = null
     private var speechLauncher: ActivityResultLauncher<Intent>? = null
     private var pendingSpeechCall: PluginCall? = null
+    private var voskModel: Model? = null
+    private var voskSpeechService: SpeechService? = null
+    private var pendingVoskCall: PluginCall? = null
+    private val voskTimeoutHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var voskTimeoutRunnable: Runnable? = null
 
     private fun decodeScaledBitmapFromStream(
         openStream: () -> java.io.InputStream?,
@@ -929,8 +947,170 @@ class FinancialNotificationPlugin : Plugin() {
             }
     }
 
-    @PluginMethod
-    fun recognizeSpeech(call: PluginCall) {
+    private fun resolveVoskAssetDir(): String? {
+        return try {
+            val candidates = listOf("vosk-model-small-en-in-0.4", "vosk-model-en-in")
+            candidates.firstOrNull { dir ->
+                val list = context.assets.list(dir)
+                list != null && list.isNotEmpty()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun hasBundledVoskModel(): Boolean {
+        return try {
+            val unpacked = File(context.filesDir, "vosk-model-en-in")
+            if (unpacked.exists() && unpacked.isDirectory) return true
+            resolveVoskAssetDir() != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun stopVoskInternal() {
+        voskTimeoutRunnable?.let { voskTimeoutHandler.removeCallbacks(it) }
+        voskTimeoutRunnable = null
+        try {
+            voskSpeechService?.stop()
+            voskSpeechService?.shutdown()
+        } catch (_: Exception) {
+        }
+        voskSpeechService = null
+    }
+
+    private fun startVoskRecognition(call: PluginCall) {
+        stopVoskInternal()
+        pendingVoskCall = call
+
+        val beginListening: (Model) -> Unit = { model ->
+            try {
+                val recognizer = Recognizer(model, 16000.0f)
+                val service = SpeechService(recognizer, 16000.0f)
+                voskSpeechService = service
+
+                val finishWithText: (String) -> Unit = { spoken ->
+                    stopVoskInternal()
+                    val activeCall = pendingVoskCall
+                    pendingVoskCall = null
+                    if (activeCall != null) {
+                        activeCall.resolve(JSObject().apply {
+                            put("text", spoken)
+                            put("engine", "vosk")
+                        })
+                    }
+                }
+
+                val timeoutTask = Runnable {
+                    finishWithText("")
+                }
+                voskTimeoutRunnable = timeoutTask
+                voskTimeoutHandler.postDelayed(timeoutTask, 7000)
+
+                service.startListening(object : RecognitionListener {
+                    override fun onPartialResult(hypothesis: String?) {
+                        // Reset silence timeout while user is speaking
+                        try {
+                            val partial = JSONObject(hypothesis ?: "{}").optString("partial", "").trim()
+                            if (partial.isNotEmpty()) {
+                                voskTimeoutRunnable?.let {
+                                    voskTimeoutHandler.removeCallbacks(it)
+                                    voskTimeoutHandler.postDelayed(it, 3500)
+                                }
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+
+                    override fun onResult(hypothesis: String?) {
+                        try {
+                            val text = JSONObject(hypothesis ?: "{}").optString("text", "").trim()
+                            if (text.isNotEmpty()) {
+                                finishWithText(text)
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+
+                    override fun onFinalResult(hypothesis: String?) {
+                        try {
+                            val text = JSONObject(hypothesis ?: "{}").optString("text", "").trim()
+                            finishWithText(text)
+                        } catch (_: Exception) {
+                            finishWithText("")
+                        }
+                    }
+
+                    override fun onError(e: Exception?) {
+                        stopVoskInternal()
+                        val activeCall = pendingVoskCall
+                        pendingVoskCall = null
+                        if (activeCall != null) {
+                            // Fall back to system recognizer if Vosk audio capture fails
+                            launchSystemSpeechRecognizer(activeCall)
+                        }
+                    }
+
+                    override fun onTimeout() {
+                        finishWithText("")
+                    }
+                })
+            } catch (e: IOException) {
+                stopVoskInternal()
+                pendingVoskCall = null
+                launchSystemSpeechRecognizer(call)
+            }
+        }
+
+        val cached = voskModel
+        if (cached != null) {
+            beginListening(cached)
+            return
+        }
+
+        val assetDir = resolveVoskAssetDir()
+        if (assetDir == null) {
+            val unpacked = File(context.filesDir, "vosk-model-en-in")
+            if (unpacked.exists() && unpacked.isDirectory) {
+                try {
+                    val model = Model(unpacked.absolutePath)
+                    voskModel = model
+                    beginListening(model)
+                    return
+                } catch (_: Exception) {
+                }
+            }
+            pendingVoskCall = null
+            launchSystemSpeechRecognizer(call)
+            return
+        }
+
+        StorageService.unpack(
+            context,
+            assetDir,
+            "vosk-model-en-in",
+            { model ->
+                voskModel = model
+                beginListening(model)
+            },
+            { _ ->
+                pendingVoskCall = null
+                launchSystemSpeechRecognizer(call)
+            }
+        )
+    }
+
+    @PermissionCallback
+    private fun microphonePermsCallback(call: PluginCall) {
+        if (getPermissionState("microphone") == PermissionState.GRANTED) {
+            startVoskRecognition(call)
+        } else {
+            launchSystemSpeechRecognizer(call)
+        }
+    }
+
+    private fun launchSystemSpeechRecognizer(call: PluginCall) {
         val launcher = speechLauncher
         if (launcher == null) {
             call.reject("Speech recognizer unavailable")
@@ -954,6 +1134,27 @@ class FinancialNotificationPlugin : Plugin() {
             pendingSpeechCall = null
             call.reject("Speech recognition activity not available", e)
         }
+    }
+
+    @PluginMethod
+    fun recognizeSpeech(call: PluginCall) {
+        if (hasBundledVoskModel()) {
+            if (getPermissionState("microphone") == PermissionState.GRANTED) {
+                startVoskRecognition(call)
+            } else {
+                requestPermissionForAlias("microphone", call, "microphonePermsCallback")
+            }
+            return
+        }
+        launchSystemSpeechRecognizer(call)
+    }
+
+    @PluginMethod
+    fun stopSpeech(call: PluginCall) {
+        stopVoskInternal()
+        pendingVoskCall?.resolve(JSObject().put("text", ""))
+        pendingVoskCall = null
+        call.resolve()
     }
 
     private fun isNotificationServiceEnabled(): Boolean {

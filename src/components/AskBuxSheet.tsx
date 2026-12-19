@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUp, Check, ChevronRight, Fuel, Pencil, Receipt, RotateCcw } from 'lucide-react';
+import { ArrowUp, Check, ChevronRight, Fuel, Mic, MicOff, Pencil, Receipt, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import FinancialNotification from '@/lib/financial-notifications';
+import { permissions } from '@/lib/permissions';
 import { Expense, ExpenseCategory } from '@/types/expense';
 import { Bux, BuxPose } from '@/components/brand/Bux';
 import { Sheet } from '@/components/ui/m';
@@ -81,6 +84,8 @@ export function AskBuxSheet({
   const [input, setInput] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceReplies, setVoiceReplies] = useState(false);
   const [buxPose, setBuxPose] = useState<BuxPose>('idle');
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
   const [editingExpenseDraft, setEditingExpenseDraft] = useState<{ msgId: string; expense: Expense } | null>(null);
@@ -88,6 +93,8 @@ export function AskBuxSheet({
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const streamTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recognitionRef = useRef<any>(null);
+  const voiceTranscriptRef = useRef('');
 
   const stopStream = () => {
     if (streamTimerRef.current) {
@@ -96,14 +103,47 @@ export function AskBuxSheet({
     }
   };
 
+  const stopSpeech = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // ignore
+      }
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  };
+
+  const speakText = (raw: string) => {
+    if (!voiceReplies || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const clean = raw.replace(/\*\*/g, '');
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = 'en-IN';
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // ignore TTS errors
+    }
+  };
+
   useEffect(() => {
     if (open) {
       invalidateAskBuxIndex();
-      if (!isSearching && !isStreaming) setBuxPose('idle');
+      if (!isSearching && !isStreaming && !isListening) setBuxPose('idle');
     } else {
       stopStream();
+      stopSpeech();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     }
-    return () => stopStream();
+    return () => {
+      stopStream();
+      stopSpeech();
+    };
   }, [open]);
 
   useEffect(() => {
@@ -180,6 +220,7 @@ export function AskBuxSheet({
         if (done) {
           stopStream();
           setIsStreaming(false);
+          speakText(res.answer);
           if (res.pose === 'celebrate' || res.pose === 'success') {
             haptics.success();
           } else {
@@ -270,7 +311,119 @@ export function AskBuxSheet({
     }
   };
 
-  const statusText = isSearching
+  const handleVoiceToggle = async () => {
+    if (isListening) {
+      stopSpeech();
+      const finalSpoken = voiceTranscriptRef.current.trim();
+      if (finalSpoken) {
+        handleSend(finalSpoken);
+      } else {
+        setBuxPose('idle');
+      }
+      return;
+    }
+
+    if (isSearching || isStreaming) return;
+
+    // 1. Native Android/iOS offline speech recognition
+    if (Capacitor.isNativePlatform()) {
+      try {
+        setIsListening(true);
+        setBuxPose('listening');
+        haptics.medium();
+        const res = await FinancialNotification.recognizeSpeech({
+          prompt: 'Ask Bux or log an expense',
+          language: 'en-IN',
+          preferOffline: true,
+        });
+        setIsListening(false);
+        const text = (res?.text || '').trim();
+        if (text) {
+          handleSend(text);
+        } else {
+          setBuxPose('idle');
+        }
+        return;
+      } catch (err: any) {
+        setIsListening(false);
+        const msg = String(err?.message || '').toLowerCase();
+        if (msg.includes('cancel')) {
+          setBuxPose('idle');
+          return;
+        }
+        // Fallback to Web Speech API
+      }
+    }
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast.error('Voice input is not supported on this browser');
+      return;
+    }
+
+    const hasPerm = await permissions.checkMicrophonePermission();
+    if (!hasPerm) {
+      await permissions.requestMicrophonePermission();
+      const granted = await permissions.checkMicrophonePermission();
+      if (!granted) {
+        toast.error('Microphone permission is required for voice');
+        return;
+      }
+    }
+
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.lang = 'en-IN';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+    voiceTranscriptRef.current = '';
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setBuxPose('listening');
+      haptics.medium();
+    };
+
+    recognition.onresult = (event: any) => {
+      let combined = '';
+      for (let i = 0; i < event.results.length; i++) {
+        combined += event.results[i][0].transcript;
+      }
+      voiceTranscriptRef.current = combined;
+      setInput(combined);
+    };
+
+    recognition.onerror = () => {
+      setIsListening(false);
+      setBuxPose('idle');
+      recognitionRef.current = null;
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+      const text = voiceTranscriptRef.current.trim();
+      voiceTranscriptRef.current = '';
+      if (text) {
+        handleSend(text);
+      } else {
+        setBuxPose('idle');
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setBuxPose('idle');
+    }
+  };
+
+  const statusText = isListening
+    ? 'Listening'
+    : isSearching
     ? 'Searching local ledger'
     : isStreaming
     ? 'Writing summary'
@@ -297,13 +450,31 @@ export function AskBuxSheet({
             value={input}
             onChange={(e) => {
               setInput(e.target.value);
-              if (!isSearching && !isStreaming) {
+              if (!isSearching && !isStreaming && !isListening) {
                 setBuxPose(e.target.value.trim().length > 0 ? 'listening' : 'idle');
               }
             }}
-            placeholder="Ask about spend, claims, splits, dining"
+            placeholder={isListening ? 'Listening… speak now' : 'Ask or say "Log 450 Uber"'}
             className="flex-1 h-12 px-4 rounded-xl bg-surface-2 border border-border/50 text-foreground placeholder:text-muted-foreground type-body focus:outline-none focus:border-primary/60 transition-colors"
           />
+          <button
+            type="button"
+            disabled={isSearching || isStreaming}
+            onClick={handleVoiceToggle}
+            aria-label={isListening ? 'Stop listening' : 'Talk to Bux'}
+            className={cn(
+              'h-12 w-12 shrink-0 rounded-xl border flex items-center justify-center active:scale-95 transition-all disabled:opacity-35',
+              isListening
+                ? 'bg-destructive/15 border-destructive/40 text-destructive'
+                : 'bg-surface-2 border-border/50 text-foreground hover:bg-surface-3'
+            )}
+          >
+            {isListening ? (
+              <MicOff className="h-4 w-4" strokeWidth={1.75} />
+            ) : (
+              <Mic className="h-4 w-4" strokeWidth={1.75} />
+            )}
+          </button>
           <button
             type="submit"
             disabled={!input.trim() || isSearching || isStreaming}
@@ -337,17 +508,43 @@ export function AskBuxSheet({
             </div>
           </div>
 
-          {messages.length > 1 && (
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={handleReset}
-              aria-label="Reset conversation"
-              className="h-8 px-2.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-3/60 type-micro font-medium flex items-center gap-1.5 shrink-0 transition-colors"
+              onClick={() => {
+                haptics.selection();
+                const next = !voiceReplies;
+                setVoiceReplies(next);
+                if (!next && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                  window.speechSynthesis.cancel();
+                }
+              }}
+              aria-label={voiceReplies ? 'Mute spoken replies' : 'Speak replies aloud'}
+              className={cn(
+                'h-8 w-8 rounded-lg flex items-center justify-center transition-colors',
+                voiceReplies
+                  ? 'bg-primary/15 text-primary'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-surface-3/60'
+              )}
             >
-              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Clear</span>
+              {voiceReplies ? (
+                <Volume2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" strokeWidth={1.5} />
+              )}
             </button>
-          )}
+            {messages.length > 1 && (
+              <button
+                type="button"
+                onClick={handleReset}
+                aria-label="Reset conversation"
+                className="h-8 px-2.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-3/60 type-micro font-medium flex items-center gap-1.5 shrink-0 transition-colors"
+              >
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>Clear</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Suggested Prompts */}
