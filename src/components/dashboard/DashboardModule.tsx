@@ -415,6 +415,18 @@ export function DashboardModule({
               type="button"
               onClick={() => {
                 haptics.selection();
+                window.dispatchEvent(new Event('open-ask-bux'));
+              }}
+              aria-label="Ask Bux Copilot"
+              className="h-10 px-3 rounded-full bg-primary-container text-primary-on-container type-micro font-semibold flex items-center gap-1.5 active:scale-95 transition-transform shadow-xs dark:shadow-none"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Ask Bux</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.selection();
                 setCustomizeOpen(true);
               }}
               aria-label="Customize Home widgets"

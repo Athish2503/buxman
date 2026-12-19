@@ -42,6 +42,9 @@ import { PermissionGuard } from '@/components/permission-guard';
 import { FloatingAddMenu } from '@/components/floating-add-menu';
 import { GlobalLiveWorkoutBar } from '@/components/gym/GlobalLiveWorkoutBar';
 import { DashboardModule } from '@/components/dashboard/DashboardModule';
+import { Bux } from '@/components/brand/Bux';
+import { AskBuxSheet } from '@/components/AskBuxSheet';
+import { ExpenseDetailView } from '@/components/ExpenseDetailView';
 
 const ExpenseForm = lazy(() =>
   import('@/components/expense-form').then((m) => ({ default: m.ExpenseForm }))
@@ -115,6 +118,8 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
   const [settlementMatch, setSettlementMatch] = useState<SettlementMatch | null>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
   const [isSmsScanOpen, setIsSmsScanOpen] = useState(false);
+  const [isAskBuxOpen, setIsAskBuxOpen] = useState(false);
+  const [askBuxSelectedExpense, setAskBuxSelectedExpense] = useState<Expense | null>(null);
 
   const { theme, toggle: toggleTheme } = useTheme();
 
@@ -181,6 +186,10 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
     const handleTriggerSmsScan = () => {
       setIsSmsScanOpen(true);
       haptics.medium();
+    };
+    const handleOpenAskBux = () => {
+      setIsAskBuxOpen(true);
+      haptics.selection();
     };
     const handleShareIntent = async (e: Event) => {
       const detail = (e as CustomEvent).detail as { type?: 'text' | 'image'; text?: string; dataUrl?: string } | undefined;
@@ -265,6 +274,7 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
     window.addEventListener('app-deep-link', handleDeepLink);
     window.addEventListener('app-navigate', handleAppNavigate);
     window.addEventListener('trigger-sms-scan', handleTriggerSmsScan);
+    window.addEventListener('open-ask-bux', handleOpenAskBux);
     window.addEventListener('app-share-intent', handleShareIntent);
     window.addEventListener('upi-settlement-match', handleSettlementMatch);
 
@@ -274,6 +284,7 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
       window.removeEventListener('app-deep-link', handleDeepLink);
       window.removeEventListener('app-navigate', handleAppNavigate);
       window.removeEventListener('trigger-sms-scan', handleTriggerSmsScan);
+      window.removeEventListener('open-ask-bux', handleOpenAskBux);
       window.removeEventListener('app-share-intent', handleShareIntent);
       window.removeEventListener('upi-settlement-match', handleSettlementMatch);
     };
@@ -444,6 +455,51 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
               )}
             </motion.div>
           </AnimatePresence>
+
+          {/* Floating Ask Bux Copilot Button */}
+          {!hideDock && !isFabOpen && !splashActive && (
+            <motion.button
+              type="button"
+              initial={{ opacity: 0, scale: 0.9, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={() => {
+                haptics.selection();
+                setIsAskBuxOpen(true);
+              }}
+              aria-label="Open Ask Bux Copilot"
+              className="fixed right-4 bottom-[calc(92px+env(safe-area-inset-bottom,0px))] z-40 h-12 pl-2.5 pr-4 rounded-full bg-surface-1/95 backdrop-blur-xl border border-primary/30 shadow-lg flex items-center gap-2 text-foreground active:scale-95 transition-transform"
+            >
+              <Bux pose="idle" size={28} surface="surface" decorative />
+              <span className="type-label font-semibold">Ask Bux</span>
+            </motion.button>
+          )}
+
+          <AskBuxSheet
+            open={isAskBuxOpen}
+            onOpenChange={setIsAskBuxOpen}
+            onSelectExpense={(exp) => setAskBuxSelectedExpense(exp)}
+          />
+
+          <ExpenseDetailView
+            expense={askBuxSelectedExpense}
+            onClose={() => setAskBuxSelectedExpense(null)}
+            onEdit={(exp) => {
+              setSharedDraftExpense(exp);
+              setAskBuxSelectedExpense(null);
+              setAutoOpenExpenseForm(true);
+            }}
+            onDelete={(id) => {
+              setAskBuxSelectedExpense(null);
+              const target = expenses.find((e) => e.id === id);
+              if (target) setExpenseToDelete(target);
+            }}
+            onUpdateExpense={(updated) => {
+              storageService.updateExpense(updated);
+              setExpenses(storageService.getExpenses());
+              setAskBuxSelectedExpense(updated);
+            }}
+          />
 
           <MobileDock
             activeSpace={activeSpace}
