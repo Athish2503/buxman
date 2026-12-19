@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import Diagnostics from "./pages/Diagnostics";
+import AskBuxDevPage from "./pages/AskBuxDevPage";
 import NotFound from "./pages/NotFound";
 import { storageEngine } from "./lib/storage-engine";
 
@@ -177,6 +178,7 @@ const App = () => {
             <Routes>
               <Route path="/" element={<Index splashActive={showSplash} />} />
               <Route path="/diagnostics" element={<Diagnostics />} />
+              <Route path="/ask-bux-dev" element={<AskBuxDevPage />} />
               <Route path="/dashboard" element={<Navigate to="/" replace />} />
               <Route path="/expenses" element={<Navigate to="/" replace />} />
               <Route path="/settings" element={<Navigate to="/" replace />} />

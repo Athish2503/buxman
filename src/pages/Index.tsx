@@ -44,6 +44,7 @@ import { GlobalLiveWorkoutBar } from '@/components/gym/GlobalLiveWorkoutBar';
 import { DashboardModule } from '@/components/dashboard/DashboardModule';
 import { Bux } from '@/components/brand/Bux';
 import { AskBuxSheet } from '@/components/AskBuxSheet';
+import { AskBuxContextualLaunch } from '@/components/ask-bux/types';
 import { ExpenseDetailView } from '@/components/ExpenseDetailView';
 
 const ExpenseForm = lazy(() =>
@@ -119,6 +120,7 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
   const [isSmsScanOpen, setIsSmsScanOpen] = useState(false);
   const [isAskBuxOpen, setIsAskBuxOpen] = useState(false);
+  const [askBuxContext, setAskBuxContext] = useState<AskBuxContextualLaunch | null>(null);
   const [askBuxSelectedExpense, setAskBuxSelectedExpense] = useState<Expense | null>(null);
 
   const { theme, toggle: toggleTheme } = useTheme();
@@ -187,7 +189,9 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
       setIsSmsScanOpen(true);
       haptics.medium();
     };
-    const handleOpenAskBux = () => {
+    const handleOpenAskBux = (e: Event) => {
+      const detail = (e as CustomEvent<AskBuxContextualLaunch | undefined>).detail;
+      setAskBuxContext(detail || null);
       setIsAskBuxOpen(true);
       haptics.selection();
     };
@@ -457,7 +461,7 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
           </AnimatePresence>
 
           {/* Floating Ask Bux Copilot Button */}
-          {!hideDock && !isFabOpen && !splashActive && (
+          {!hideDock && !isFabOpen && !splashActive && !autoOpenExpenseForm && (
             <motion.button
               type="button"
               initial={{ opacity: 0, scale: 0.9, y: 10 }}
@@ -465,10 +469,11 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
               whileTap={{ scale: 0.94 }}
               onClick={() => {
                 haptics.selection();
+                setAskBuxContext(null);
                 setIsAskBuxOpen(true);
               }}
               aria-label="Open Ask Bux Copilot"
-              className="fixed right-4 bottom-[calc(92px+env(safe-area-inset-bottom,0px))] z-40 h-12 pl-2.5 pr-4 rounded-full bg-surface-1/95 backdrop-blur-xl border border-primary/30 shadow-lg flex items-center gap-2 text-foreground active:scale-95 transition-transform"
+              className="fixed right-4 bottom-[calc(92px+env(safe-area-inset-bottom,0px))] z-40 h-12 pl-2.5 pr-4 rounded-full bg-surface-1/95 border border-primary/30 shadow-md flex items-center gap-2 text-foreground active:scale-95 transition-transform"
             >
               <Bux pose="idle" size={28} surface="surface" decorative />
               <span className="type-label font-semibold">Ask Bux</span>
@@ -477,7 +482,11 @@ const Index = ({ splashActive = false }: { splashActive?: boolean }) => {
 
           <AskBuxSheet
             open={isAskBuxOpen}
-            onOpenChange={setIsAskBuxOpen}
+            onOpenChange={(o) => {
+              setIsAskBuxOpen(o);
+              if (!o) setAskBuxContext(null);
+            }}
+            contextualLaunch={askBuxContext}
             onSelectExpense={(exp) => setAskBuxSelectedExpense(exp)}
           />
 

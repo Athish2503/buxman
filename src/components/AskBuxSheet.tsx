@@ -1,149 +1,143 @@
 import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  ArrowUp,
-  Check,
-  ChevronRight,
-  Flag,
-  Fuel,
-  Info,
-  Mic,
-  MicOff,
-  Pencil,
-  Receipt,
-  RotateCcw,
-  Undo2,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import FinancialNotification from '@/lib/financial-notifications';
 import { permissions } from '@/lib/permissions';
 import { Expense, ExpenseCategory } from '@/types/expense';
-import { Bux, BuxPose } from '@/components/brand/Bux';
+import { BuxPose } from '@/components/brand/Bux';
 import { Sheet } from '@/components/ui/m';
 import {
   askBux,
   AskBuxActionDraft,
-  AskBuxCitation,
   AskBuxExpenseDraft,
   AskBuxFuelDraft,
   AskBuxResponse,
-  ClarificationOption,
   executeEditedPlan,
   invalidateAskBuxIndex,
   logWrongAnswer,
   resetAskBuxContext,
-  ScopeChip,
 } from '@/lib/rag/ask-bux-engine';
-import { ComposedAnswer } from '@/lib/rag/composer';
 import { QueryPlan } from '@/lib/rag/schema';
 import { storageService } from '@/lib/storage';
 import { fuelService, mileageService } from '@/lib/modules-storage';
 import { toast } from '@/lib/toast';
 import { haptics } from '@/lib/haptics';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import { ExpenseForm } from '@/components/expense-form';
 import { VehicleLogForm } from '@/components/vehicle-log-form';
-
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'bux';
-  queryText?: string;
-  text: string;
-  displayedText?: string;
-  isStreaming?: boolean;
-  pose?: BuxPose;
-  stats?: { label: string; value: string }[];
-  citations?: AskBuxCitation[];
-  plan?: QueryPlan;
-  scopeChips?: ScopeChip[];
-  howIGotThis?: ComposedAnswer['howIGotThis'];
-  followUps?: string[];
-  clarification?: { question: string; options: ClarificationOption[] };
-  actionDraft?: AskBuxActionDraft;
-  savedRecordIds?: { expenseId?: string; fuelLogId?: string };
-  flaggedWrong?: boolean;
-  meta?: string;
-  rawResponse?: AskBuxResponse;
-}
+import { AskBuxHeader } from './ask-bux/AskBuxHeader';
+import { MessageList } from './ask-bux/MessageList';
+import { Composer } from './ask-bux/Composer';
+import { VoiceOverlay, VoiceState } from './ask-bux/VoiceOverlay';
+import {
+  AskBuxContextualLaunch,
+  AskBuxMessage,
+  clearPersistedMessages,
+  loadAskBuxPrefs,
+  loadPersistedMessages,
+  saveAskBuxPrefs,
+  savePersistedMessages,
+} from './ask-bux/types';
 
 interface AskBuxSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelectExpense?: (expense: Expense) => void;
+  contextualLaunch?: AskBuxContextualLaunch | null;
 }
 
-const SUGGESTED_PROMPTS = [
-  'Safe to spend today',
-  'How much did I spend this month?',
-  'Log ₹450 Uber today',
-  'Unpaid claims',
-  'Who owes me',
+const FEEDBACK_REASONS = [
+  'Wrong number',
+  'Wrong scope / date range',
+  "Didn't understand",
+  'Other',
 ];
-
-const WELCOME_MSG: ChatMessage = {
-  id: 'welcome',
-  role: 'bux',
-  pose: 'idle',
-  text: 'Ask about your spend, claims, splits, fuel, dining, gym, or watchlist — or say "Log 450 Uber" to create an entry.',
-  displayedText:
-    'Ask about your spend, claims, splits, fuel, dining, gym, or watchlist — or say "Log 450 Uber" to create an entry.',
-  isStreaming: false,
-};
 
 function normalizeSpokenNumbers(text: string): string {
   const words: Record<string, number> = {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
-    ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+    sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+    twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
   };
   return text
     .replace(/\b(\d+(?:\.\d+)?)\s*k\b/gi, (_, n) => String(Math.round(parseFloat(n) * 1000)))
+    .replace(/\b([a-z]+)\s+point\s+([a-z]+)\b/gi, (full, a, b) => {
+      const va = words[a.toLowerCase()];
+      const vb = words[b.toLowerCase()];
+      return va !== undefined && vb !== undefined ? `${va}.${vb}` : full;
+    })
     .replace(/\b(four|five|six|seven|eight|nine)\s+(fifty|twenty|thirty|forty)\b/gi, (_, a, b) =>
       String(words[a.toLowerCase()] * 100 + words[b.toLowerCase()])
     );
-}
-
-function renderBoldText(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return (
-        <strong key={i} className="font-semibold text-foreground tabular-nums">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    return <span key={i}>{part}</span>;
-  });
 }
 
 export function AskBuxSheet({
   open,
   onOpenChange,
   onSelectExpense,
+  contextualLaunch,
 }: AskBuxSheetProps) {
+  const [prefs, setPrefs] = useState(() => loadAskBuxPrefs());
+  const [messages, setMessages] = useState<AskBuxMessage[]>(() => loadPersistedMessages());
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [voiceReplies, setVoiceReplies] = useState(false);
-  const [expandedAuditId, setExpandedAuditId] = useState<string | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voiceState, setVoiceState] = useState<VoiceState>('idle');
+  const [partialTranscript, setPartialTranscript] = useState('');
   const [buxPose, setBuxPose] = useState<BuxPose>('idle');
-  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
+  const [keyboardInset, setKeyboardInset] = useState(0);
+
+  const [feedbackTarget, setFeedbackTarget] = useState<AskBuxMessage | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [editingExpenseDraft, setEditingExpenseDraft] = useState<{ msgId: string; expense: Expense } | null>(null);
   const [editingFuelDraft, setEditingFuelDraft] = useState<{ msgId: string; draft: AskBuxFuelDraft } | null>(null);
 
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const streamTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recognitionRef = useRef<any>(null);
   const voiceTranscriptRef = useRef('');
+
+  // Keyboard-aware visualViewport tracking
+  useEffect(() => {
+    if (!open || typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const onResize = () => {
+      const diff = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      setKeyboardInset(diff);
+    };
+    vv.addEventListener('resize', onResize);
+    onResize();
+    return () => {
+      vv.removeEventListener('resize', onResize);
+      setKeyboardInset(0);
+    };
+  }, [open]);
+
+  // Persist last 20 messages
+  useEffect(() => {
+    savePersistedMessages(messages);
+  }, [messages]);
+
+  // Handle contextual launch prompt ("Ask about this")
+  useEffect(() => {
+    if (open && contextualLaunch?.prompt) {
+      handleSend(contextualLaunch.prompt);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, contextualLaunch?.prompt]);
 
   const stopStream = () => {
     if (streamTimerRef.current) {
       clearInterval(streamTimerRef.current);
       streamTimerRef.current = null;
     }
+  };
+
+  const stopSpeaking = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
   };
 
   const stopSpeech = () => {
@@ -155,53 +149,51 @@ export function AskBuxSheet({
       }
       recognitionRef.current = null;
     }
-    setIsListening(false);
+    setVoiceState('idle');
+    setPartialTranscript('');
   };
 
-  const speakText = (raw: string) => {
-    if (!voiceReplies || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const speakSummary = (raw: string) => {
+    if (!prefs.voiceReplies || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      const clean = raw.replace(/\*\*/g, '');
-      const utter = new SpeechSynthesisUtterance(clean);
+      const firstSentence = raw.replace(/\*\*/g, '').split(/(?<=[.!?])\s+/)[0] || raw;
+      const utter = new SpeechSynthesisUtterance(firstSentence);
       utter.lang = 'en-IN';
       utter.rate = 1.05;
+      utter.onstart = () => setIsSpeaking(true);
+      utter.onend = () => setIsSpeaking(false);
+      utter.onerror = () => setIsSpeaking(false);
       window.speechSynthesis.speak(utter);
     } catch {
-      // ignore
+      setIsSpeaking(false);
     }
   };
 
   useEffect(() => {
     if (open) {
       invalidateAskBuxIndex();
-      if (!isStreaming && !isListening) setBuxPose('idle');
+      if (!isStreaming && voiceState !== 'listening') setBuxPose('idle');
     } else {
       stopStream();
       stopSpeech();
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopSpeaking();
     }
     return () => {
       stopStream();
       stopSpeech();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  useEffect(() => {
-    scrollRef.current?.scrollTo({
-      top: scrollRef.current.scrollHeight,
-      behavior: 'smooth',
-    });
-  }, [messages]);
-
-  const handleReset = () => {
+  const handleClearChat = () => {
     stopStream();
+    stopSpeaking();
     resetAskBuxContext();
+    clearPersistedMessages();
     setIsStreaming(false);
     setBuxPose('idle');
-    setMessages([WELCOME_MSG]);
+    setMessages([]);
     haptics.light();
   };
 
@@ -210,30 +202,30 @@ export function AskBuxSheet({
     const shouldStream = res.answer.length > 180;
     setBuxPose(res.pose);
 
+    const baseMsg: AskBuxMessage = {
+      id: msgId,
+      role: 'bux',
+      queryText,
+      text: res.answer,
+      displayedText: shouldStream ? '' : res.answer,
+      isStreaming: shouldStream,
+      pose: res.pose,
+      stats: res.stats,
+      citations: res.citations,
+      plan: res.plan,
+      scopeChips: res.scopeChips,
+      howIGotThis: res.howIGotThis,
+      followUps: res.followUps,
+      clarification: res.clarification,
+      actionDraft: res.actionDraft,
+      meta: res.retrievalMeta,
+      rawResponse: res,
+    };
+
+    setMessages((prev) => [...prev, baseMsg]);
+
     if (!shouldStream) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: msgId,
-          role: 'bux',
-          queryText,
-          text: res.answer,
-          displayedText: res.answer,
-          isStreaming: false,
-          pose: res.pose,
-          stats: res.stats,
-          citations: res.citations,
-          plan: res.plan,
-          scopeChips: res.scopeChips,
-          howIGotThis: res.howIGotThis,
-          followUps: res.followUps,
-          clarification: res.clarification,
-          actionDraft: res.actionDraft,
-          meta: res.retrievalMeta,
-          rawResponse: res,
-        },
-      ]);
-      speakText(res.answer);
+      speakSummary(res.answer);
       if (res.pose === 'celebrate' || res.pose === 'success') haptics.success();
       else haptics.light();
       return;
@@ -242,52 +234,22 @@ export function AskBuxSheet({
     setIsStreaming(true);
     const tokens = res.answer.split(/(\s+)/);
     let cursor = 0;
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: msgId,
-        role: 'bux',
-        queryText,
-        text: res.answer,
-        displayedText: '',
-        isStreaming: true,
-        pose: res.pose,
-        stats: res.stats,
-        citations: res.citations,
-        plan: res.plan,
-        scopeChips: res.scopeChips,
-        howIGotThis: res.howIGotThis,
-        followUps: res.followUps,
-        clarification: res.clarification,
-        actionDraft: res.actionDraft,
-        meta: res.retrievalMeta,
-        rawResponse: res,
-      },
-    ]);
-
     streamTimerRef.current = setInterval(() => {
       cursor = Math.min(tokens.length, cursor + 4);
       const partial = tokens.slice(0, cursor).join('');
       const done = cursor >= tokens.length;
-
       setMessages((prev) =>
-        prev.map((m) =>
-          m.id === msgId ? { ...m, displayedText: partial, isStreaming: !done } : m
-        )
+        prev.map((m) => (m.id === msgId ? { ...m, displayedText: partial, isStreaming: !done } : m))
       );
-
       if (done) {
         stopStream();
         setIsStreaming(false);
-        speakText(res.answer);
-        if (res.pose === 'celebrate' || res.pose === 'success') haptics.success();
-        else haptics.light();
+        speakSummary(res.answer);
       }
     }, 20);
   };
 
-  const skipStreaming = (msgId: string) => {
+  const handleSkipStream = (msgId: string) => {
     stopStream();
     setIsStreaming(false);
     setMessages((prev) =>
@@ -300,32 +262,44 @@ export function AskBuxSheet({
   const handleSend = (promptText?: string) => {
     const query = (promptText ?? input).trim();
     if (!query || isStreaming) return;
-
     haptics.selection();
     setInput('');
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: query }]);
-
     const res = askBux(query);
     pushResponse(query, res);
   };
 
-  const handleScopeChipEdit = (chip: ScopeChip) => {
+  const handleApplyPlan = (plan: QueryPlan) => {
     haptics.selection();
-    const res = executeEditedPlan(chip.updatedPlan);
-    pushResponse(`Removed filter: ${chip.label}`, res);
+    const res = executeEditedPlan(plan);
+    pushResponse('Updated filter', res);
   };
 
-  const handleVoiceToggle = async () => {
-    if (isListening) {
-      stopSpeech();
-      setBuxPose('idle');
+  const finishVoiceTranscript = (raw: string) => {
+    const normalized = normalizeSpokenNumbers(raw.trim());
+    setVoiceState('idle');
+    setPartialTranscript('');
+    setBuxPose('idle');
+    if (!normalized) {
+      setVoiceState('no_speech');
       return;
     }
+    const containsNumber = /\d/.test(normalized);
+    if (prefs.autoSendVoice && !containsNumber) {
+      handleSend(normalized);
+    } else {
+      setInput(normalized);
+      inputRef.current?.focus();
+    }
+  };
+
+  const startVoice = async () => {
     if (isStreaming) return;
+    setPartialTranscript('');
 
     if (Capacitor.isNativePlatform()) {
       try {
-        setIsListening(true);
+        setVoiceState('listening');
         setBuxPose('listening');
         haptics.medium();
         const res = await FinancialNotification.recognizeSpeech({
@@ -333,24 +307,27 @@ export function AskBuxSheet({
           language: 'en-IN',
           preferOffline: true,
         });
-        setIsListening(false);
-        setBuxPose('idle');
-        const text = normalizeSpokenNumbers((res?.text || '').trim());
-        if (text) {
-          setInput(text);
-        }
+        finishVoiceTranscript(res?.text || '');
         return;
       } catch (err: any) {
-        setIsListening(false);
-        setBuxPose('idle');
-        if (String(err?.message || '').toLowerCase().includes('cancel')) return;
+        const msg = String(err?.message || '').toLowerCase();
+        if (msg.includes('permission')) {
+          setVoiceState('permission_denied');
+          setBuxPose('error');
+          return;
+        }
+        if (msg.includes('cancel')) {
+          setVoiceState('idle');
+          setBuxPose('idle');
+          return;
+        }
       }
     }
 
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      toast.error('Voice input is not supported on this browser');
+      setVoiceState('no_speech');
       return;
     }
 
@@ -359,7 +336,8 @@ export function AskBuxSheet({
       await permissions.requestMicrophonePermission();
       const granted = await permissions.checkMicrophonePermission();
       if (!granted) {
-        toast.error('Microphone permission is required for voice');
+        setVoiceState('permission_denied');
+        setBuxPose('error');
         return;
       }
     }
@@ -373,7 +351,7 @@ export function AskBuxSheet({
     voiceTranscriptRef.current = '';
 
     recognition.onstart = () => {
-      setIsListening(true);
+      setVoiceState('listening');
       setBuxPose('listening');
       haptics.medium();
     };
@@ -383,27 +361,37 @@ export function AskBuxSheet({
       for (let i = 0; i < event.results.length; i++) {
         combined += event.results[i][0].transcript;
       }
-      const normalized = normalizeSpokenNumbers(combined);
-      voiceTranscriptRef.current = normalized;
-      setInput(normalized);
+      voiceTranscriptRef.current = combined;
+      setPartialTranscript(normalizeSpokenNumbers(combined));
     };
 
-    recognition.onerror = () => {
-      setIsListening(false);
-      setBuxPose('idle');
+    recognition.onerror = (e: any) => {
       recognitionRef.current = null;
+      if (e?.error === 'not-allowed' || e?.error === 'service-not-allowed') {
+        setVoiceState('permission_denied');
+        setBuxPose('error');
+      } else {
+        setVoiceState('no_speech');
+        setBuxPose('idle');
+      }
     };
 
     recognition.onend = () => {
-      setIsListening(false);
-      setBuxPose('idle');
       recognitionRef.current = null;
+      const finalTxt = voiceTranscriptRef.current;
+      voiceTranscriptRef.current = '';
+      if (finalTxt.trim()) {
+        finishVoiceTranscript(finalTxt);
+      } else {
+        setVoiceState('no_speech');
+        setBuxPose('idle');
+      }
     };
 
     try {
       recognition.start();
     } catch {
-      setIsListening(false);
+      setVoiceState('no_speech');
       setBuxPose('idle');
     }
   };
@@ -454,7 +442,10 @@ export function AskBuxSheet({
       storageService.addExpense(exp);
       window.dispatchEvent(new CustomEvent('expenses-updated'));
       markDraftSaved(msgId, { expenseId: exp.id });
-      toast.success(`Logged ${formatCurrency(draft.amount, draft.currency)} at ${draft.vendor}`);
+      toast.success(`Logged ${formatCurrency(draft.amount, draft.currency)} at ${draft.vendor}`, {
+        duration: 6000,
+        action: { label: 'Undo', onClick: () => handleUndoSavedDraft(msgId, { expenseId: exp.id }) },
+      });
       return;
     }
 
@@ -493,459 +484,155 @@ export function AskBuxSheet({
       });
       window.dispatchEvent(new CustomEvent('expenses-updated'));
       markDraftSaved(msgId, { expenseId: expId, fuelLogId });
-      toast.success(`Logged ${formatCurrency(draft.totalCost, draft.currency)} fuel refill`);
+      toast.success(`Logged ${formatCurrency(draft.totalCost, draft.currency)} fuel refill`, {
+        duration: 6000,
+        action: { label: 'Undo', onClick: () => handleUndoSavedDraft(msgId, { expenseId: expId, fuelLogId }) },
+      });
     } else {
       haptics.selection();
       setEditingFuelDraft({ msgId, draft });
     }
   };
 
-  const statusText = isListening
-    ? 'Listening — edit transcript below'
-    : isStreaming
-    ? 'Writing summary (tap to skip)'
-    : 'Offline assistant';
+  // Contextual chips above composer from latest Bux message
+  const lastBuxMsg = [...messages].reverse().find((m) => m.role === 'bux');
+  const composerChips =
+    messages.length > 0 && lastBuxMsg?.followUps?.length
+      ? lastBuxMsg.followUps
+      : messages.length > 0
+      ? ['This month spend', 'Unpaid claims', 'Who owes me?']
+      : [];
 
   return (
     <>
       <Sheet
         open={open}
         onOpenChange={onOpenChange}
-        title="Ask Bux"
-        subtitle="Deterministic queries over your local ledger"
-        snap="85%"
-        footer={
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSend();
-            }}
-            className="flex items-center gap-2"
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => {
-                setInput(e.target.value);
-                if (!isStreaming && !isListening) {
-                  setBuxPose(e.target.value.trim().length > 0 ? 'listening' : 'idle');
-                }
-              }}
-              placeholder={isListening ? 'Listening… edit before sending' : 'Ask or say "Log 450 Uber"'}
-              className="flex-1 h-12 px-4 rounded-xl bg-surface-2 border border-border/50 text-foreground placeholder:text-muted-foreground type-body focus:outline-none focus:border-primary/60 transition-colors"
-            />
-            <button
-              type="button"
-              disabled={isStreaming}
-              onClick={handleVoiceToggle}
-              aria-label={isListening ? 'Stop listening' : 'Talk to Bux'}
-              className={cn(
-                'h-12 w-12 shrink-0 rounded-xl border flex items-center justify-center active:scale-95 transition-all disabled:opacity-35',
-                isListening
-                  ? 'bg-destructive/15 border-destructive/40 text-destructive'
-                  : 'bg-surface-2 border-border/50 text-foreground hover:bg-surface-3'
-              )}
-            >
-              {isListening ? (
-                <MicOff className="h-4 w-4" strokeWidth={1.75} />
-              ) : (
-                <Mic className="h-4 w-4" strokeWidth={1.75} />
-              )}
-            </button>
-            <button
-              type="submit"
-              disabled={!input.trim() || isStreaming}
-              aria-label="Send"
-              className="h-12 w-12 shrink-0 rounded-xl bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-35 active:scale-95 transition-transform"
-            >
-              <ArrowUp className="h-4 w-4" strokeWidth={2} />
-            </button>
-          </form>
-        }
+        snap="full"
+        contentClassName="flex flex-col overflow-hidden px-0 pb-0"
       >
-        <div className="flex flex-col h-full min-h-0 space-y-3">
-          {/* Mascot Bar */}
-          <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl bg-surface-2/60 border border-border/50 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <Bux
-                pose={buxPose}
-                size={40}
-                surface="surface"
-                interactive
-                decorative
-                className="shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="type-label font-medium text-foreground truncate">{statusText}</p>
-                <p className="type-micro text-muted-foreground truncate">
-                  Zero cloud sync · Verified math
-                </p>
-              </div>
-            </div>
+        <div
+          className="flex flex-col flex-1 min-h-0"
+          style={{ paddingBottom: keyboardInset > 0 ? `${keyboardInset}px` : undefined }}
+        >
+          <AskBuxHeader
+            pose={buxPose}
+            voiceReplies={prefs.voiceReplies}
+            isSpeaking={isSpeaking}
+            autoSendVoice={prefs.autoSendVoice}
+            hasMessages={messages.length > 0}
+            onToggleVoiceReplies={() => {
+              const next = { ...prefs, voiceReplies: !prefs.voiceReplies };
+              setPrefs(next);
+              saveAskBuxPrefs(next);
+              if (!next.voiceReplies) stopSpeaking();
+            }}
+            onStopSpeaking={stopSpeaking}
+            onToggleAutoSendVoice={() => {
+              const next = { ...prefs, autoSendVoice: !prefs.autoSendVoice };
+              setPrefs(next);
+              saveAskBuxPrefs(next);
+            }}
+            onClearChat={handleClearChat}
+            onOpenHelp={() => setHelpOpen(true)}
+          />
 
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.selection();
-                  const next = !voiceReplies;
-                  setVoiceReplies(next);
-                  if (!next && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                  }
-                }}
-                aria-label={voiceReplies ? 'Mute spoken replies' : 'Speak replies aloud'}
-                className={cn(
-                  'h-8 w-8 rounded-lg flex items-center justify-center transition-colors',
-                  voiceReplies
-                    ? 'bg-primary/15 text-primary'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-surface-3/60'
-                )}
-              >
-                {voiceReplies ? (
-                  <Volume2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                ) : (
-                  <VolumeX className="h-3.5 w-3.5" strokeWidth={1.5} />
-                )}
-              </button>
-              {messages.length > 1 && (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  aria-label="Reset conversation"
-                  className="h-8 px-2.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-3/60 type-micro font-medium flex items-center gap-1.5 shrink-0 transition-colors"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>Clear</span>
-                </button>
-              )}
-            </div>
-          </div>
+          <MessageList
+            messages={messages}
+            onSelectPrompt={(q) => handleSend(q)}
+            onApplyPlan={handleApplyPlan}
+            onSelectExpense={(exp) => {
+              onSelectExpense?.(exp);
+              onOpenChange(false);
+            }}
+            onFlagWrong={(msg) => setFeedbackTarget(msg)}
+            onSkipStream={handleSkipStream}
+            onSaveDraft={handleSaveDraft}
+            onEditDraftFull={(msgId, d) => {
+              if (d.kind === 'expense') {
+                setEditingExpenseDraft({ msgId, expense: buildExpenseFromDraft(d) });
+              } else {
+                setEditingFuelDraft({ msgId, draft: d });
+              }
+            }}
+            onUndoDraft={handleUndoSavedDraft}
+            onOpenHelp={() => setHelpOpen(true)}
+          />
 
-          {/* Suggested Prompts */}
-          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 shrink-0">
-            {SUGGESTED_PROMPTS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                disabled={isStreaming}
-                onClick={() => handleSend(p)}
-                className="h-8 px-3 rounded-lg bg-surface-1 border border-border/60 hover:bg-surface-2 text-foreground type-micro font-medium whitespace-nowrap shrink-0 disabled:opacity-50 active:scale-[0.98] transition-all"
-              >
-                {p}
-              </button>
-            ))}
-          </div>
+          <VoiceOverlay
+            state={voiceState}
+            partialTranscript={partialTranscript}
+            onCancel={stopSpeech}
+            onDone={() => {
+              const txt = partialTranscript || voiceTranscriptRef.current;
+              stopSpeech();
+              finishVoiceTranscript(txt);
+            }}
+            onRetry={startVoice}
+          />
 
-          {/* Keyboard-aware Flex Message Stream */}
-          <div ref={scrollRef} className="flex-1 min-h-0 space-y-4 overflow-y-auto pr-1 pb-2">
-            <AnimatePresence initial={false}>
-              {messages.map((msg) => {
-                const content = msg.role === 'bux' ? msg.displayedText ?? msg.text : msg.text;
-                const showAttachments = msg.role === 'bux' && !msg.isStreaming;
+          <Composer
+            value={input}
+            onChange={(val) => {
+              setInput(val);
+              if (!isStreaming && voiceState !== 'listening') {
+                setBuxPose(val.trim().length > 0 ? 'listening' : 'idle');
+              }
+            }}
+            onSend={() => handleSend()}
+            onStartVoice={startVoice}
+            isListening={voiceState === 'listening'}
+            disabled={isStreaming}
+            contextualChips={composerChips}
+            onSelectChip={(chip) => handleSend(chip)}
+            inputRef={inputRef}
+          />
+        </div>
+      </Sheet>
 
-                return (
-                  <motion.div
-                    key={msg.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.14, ease: 'easeOut' }}
-                    className={cn(
-                      'flex flex-col gap-2',
-                      msg.role === 'user' ? 'items-end' : 'items-start'
-                    )}
-                  >
-                    <div
-                      onClick={() => msg.isStreaming && skipStreaming(msg.id)}
-                      className={cn(
-                        'max-w-[90%] rounded-2xl px-4 py-3 type-body leading-relaxed',
-                        msg.role === 'user'
-                          ? 'bg-primary text-primary-foreground rounded-br-sm'
-                          : 'bg-surface-2/80 border border-border/50 text-muted-foreground rounded-bl-sm',
-                        msg.isStreaming && 'cursor-pointer'
-                      )}
-                    >
-                      {renderBoldText(content)}
-                      {msg.isStreaming && (
-                        <span
-                          aria-hidden="true"
-                          className="inline-block w-1.5 h-3.5 ml-1 align-middle bg-primary/80 animate-pulse rounded-xs"
-                        />
-                      )}
-                    </div>
-
-                    {/* Editable Scope Chips */}
-                    {showAttachments && msg.scopeChips && msg.scopeChips.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 max-w-[94%]">
-                        {msg.scopeChips.map((chip) => (
-                          <button
-                            key={chip.id}
-                            type="button"
-                            onClick={() => handleScopeChipEdit(chip)}
-                            className="h-7 px-2.5 rounded-lg bg-surface-1 border border-border/60 hover:bg-surface-2 type-micro text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors"
-                          >
-                            <span>{chip.label}</span>
-                            {chip.removable && <X className="h-3 w-3 opacity-60" />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Clarification Options */}
-                    {showAttachments && msg.clarification && (
-                      <div className="flex flex-wrap gap-2 max-w-[92%]">
-                        {msg.clarification.options.map((opt) => (
-                          <button
-                            key={opt.label}
-                            type="button"
-                            onClick={() => handleSend(opt.patchedQuery)}
-                            className="h-8 px-3 rounded-lg bg-primary/10 border border-primary/30 text-primary type-micro font-medium active:scale-95 transition-transform"
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Stat Tiles */}
-                    {showAttachments && msg.stats && msg.stats.length > 0 && (
-                      <div className="flex flex-wrap gap-2 max-w-[92%]">
-                        {msg.stats.map((st) => (
-                          <div
-                            key={st.label}
-                            className="px-3 py-2 rounded-xl bg-surface-1 border border-border/60"
-                          >
-                            <p className="type-micro text-muted-foreground">{st.label}</p>
-                            <p className="type-label font-mono tabular-nums font-medium text-foreground mt-0.5">
-                              {st.value}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Citations */}
-                    {showAttachments && msg.citations && msg.citations.length > 0 && (
-                      <div className="w-full space-y-1.5 max-w-[94%]">
-                        {msg.citations.map((cit, idx) => (
-                          <button
-                            key={`${cit.id}-${idx}`}
-                            type="button"
-                            disabled={!cit.expenseRef}
-                            onClick={() => {
-                              if (cit.expenseRef && onSelectExpense) {
-                                haptics.selection();
-                                onSelectExpense(cit.expenseRef);
-                                onOpenChange(false);
-                              }
-                            }}
-                            className="w-full text-left px-3 py-2.5 rounded-xl bg-surface-1 border border-border/60 hover:bg-surface-2/70 flex items-center justify-between gap-3 transition-colors disabled:opacity-90"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="h-8 w-8 rounded-lg bg-surface-2 text-muted-foreground flex items-center justify-center shrink-0">
-                                <Receipt className="h-4 w-4" strokeWidth={1.5} />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="type-label font-medium text-foreground truncate">
-                                  {cit.title}
-                                </p>
-                                <p className="type-micro text-muted-foreground truncate">
-                                  {cit.subtitle}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {cit.amount !== undefined && (
-                                <span className="type-label font-mono tabular-nums font-medium text-foreground">
-                                  {formatCurrency(cit.amount, cit.currency || 'INR')}
-                                </span>
-                              )}
-                              {cit.expenseRef && (
-                                <ChevronRight className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-                              )}
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Action Draft Card with Missing Fields & Undo */}
-                    {showAttachments && msg.actionDraft && (
-                      <div className="w-full max-w-[94%] rounded-xl bg-surface-1 border border-border/60 p-3 space-y-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="h-9 w-9 rounded-lg bg-surface-2 text-foreground flex items-center justify-center shrink-0">
-                              {msg.actionDraft.kind === 'fuel' ? (
-                                <Fuel className="h-4 w-4" strokeWidth={1.5} />
-                              ) : (
-                                <Receipt className="h-4 w-4" strokeWidth={1.5} />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="type-label font-medium text-foreground truncate">
-                                {msg.actionDraft.kind === 'fuel'
-                                  ? `Fuel · ${msg.actionDraft.station}`
-                                  : msg.actionDraft.vendor}
-                              </p>
-                              <p className="type-micro text-muted-foreground truncate">
-                                {msg.actionDraft.kind === 'fuel'
-                                  ? `${msg.actionDraft.vehicleName} · ${msg.actionDraft.date}${msg.actionDraft.liters ? ` · ${msg.actionDraft.liters}L` : ''}`
-                                  : `${msg.actionDraft.category} · ${msg.actionDraft.date}${msg.actionDraft.isReimbursement ? ' · Claim' : ''}`}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="type-title-s font-mono tabular-nums font-medium text-foreground shrink-0">
-                            {formatCurrency(
-                              msg.actionDraft.kind === 'fuel'
-                                ? msg.actionDraft.totalCost
-                                : msg.actionDraft.amount,
-                              msg.actionDraft.currency
-                            )}
-                          </span>
-                        </div>
-
-                        {msg.actionDraft.missingFields.length > 0 && !msg.savedRecordIds && (
-                          <p className="type-micro text-warning">
-                            Missing: {msg.actionDraft.missingFields.join(', ')}
-                          </p>
-                        )}
-
-                        {msg.savedRecordIds ? (
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 type-micro font-medium text-success">
-                              <Check className="h-3.5 w-3.5" strokeWidth={2} />
-                              <span>Saved to ledger</span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleUndoSavedDraft(msg.id, msg.savedRecordIds!)}
-                              className="h-7 px-2.5 rounded-lg bg-surface-2 border border-border/50 text-foreground type-micro font-medium inline-flex items-center gap-1 active:scale-95"
-                            >
-                              <Undo2 className="h-3 w-3" />
-                              <span>Undo</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleSaveDraft(msg.id, msg.actionDraft!)}
-                              className="flex-1 h-9 rounded-lg bg-primary text-primary-foreground type-micro font-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
-                            >
-                              <Check className="h-3.5 w-3.5" strokeWidth={2} />
-                              <span>
-                                {msg.actionDraft.kind === 'fuel' &&
-                                msg.actionDraft.missingFields.length > 0
-                                  ? 'Complete & save'
-                                  : 'Save now'}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                haptics.selection();
-                                if (msg.actionDraft!.kind === 'expense') {
-                                  setEditingExpenseDraft({
-                                    msgId: msg.id,
-                                    expense: buildExpenseFromDraft(msg.actionDraft as AskBuxExpenseDraft),
-                                  });
-                                } else {
-                                  setEditingFuelDraft({
-                                    msgId: msg.id,
-                                    draft: msg.actionDraft as AskBuxFuelDraft,
-                                  });
-                                }
-                              }}
-                              className="h-9 px-3 rounded-lg bg-surface-2 border border-border/50 text-foreground type-micro font-medium flex items-center gap-1.5 active:scale-[0.98] transition-transform"
-                            >
-                              <Pencil className="h-3 w-3" strokeWidth={1.5} />
-                              <span>Edit</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* How I got this + Wrong Answer? */}
-                    {showAttachments && msg.id !== 'welcome' && (
-                      <div className="flex flex-col gap-1.5 w-full max-w-[94%]">
-                        <div className="flex items-center gap-3 px-1">
-                          {msg.howIGotThis && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedAuditId((cur) => (cur === msg.id ? null : msg.id))
-                              }
-                              className="type-micro text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-                            >
-                              <Info className="h-3 w-3" />
-                              <span>How I got this</span>
-                            </button>
-                          )}
-                          {msg.queryText && msg.rawResponse && (
-                            <button
-                              type="button"
-                              disabled={msg.flaggedWrong}
-                              onClick={() => {
-                                logWrongAnswer(msg.queryText!, msg.rawResponse!);
-                                setMessages((prev) =>
-                                  prev.map((m) =>
-                                    m.id === msg.id ? { ...m, flaggedWrong: true } : m
-                                  )
-                                );
-                                toast.info('Logged for Ask Bux test suite');
-                              }}
-                              className="type-micro text-muted-foreground hover:text-foreground inline-flex items-center gap-1 disabled:opacity-50"
-                            >
-                              <Flag className="h-3 w-3" />
-                              <span>{msg.flaggedWrong ? 'Logged' : 'Wrong answer?'}</span>
-                            </button>
-                          )}
-                        </div>
-
-                        {expandedAuditId === msg.id && msg.howIGotThis && (
-                          <div className="rounded-xl bg-surface-1 border border-border/60 p-3 space-y-1 type-micro text-muted-foreground">
-                            <p>
-                              <strong className="text-foreground">Module:</strong> {msg.howIGotThis.module} ·{' '}
-                              <strong className="text-foreground">Range:</strong> {msg.howIGotThis.dateRange} ·{' '}
-                              <strong className="text-foreground">Rows:</strong> {msg.howIGotThis.matchedCount}
-                            </p>
-                            {msg.howIGotThis.filters.length > 0 && (
-                              <p>
-                                <strong className="text-foreground">Filters:</strong>{' '}
-                                {msg.howIGotThis.filters.join(', ')}
-                              </p>
-                            )}
-                            {msg.howIGotThis.assumptions.length > 0 && (
-                              <p>
-                                <strong className="text-foreground">Assumptions:</strong>{' '}
-                                {msg.howIGotThis.assumptions.join(' · ')}
-                              </p>
-                            )}
-                          </div>
-                        )}
-
-                        {msg.followUps && msg.followUps.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-0.5">
-                            {msg.followUps.map((fu) => (
-                              <button
-                                key={fu}
-                                type="button"
-                                onClick={() => handleSend(fu)}
-                                className="h-7 px-2.5 rounded-lg bg-surface-1 border border-border/60 hover:bg-surface-2 type-micro text-foreground transition-colors"
-                              >
-                                {fu}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </motion.div>
+      {/* Feedback Sheet ("Wrong answer?") */}
+      <Sheet
+        open={!!feedbackTarget}
+        onOpenChange={(o) => !o && setFeedbackTarget(null)}
+        title="What went wrong?"
+        subtitle="Saved locally to improve Ask Bux test cases"
+      >
+        <div className="space-y-2 pb-2">
+          {FEEDBACK_REASONS.map((reason) => (
+            <button
+              key={reason}
+              type="button"
+              onClick={() => {
+                if (!feedbackTarget?.queryText || !feedbackTarget?.rawResponse) return;
+                logWrongAnswer(feedbackTarget.queryText, feedbackTarget.rawResponse, reason);
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === feedbackTarget.id ? { ...m, flaggedWrong: true } : m
+                  )
                 );
-              })}
-            </AnimatePresence>
-          </div>
+                setFeedbackTarget(null);
+                toast.info('Feedback logged locally');
+              }}
+              className="w-full min-h-[48px] px-4 rounded-2xl bg-surface-2 hover:bg-surface-3 text-left type-label font-medium text-foreground"
+            >
+              {reason}
+            </button>
+          ))}
+        </div>
+      </Sheet>
+
+      {/* Help / What can I ask Sheet */}
+      <Sheet
+        open={helpOpen}
+        onOpenChange={setHelpOpen}
+        title="What can I ask?"
+        subtitle="Everything runs offline on your device"
+      >
+        <div className="space-y-3 pb-2 type-label text-muted-foreground">
+          <p><strong className="text-foreground">Spending:</strong> &ldquo;How much did I spend on food this month?&rdquo;, &ldquo;Uber vs Zomato&rdquo;, &ldquo;Top 5 expenses&rdquo;</p>
+          <p><strong className="text-foreground">Claims &amp; Splits:</strong> &ldquo;Which claims are unpaid?&rdquo;, &ldquo;Who owes me money?&rdquo;</p>
+          <p><strong className="text-foreground">Garage &amp; Life:</strong> &ldquo;Average Honda City mileage&rdquo;, &ldquo;Best dining spots&rdquo;, &ldquo;Total workout minutes&rdquo;</p>
+          <p><strong className="text-foreground">Quick Log:</strong> &ldquo;Log ₹450 Uber today&rdquo;, &ldquo;Fill ₹1500 petrol at Shell&rdquo;</p>
         </div>
       </Sheet>
 

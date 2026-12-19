@@ -460,6 +460,21 @@ export function ExpenseDetailView({
             onClick={handleDuplicate}
           />
           <ListRow
+            icon={Receipt}
+            iconColor="#5659E8"
+            title="Ask Bux about this vendor"
+            subtitle={`Check spend history at ${expense.vendor}`}
+            onClick={() => {
+              setMoreOpen(false);
+              onClose();
+              window.dispatchEvent(
+                new CustomEvent('open-ask-bux', {
+                  detail: { prompt: `How much did I spend at ${expense.vendor}?` },
+                })
+              );
+            }}
+          />
+          <ListRow
             icon={Radio}
             iconColor="#479BCB"
             title="Beam via NFC / QR"
