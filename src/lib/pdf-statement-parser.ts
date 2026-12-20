@@ -22,7 +22,7 @@ export interface ParsedStatementRow {
 }
 
 export interface PdfStatementParseResult {
-  sourceApp: 'super.money' | 'Google Pay' | 'POP UPI';
+  sourceApp: 'super.money' | 'Google Pay' | 'POP UPI' | 'PhonePe' | 'Paytm' | 'UPI Statement';
   dateRangeLabel?: string;
   transactions: ParsedStatementRow[];
   skippedFailedCount: number;
@@ -69,7 +69,7 @@ const MONTH_MAP: Record<string, string> = {
 const SUCCESS_STATUSES = new Set(['SUCCESS', 'COMPLETED', 'SETTLED']);
 
 /**
- * Parse super.money / UPI date strings like "12 December 2026", "9 Dec 2026", or "12/12/2026".
+ * Parse UPI date strings like "12 December 2026", "Nov 28, 2026", "Sept 30, 2026", or "12/12/2026".
  */
 export function parseStatementDate(rawDate: string): string | null {
   const clean = rawDate
@@ -83,6 +83,15 @@ export function parseStatementDate(rawDate: string): string | null {
     const day = textMatch[1].padStart(2, '0');
     const month = MONTH_MAP[textMatch[2].toLowerCase()];
     const year = textMatch[3];
+    if (month) return `${year}-${month}-${day}`;
+  }
+
+  // "Nov 28, 2026", "Sept 30, 2026", "August 31 2026"
+  const monthFirstMatch = clean.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
+  if (monthFirstMatch) {
+    const month = MONTH_MAP[monthFirstMatch[1].toLowerCase()];
+    const day = monthFirstMatch[2].padStart(2, '0');
+    const year = monthFirstMatch[3];
     if (month) return `${year}-${month}-${day}`;
   }
 
@@ -419,7 +428,7 @@ function sliceRowByBounds(row: PositionedTextItem[], bounds: ColumnBounds): {
 
 function detectStatementApp(
   pages: PositionedTextItem[][]
-): 'Google Pay' | 'POP UPI' | 'super.money' {
+): PdfStatementParseResult['sourceApp'] {
   for (const items of pages) {
     const visualRows = groupItemsIntoVisualRows(items);
     for (const row of visualRows) {
@@ -430,6 +439,15 @@ function detectStatementApp(
         .replace(/\s+/g, ' ')
         .trim();
       if (!joined) continue;
+      if (/phonepe\.com\/statement/i.test(joined) || /^transaction\s+statement\s+for\s+\d{6,}/i.test(joined)) {
+        return 'PhonePe';
+      }
+      if (/^date\s+transaction\s+detai.?s\s+type\s+amount$/i.test(joined)) {
+        return 'PhonePe';
+      }
+      if (/paytm/i.test(joined) && /passbook|statement|upi/i.test(joined)) {
+        return 'Paytm';
+      }
       if (/pop\s+upi\s*-\s*transaction\s+statement/i.test(joined)) {
         return 'POP UPI';
       }
@@ -747,6 +765,232 @@ function parsePopUpiPositionedPages(
   });
 }
 
+const PHONEPE_DATE_RE = /^([A-Za-z]{3,9}\s+\d{1,2},\s+\d{4})(?:\s+(\d{1,2}:\d{2}\s*(?:am|pm)))?$/i;
+const PHONEPE_HEADER_TYPE_AMT_RE = /^(.*?)\b(DEB.?T|CRED.?T)\s*₹?\s*([\d,]+(?:\.\d{1,2})?)\s*$/i;
+
+function normalizePhonePeText(raw: string): string {
+  return raw
+    .replace(/DEB\uFFFDT/gi, 'DEBIT')
+    .replace(/CRED\uFFFDT/gi, 'CREDIT')
+    .replace(/Transaction\s+\uFFFDD/gi, 'Transaction ID')
+    .replace(/Reference\s+\uFFFDD/gi, 'Reference ID')
+    .replace(/Mob\uFFFDe/gi, 'Mobile')
+    .replace(/Detai\uFFFDs/gi, 'Details')
+    .replace(/([A-Z])\uFFFD([A-Z]?)/g, '$1I$2')
+    .replace(/\uFFFD/g, 'i');
+}
+
+function cleanPhonePeVendor(rawVendor: string): string {
+  let v = rawVendor.replace(/\s+/g, ' ').trim();
+  v = v
+    .replace(/^Paid\s+to\s+/i, '')
+    .replace(/^Received\s+from\s+/i, '')
+    .replace(/^Refund\s+from\s+/i, 'Refund: ')
+    .replace(/^Transfer\s+to\s+/i, 'Transfer: ')
+    .replace(/^Mobile\s+recharged\s+/i, 'Mobile Recharge ')
+    .trim();
+  return v;
+}
+
+/**
+ * Parse PhonePe Transaction Statement text (both positioned PDF rows and OCR text).
+ */
+export function parsePhonePeText(
+  text: string,
+  existingExpenses: Expense[] = [],
+  pageCount = 1
+): PdfStatementParseResult {
+  const lines = normalizePhonePeText(text)
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  let dateRangeLabel: string | undefined;
+  const rawRows: RawStatementRow[] = [];
+
+  interface PhonePeBlock {
+    date: string;
+    lines: string[];
+  }
+  const blocks: PhonePeBlock[] = [];
+  let current: PhonePeBlock | null = null;
+
+  for (const line of lines) {
+    if (
+      !dateRangeLabel &&
+      /^(?:\d{1,2}\s+[A-Za-z]{3,9}|[A-Za-z]{3,9}\s+\d{1,2}),\s+\d{4}\s*-\s*(?:\d{1,2}\s+[A-Za-z]{3,9}|[A-Za-z]{3,9}\s+\d{1,2}),\s+\d{4}$/i.test(line)
+    ) {
+      dateRangeLabel = line;
+      continue;
+    }
+
+    if (
+      /^Transaction\s+Statement\s+for\s+/i.test(line) ||
+      /^Date\s+Transaction\s+Details/i.test(line) ||
+      /^Page\s+\d+\s+of\s+\d+$/i.test(line) ||
+      /^This\s+is\s+(?:a\s+system|an\s+automatically)\s+generated/i.test(line) ||
+      /^Disclaimer\s*:/i.test(line) ||
+      /support\.phonepe\.com/i.test(line)
+    ) {
+      continue;
+    }
+
+    // Case A: Date + rest on the same line (from visual row grouping)
+    const inlineDateMatch = line.match(
+      /^([A-Za-z]{3,9}\s+\d{1,2},\s+\d{4})(?:\s+\d{1,2}:\d{2}\s*(?:am|pm))?\s+(.+)$/i
+    );
+    if (inlineDateMatch && parseStatementDate(inlineDateMatch[1])) {
+      if (current) blocks.push(current);
+      current = { date: inlineDateMatch[1], lines: [inlineDateMatch[2].trim()] };
+      continue;
+    }
+
+    // Case B: Standalone date line
+    const dateOnlyMatch = line.match(PHONEPE_DATE_RE);
+    if (dateOnlyMatch && parseStatementDate(dateOnlyMatch[1])) {
+      if (current) blocks.push(current);
+      current = { date: dateOnlyMatch[1], lines: [] };
+      continue;
+    }
+
+    if (current) {
+      // Skip standalone time line like "06:56 pm"
+      if (/^\d{1,2}:\d{2}\s*(?:am|pm)$/i.test(line)) continue;
+      current.lines.push(line);
+    }
+  }
+  if (current) blocks.push(current);
+
+  for (const blk of blocks) {
+    let txType: 'debit' | 'credit' | null = null;
+    let amountStr = '';
+    const vendorParts: string[] = [];
+    let bank = 'PhonePe';
+    let hitMetaLine = false;
+
+    for (const l of blk.lines) {
+      const bankMatch = l.match(/^(?:Paid\s+by|Credited\s+to)\s+([Xx*\d]+)$/i);
+      if (bankMatch) {
+        bank = `A/C ${bankMatch[1].trim()}`;
+        hitMetaLine = true;
+        continue;
+      }
+      if (/^(?:Transaction\s+ID|UTR\s+No\.|Jio\s+Prepaid|Reference\s+ID)/i.test(l)) {
+        hitMetaLine = true;
+        continue;
+      }
+
+      if (!txType) {
+        const m = l.match(PHONEPE_HEADER_TYPE_AMT_RE);
+        if (m) {
+          const left = m[1].trim();
+          const typeWord = m[2].toUpperCase();
+          txType = typeWord.startsWith('CRED') ? 'credit' : 'debit';
+          amountStr = m[3].replace(/,/g, '');
+          if (left) vendorParts.push(left);
+          continue;
+        }
+      }
+
+      if (!hitMetaLine) {
+        vendorParts.push(l);
+      }
+    }
+
+    if (!txType || !amountStr) continue;
+    const vendor = cleanPhonePeVendor(vendorParts.join(' '));
+    if (!vendor) continue;
+
+    rawRows.push({
+      name: vendor,
+      bank,
+      amount: amountStr,
+      date: blk.date,
+      status: 'SUCCESS',
+      rawLine: `${blk.date} ${blk.lines.join(' ')}`,
+      explicitType: txType,
+    });
+  }
+
+  return buildParsedStatementResult(rawRows, existingExpenses, {
+    sourceApp: 'PhonePe',
+    dateRangeLabel,
+    pageCount,
+  });
+}
+
+/**
+ * Universal fallback parser for Paytm, BHIM, CRED, Amazon Pay, and generic UPI PDFs.
+ */
+export function parseGenericUpiText(
+  text: string,
+  existingExpenses: Expense[] = [],
+  pageCount = 1,
+  sourceApp: PdfStatementParseResult['sourceApp'] = 'UPI Statement'
+): PdfStatementParseResult {
+  const lines = normalizePhonePeText(text)
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  const rawRows: RawStatementRow[] = [];
+  const DATE_FINDER_RE =
+    /\b(\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{4}-\d{2}-\d{2})\b/;
+  const AMT_FINDER_RE = /(?:[+-]\s*)?(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)|([+-]\s*[\d,]+(?:\.\d{1,2})?)\s*$/;
+
+  let pendingDate = '';
+  for (const line of lines) {
+    if (/\b(FAILED|FAILURE|DECLINED|CANCELLED|REVERSED)\b/i.test(line)) continue;
+
+    const dm = line.match(DATE_FINDER_RE);
+    const parsedDate = dm ? parseStatementDate(dm[1]) : null;
+    if (parsedDate && line === dm![0]) {
+      pendingDate = dm![1];
+      continue;
+    }
+
+    const useDateRaw = parsedDate ? dm![1] : pendingDate;
+    if (!useDateRaw) continue;
+
+    const am = line.match(AMT_FINDER_RE);
+    if (!am) continue;
+
+    const rawAmt = (am[1] || am[2] || '').replace(/[^\d.]/g, '');
+    if (!rawAmt || parseFloat(rawAmt) <= 0) continue;
+
+    const isCredit =
+      /\b(CREDIT|CR|RECEIVED\s+FROM|REFUND|CASHBACK)\b/i.test(line) ||
+      (am[0] || '').trim().startsWith('+');
+    const explicitType: 'debit' | 'credit' = isCredit ? 'credit' : 'debit';
+
+    let vendor = line
+      .replace(DATE_FINDER_RE, '')
+      .replace(AMT_FINDER_RE, '')
+      .replace(/\b(DEBIT|CREDIT|DR|CR|SUCCESS|COMPLETED|SETTLED|UPI|PAID\s+TO|RECEIVED\s+FROM|SENT\s+TO|TRANSFER\s+TO)\b/gi, '')
+      .replace(/\b\d{1,2}:\d{2}(?:\s*(?:am|pm))?\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!vendor || vendor.length < 2) vendor = explicitType === 'credit' ? 'UPI Credit' : 'UPI Payment';
+
+    rawRows.push({
+      name: vendor,
+      bank: sourceApp,
+      amount: rawAmt,
+      date: useDateRaw,
+      status: 'SUCCESS',
+      rawLine: line,
+      explicitType,
+    });
+    pendingDate = '';
+  }
+
+  return buildParsedStatementResult(rawRows, existingExpenses, {
+    sourceApp,
+    pageCount,
+  });
+}
+
 /**
  * Parse pre-extracted PDF text items (with x/y coordinates) into a statement result.
  * Exported separately so coordinate-based table reconstruction is directly unit-testable.
@@ -761,6 +1005,26 @@ export function parsePositionedPdfPages(
   }
   if (app === 'POP UPI') {
     return parsePopUpiPositionedPages(pages, existingExpenses);
+  }
+  if (app === 'PhonePe') {
+    const joinedText = pages
+      .map((items) =>
+        groupItemsIntoVisualRows(items)
+          .map((row) => row.map((i) => i.str.trim()).filter(Boolean).join(' '))
+          .join('\n')
+      )
+      .join('\n');
+    return parsePhonePeText(joinedText, existingExpenses, pages.length);
+  }
+  if (app === 'Paytm') {
+    const joinedText = pages
+      .map((items) =>
+        groupItemsIntoVisualRows(items)
+          .map((row) => row.map((i) => i.str.trim()).filter(Boolean).join(' '))
+          .join('\n')
+      )
+      .join('\n');
+    return parseGenericUpiText(joinedText, existingExpenses, pages.length, 'Paytm');
   }
   let columnBounds: ColumnBounds | null = null;
   let dateRangeLabel: string | undefined;
@@ -830,7 +1094,15 @@ export function parsePositionedPdfPages(
   }
 
   if (rawRows.length === 0 && fallbackLines.length > 0) {
-    return parseSuperMoneyText(fallbackLines.join('\n'), existingExpenses, pages.length);
+    const fallbackText = fallbackLines.join('\n');
+    const smRes = parseSuperMoneyText(fallbackText, existingExpenses, pages.length);
+    if (smRes.transactions.length > 0) return smRes;
+
+    const ppRes = parsePhonePeText(fallbackText, existingExpenses, pages.length);
+    if (ppRes.transactions.length > 0) return ppRes;
+
+    const genRes = parseGenericUpiText(fallbackText, existingExpenses, pages.length, 'UPI Statement');
+    if (genRes.transactions.length > 0) return genRes;
   }
 
   return buildParsedStatementResult(rawRows, existingExpenses, {
@@ -998,10 +1270,15 @@ export async function parseStatementPdfFile(
         }
       }
       if (ocrPages.length > 0) {
-        const ocrResult = parsePopUpiOcrText(ocrPages.join('\n'), existingExpenses, pdf.numPages);
-        if (ocrResult.transactions.length > 0) {
-          return ocrResult;
-        }
+        const ocrJoined = ocrPages.join('\n');
+        const popRes = parsePopUpiOcrText(ocrJoined, existingExpenses, pdf.numPages);
+        if (popRes.transactions.length > 0) return popRes;
+
+        const phonePeRes = parsePhonePeText(ocrJoined, existingExpenses, pdf.numPages);
+        if (phonePeRes.transactions.length > 0) return phonePeRes;
+
+        const genRes = parseGenericUpiText(ocrJoined, existingExpenses, pdf.numPages, 'UPI Statement');
+        if (genRes.transactions.length > 0) return genRes;
       }
     } finally {
       await worker.terminate();

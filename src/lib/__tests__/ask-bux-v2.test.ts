@@ -122,7 +122,11 @@ function seedFixture() {
 
   localStorage.setItem('reimburse_food_v1', JSON.stringify([
     { id: 'd1', restaurantName: 'Truffles', cuisine: 'American', priceRange: 'mid', overallRating: 5, visitDate: CUR_D1, dishes: [{ id: '1', name: 'Burger', status: 'liked', notes: '', images: [] }], createdAt: CUR_D1 },
+    { id: 'd3', restaurantName: 'Truffles', cuisine: 'American', priceRange: 'mid', overallRating: 5, visitDate: CUR_D3, dishes: [{ id: '3', name: 'Pasta', status: 'liked', notes: '', images: [] }], createdAt: CUR_D3 },
     { id: 'd2', restaurantName: 'MTR', cuisine: 'South Indian', priceRange: 'budget', overallRating: 4, visitDate: PREV_DATE, dishes: [{ id: '2', name: 'Dosa', status: 'liked', notes: '', images: [] }], createdAt: PREV_DATE },
+  ]));
+  localStorage.setItem('reimburse_food_recommendations_v1', JSON.stringify([
+    { id: 'rec1', restaurantName: 'Rameshwaram Cafe', cuisine: 'South Indian', recommendedBy: 'Rahul', dishes: [{ id: 'r1', name: 'Ghee Podi Idli', status: 'liked', notes: '', images: [] }], createdAt: CUR_D1, isVisited: false },
   ]));
 
   localStorage.setItem('pixel_gym_workout_logs', JSON.stringify([
@@ -131,7 +135,7 @@ function seedFixture() {
   ]));
 
   localStorage.setItem('reimburse_media_recommendations_v1', JSON.stringify([
-    { id: 'm1', title: 'Dune Part Two', type: 'movie', genres: ['Sci-Fi'], status: 'to_watch', platform: 'prime', rating: 5, createdAt: CUR_D1, updatedAt: CUR_D1 },
+    { id: 'm1', title: 'Dune Part Two', type: 'movie', genres: ['Sci-Fi'], status: 'to_watch', platform: 'prime', rating: 5, recommendedBy: 'c_rahul', createdAt: CUR_D1, updatedAt: CUR_D1 },
     { id: 'm2', title: 'Severance', type: 'series', genres: ['Thriller'], status: 'watching', platform: 'appletv', rating: 5, createdAt: CUR_D2, updatedAt: CUR_D2 },
     { id: 'm3', title: 'Inception', type: 'movie', genres: ['Sci-Fi'], status: 'watched', platform: 'netflix', rating: 5, createdAt: PREV_DATE, updatedAt: PREV_DATE },
   ]));
@@ -237,12 +241,19 @@ const CASES: FixtureCase[] = [
   { q: 'Did I have a Goa Weekend trip?', module: 'trips', metric: 'exists', expectVal: true },
 
   // --- DINING (15+ cases) ---
-  { q: 'How many restaurants visited?', module: 'dining', metric: 'count', expectVal: 2 },
+  { q: 'How many restaurants visited?', module: 'dining', metric: 'count', expectVal: 3 },
   { q: 'Best dining spots', module: 'dining', metric: 'top_n', expectMatch: /Truffles/ },
-  { q: 'Average restaurant rating', module: 'dining', metric: 'avg', expectVal: 4.5 },
+  { q: 'Average restaurant rating', module: 'dining', metric: 'avg', expectApprox: 4.67 },
   { q: 'Did I visit MTR?', module: 'dining', metric: 'exists', expectVal: true },
   { q: 'List South Indian restaurants', module: 'dining', metric: 'list', expectMatch: /MTR/ },
   { q: 'Highest rated restaurant', module: 'dining', metric: 'max', expectVal: 5 },
+  { q: `Which restaurant did I go to on ${CUR_D1} and what did I have?`, module: 'dining', metric: 'list', expectMatch: /Truffles.*Burger/ },
+  { q: 'What did I eat at MTR?', module: 'dining', metric: 'list', expectMatch: /Dosa/ },
+  { q: 'Which restaurant did I go to the most?', module: 'dining', metric: 'count', expectMatch: /Truffles/ },
+  { q: 'Recommend a restaurant', module: 'dining', metric: 'list', expectMatch: /Rameshwaram Cafe/ },
+  { q: 'Recommend a movie to watch', module: 'watchlist', metric: 'list', expectMatch: /Dune Part Two/ },
+  { q: 'Movies recommended by Rahul', module: 'watchlist', metric: 'list', expectMatch: /Dune Part Two/ },
+  { q: 'Which vendor did I spend the most on this month?', module: 'expenses', metric: 'sum', expectMatch: /Amazon/ },
 
   // --- GYM (12+ cases) ---
   { q: 'How many gym workouts?', module: 'gym', metric: 'count', expectVal: 2 },

@@ -36,7 +36,7 @@ export interface DateRangeSpec {
   label: string;
 }
 
-export type GroupByField = 'category' | 'vendor' | 'month' | 'week' | 'status' | 'vehicle' | 'contact' | 'cuisine' | 'type' | 'platform';
+export type GroupByField = 'category' | 'vendor' | 'month' | 'week' | 'status' | 'vehicle' | 'contact' | 'cuisine' | 'restaurantName' | 'type' | 'platform';
 
 export interface QueryPlan {
   module: RagModuleName;
@@ -153,6 +153,8 @@ export const RAG_SCHEMA: Record<RagModuleName, ModuleSchemaDef> = {
       restaurantName: { name: 'restaurantName', type: 'string', synonyms: ['restaurant', 'place', 'spot', 'cafe', 'at'] },
       cuisine: { name: 'cuisine', type: 'string', synonyms: ['cuisine', 'type'] },
       priceRange: { name: 'priceRange', type: 'enum', enumValues: ['budget', 'mid', 'premium', 'luxury'], synonyms: ['price', 'budget', 'expensive', 'cheap'] },
+      dishes: { name: 'dishes', type: 'string', synonyms: ['dish', 'dishes', 'ate', 'had', 'ordered', 'food'] },
+      isRecommendation: { name: 'isRecommendation', type: 'boolean', synonyms: ['recommend', 'recommendation', 'recommendations', 'saved', 'try'] },
       date: { name: 'date', type: 'date', synonyms: ['date', 'when'] },
     },
   },
@@ -179,6 +181,8 @@ export const RAG_SCHEMA: Record<RagModuleName, ModuleSchemaDef> = {
       type: { name: 'type', type: 'enum', enumValues: ['movie', 'series'], synonyms: ['movie', 'series', 'show'] },
       status: { name: 'status', type: 'enum', enumValues: ['to_watch', 'watching', 'watched'], synonyms: ['status', 'watching', 'watched', 'next', 'queue'] },
       platform: { name: 'platform', type: 'string', synonyms: ['platform', 'netflix', 'prime', 'hotstar', 'disney', 'appletv'] },
+      genres: { name: 'genres', type: 'string', synonyms: ['genre', 'genres', 'sci-fi', 'action', 'comedy', 'thriller', 'drama', 'horror', 'romance'] },
+      recommendedBy: { name: 'recommendedBy', type: 'string', synonyms: ['recommended by', 'suggested by', 'friend'] },
     },
   },
   contacts: {

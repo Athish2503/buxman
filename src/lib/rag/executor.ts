@@ -304,12 +304,18 @@ function loadRowsForModule(
   }
 
   if (module === 'dining') {
-    return foodService.getExperiences().map((dExp) => {
+    const wantsRecs = plan.filters.some((f) => f.field === 'isRecommendation' && f.value === true);
+    const visits = foodService.getExperiences().map((dExp) => {
       const d = toIstDateStr(dExp.visitDate || dExp.createdAt);
+      const dishSummary = (dExp.dishes || [])
+        .map((x) => `${x.name}${x.status === 'liked' ? ' (liked)' : x.status === 'not-recommended' ? ' (skip)' : ''}`)
+        .join(', ');
       return {
         id: `dining:${dExp.id}`,
         title: dExp.restaurantName,
-        subtitle: `${dExp.cuisine || 'Dining'} · ${dExp.overallRating || 4}★ · ${dExp.dishes?.length || 0} dishes`,
+        subtitle: dishSummary
+          ? `${dExp.overallRating || 4}★ · Dishes: ${dishSummary}`
+          : `${dExp.cuisine || 'Dining'} · ${dExp.overallRating || 4}★ · ${d || ''}`,
         date: d,
         metricValue: dExp.overallRating || 0,
         raw: {
@@ -321,10 +327,38 @@ function loadRowsForModule(
           dishCount: dExp.dishes?.length || 0,
           notes: dExp.overallNotes || '',
           dishes: (dExp.dishes || []).map((x) => x.name),
+          dishSummary,
+          isRecommendation: false,
           date: d,
         },
       };
     });
+
+    const recs = foodService.getRecommendations().map((rec) => {
+      const d = toIstDateStr(rec.createdAt);
+      const dishList = (rec.dishes || []).map((x) => x.name).join(', ');
+      return {
+        id: `dining_rec:${rec.id}`,
+        title: rec.restaurantName,
+        subtitle: `Saved spot${rec.recommendedBy ? ` · by ${rec.recommendedBy}` : ''}${dishList ? ` · Try: ${dishList}` : ''}`,
+        date: d,
+        metricValue: rec.isVisited ? 1 : 5,
+        raw: {
+          id: rec.id,
+          restaurantName: rec.restaurantName,
+          cuisine: rec.cuisine || '',
+          priceRange: rec.priceRange || 'mid',
+          overallRating: 0,
+          dishes: (rec.dishes || []).map((x) => x.name),
+          recommendedBy: rec.recommendedBy || '',
+          isRecommendation: true,
+          isVisited: Boolean(rec.isVisited),
+          date: d,
+        },
+      };
+    });
+
+    return wantsRecs ? [...recs, ...visits] : visits;
   }
 
   if (module === 'gym') {
@@ -349,23 +383,27 @@ function loadRowsForModule(
   }
 
   if (module === 'watchlist') {
-    return mediaService.getMedia().map((m) => ({
-      id: `media:${m.id}`,
-      title: m.title,
-      subtitle: `${m.type} · ${m.status.replace('_', ' ')}${m.rating ? ` · ${m.rating}★` : ''}`,
-      date: toIstDateStr(m.updatedAt || m.createdAt),
-      metricValue: m.rating || 0,
-      raw: {
-        id: m.id,
+    return mediaService.getMedia().map((m) => {
+      const recName = m.recommendedBy ? contactName(m.recommendedBy) : '';
+      return {
+        id: `media:${m.id}`,
         title: m.title,
-        type: m.type,
-        status: m.status,
-        platform: m.platform || '',
-        rating: m.rating || 0,
-        genres: m.genres || [],
+        subtitle: `${m.type} · ${m.status.replace('_', ' ')}${m.rating ? ` · ${m.rating}★` : ''}${recName && recName !== 'Friend' ? ` · by ${recName}` : ''}`,
         date: toIstDateStr(m.updatedAt || m.createdAt),
-      },
-    }));
+        metricValue: m.rating || 0,
+        raw: {
+          id: m.id,
+          title: m.title,
+          type: m.type,
+          status: m.status,
+          platform: m.platform || '',
+          rating: m.rating || 0,
+          genres: m.genres || [],
+          recommendedBy: recName !== 'Friend' ? recName : (m.recommendedBy || ''),
+          date: toIstDateStr(m.updatedAt || m.createdAt),
+        },
+      };
+    });
   }
 
   return contacts.map((c) => ({
@@ -447,7 +485,9 @@ function computeGroups(rows: ExecutedRow[], plan: QueryPlan): GroupBucket[] | un
     buckets.set(key, cur);
   }
 
-  return Array.from(buckets.values()).sort((a, b) => b.value - a.value);
+  return Array.from(buckets.values()).sort((a, b) =>
+    plan.metric === 'count' ? b.count - a.count : b.value - a.value
+  );
 }
 
 export function executePlan(plan: QueryPlan): ExecutionResult {

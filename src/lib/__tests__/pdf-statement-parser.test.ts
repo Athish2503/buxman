@@ -37,6 +37,8 @@ const {
   parseStatementDate,
   formatBankLabel,
   parsePopUpiOcrText,
+  parsePhonePeText,
+  parseGenericUpiText,
 } = await import('../pdf-statement-parser.ts');
 import type { Expense } from '../../types/expense.ts';
 
@@ -335,4 +337,112 @@ test('parsePopUpiOcrText parses OCR fallback text when PDF font encoding is garb
   assert.equal(result.transactions[2].vendor, 'Swiggy Ltd');
   assert.equal(result.transactions[2].amount, 728);
   assert.equal(result.transactions[2].type, 'debit');
+});
+
+test('parsePhonePeText handles PhonePe PDF text with Sept, glyph corruption, and wrapped vendor lines', () => {
+  const phonePeText = `
+    Transaction Statement for 8637629175
+    31 Aug, 2026 - 29 Nov, 2026
+    Date Transaction Detai\uFFFDs Type Amount
+    Nov 28, 2026
+    06:56 pm
+    Paid to Sivakannan Restaurant Chinniyampa\uFFFDayam DEB\uFFFDT ₹440
+    Transaction \uFFFDD T2611281856141853590889
+    UTR No. 423561260487
+    Paid by XX6310
+    Nov 26, 2026
+    07:00 pm
+    Received from Ammi CRED\uFFFDT ₹60
+    Transaction \uFFFDD T2611261900129774257046
+    UTR No. 490631009674
+    Credited to XX6310
+    Nov 26, 2026
+    11:27 am
+    Paid to SKYL\uFFFDNK DEB\uFFFDT ₹1,766
+    Transaction \uFFFDD T2611261127512613010365
+    UTR No. 655521799655
+    Paid by XXXXXX8107
+    Sept 20, 2026
+    09:40 am
+    Refund from CRED\uFFFDT ₹526
+    MEESHO TECHNOLOG\uFFFDES PR\uFFFDVATE L\uFFFDMITED
+    Transaction \uFFFDD T2609200940023886533726
+    UTR No. 626366076422
+    Credited to XXXXXX8107
+    Sept 06, 2026
+    04:35 pm
+    Paid to DEB\uFFFDT ₹30
+    SHR\uFFFD MARUTHAMALA\uFFFD ANDAVAR
+    Transaction \uFFFDD T2609061635271726076354
+    UTR No. 100097676477
+    Paid by XX6310
+    Page 1 of 29
+    This is a system generated statement. For any queries, contact us at https://support.phonepe.com/statement.
+  `;
+
+  const result = parsePhonePeText(phonePeText, [], 29);
+  assert.equal(result.sourceApp, 'PhonePe');
+  assert.equal(result.dateRangeLabel, '31 Aug, 2026 - 29 Nov, 2026');
+  assert.equal(result.pageCount, 29);
+  assert.equal(result.transactions.length, 5);
+
+  assert.equal(result.transactions[0].date, '2026-11-28');
+  assert.equal(result.transactions[0].amount, 440);
+  assert.equal(result.transactions[0].type, 'debit');
+  assert.match(result.transactions[0].vendor, /Sivakannan Restaurant/i);
+  assert.equal(result.transactions[0].bankLabel, 'A/C ••6310');
+
+  assert.equal(result.transactions[1].date, '2026-11-26');
+  assert.equal(result.transactions[1].amount, 60);
+  assert.equal(result.transactions[1].type, 'credit');
+  assert.equal(result.transactions[1].vendor, 'Ammi');
+
+  assert.equal(result.transactions[2].amount, 1766);
+  assert.equal(result.transactions[2].vendor, 'SKYLINK');
+
+  assert.equal(result.transactions[3].date, '2026-09-20');
+  assert.equal(result.transactions[3].amount, 526);
+  assert.equal(result.transactions[3].type, 'credit');
+  assert.match(result.transactions[3].vendor, /Refund: MEESHO/i);
+
+  assert.equal(result.transactions[4].date, '2026-09-06');
+  assert.equal(result.transactions[4].amount, 30);
+  assert.equal(result.transactions[4].type, 'debit');
+  assert.match(result.transactions[4].vendor, /SHRI MARUTHAMALAI/i);
+});
+
+test('parsePositionedPdfPages detects PhonePe and parses positioned rows', () => {
+  const phonePePage: PositionedTextItem[] = [
+    { str: 'Transaction Statement for 8637629175', x: 50, y: 780, width: 200 },
+    { str: '31 Aug, 2026 - 29 Nov, 2026', x: 50, y: 760, width: 150 },
+    { str: 'Nov 28, 2026', x: 40, y: 700, width: 70 },
+    { str: 'Paid to panipuri Shop', x: 140, y: 700, width: 120 },
+    { str: 'DEB\uFFFDT', x: 400, y: 700, width: 40 },
+    { str: '₹25', x: 480, y: 700, width: 30 },
+    { str: 'Paid by XX6310', x: 140, y: 680, width: 80 },
+  ];
+
+  const result = parsePositionedPdfPages([phonePePage], []);
+  assert.equal(result.sourceApp, 'PhonePe');
+  assert.equal(result.transactions.length, 1);
+  assert.equal(result.transactions[0].vendor, 'panipuri Shop');
+  assert.equal(result.transactions[0].amount, 25);
+  assert.equal(result.transactions[0].type, 'debit');
+  assert.equal(result.transactions[0].date, '2026-11-28');
+});
+
+test('parseGenericUpiText parses Paytm / BHIM / generic UPI statements', () => {
+  const genericText = `
+    Paytm Passbook Statement
+    15/12/2026 Paid to Swiggy Instamart Rs. 425.50 DEBIT
+    14/12/2026 Received from Rahul Kumar +₹1,200.00 CREDIT
+    13/12/2026 Paid to Uber India ₹190 FAILED
+  `;
+  const result = parseGenericUpiText(genericText, [], 1, 'Paytm');
+  assert.equal(result.sourceApp, 'Paytm');
+  assert.equal(result.transactions.length, 2);
+  assert.equal(result.transactions[0].amount, 425.5);
+  assert.equal(result.transactions[0].type, 'debit');
+  assert.equal(result.transactions[1].amount, 1200);
+  assert.equal(result.transactions[1].type, 'credit');
 });

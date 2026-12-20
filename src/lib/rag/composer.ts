@@ -86,6 +86,14 @@ export function composeAnswer(res: ExecutionResult): ComposedAnswer {
       ? `Yes — found **${totalMatched}** matching ${plan.module} ${totalMatched === 1 ? 'record' : 'records'}${scopeLabel}${filterLabel}.`
       : `No matching ${plan.module} records found${scopeLabel}${filterLabel}.`;
     pose = value ? 'success' : 'empty';
+  } else if (plan.groupBy && groups && groups.length > 0 && plan.metric !== 'trend') {
+    const topG = groups[0];
+    const runnerUp = groups[1];
+    if (plan.metric === 'count') {
+      answer = `Most frequent: **${topG.label}** (**${topG.count}** ${topG.count === 1 ? 'visit' : 'visits'})${scopeLabel}${runnerUp ? `, followed by **${runnerUp.label}** (${runnerUp.count})` : ''}.`;
+    } else {
+      answer = `**${formattedVal}** total${scopeLabel} — top ${plan.groupBy}: **${topG.label}** at **${formatMetricValue(topG.value, unit, currency)}** (${topG.count} ${topG.count === 1 ? 'entry' : 'entries'})${runnerUp ? `, followed by **${runnerUp.label}** (${formatMetricValue(runnerUp.value, unit, currency)})` : ''}.`;
+    }
   } else if (plan.metric === 'count') {
     answer = `You have **${formattedVal}** ${plan.module} ${Number(value) === 1 ? 'entry' : 'entries'}${scopeLabel}${filterLabel}.`;
     pose = Number(value) > 0 ? 'success' : 'empty';
@@ -114,11 +122,20 @@ export function composeAnswer(res: ExecutionResult): ComposedAnswer {
     const topG = groups[0];
     answer = `Across **${groups.length}** periods${scopeLabel}, **${formattedVal}** total (peak: **${topG.label}** at **${formatMetricValue(topG.value, unit, currency)}**).`;
   } else if (plan.metric === 'list') {
-    const preview = rows.slice(0, 2).map((r) => `**${r.title}**`).join(', ');
-    answer =
-      totalMatched > 0
-        ? `Found **${totalMatched}** ${plan.module} ${totalMatched === 1 ? 'record' : 'records'}${scopeLabel}${filterLabel}${preview ? `: ${preview}` : ''}.`
-        : `No ${plan.module} records found${scopeLabel}${filterLabel}.`;
+    if (plan.module === 'dining' && totalMatched > 0) {
+      const first = rows[0];
+      const dishSummary = String(first.raw.dishSummary || (Array.isArray(first.raw.dishes) ? first.raw.dishes.join(', ') : '') || '');
+      answer =
+        totalMatched === 1 && dishSummary
+          ? `**${first.title}**${scopeLabel} — you had: ${dishSummary}.`
+          : `Found **${totalMatched}** dining ${totalMatched === 1 ? 'spot' : 'spots'}${scopeLabel}: ${rows.slice(0, 2).map((r) => `**${r.title}**`).join(', ')}.`;
+    } else {
+      const preview = rows.slice(0, 2).map((r) => `**${r.title}**`).join(', ');
+      answer =
+        totalMatched > 0
+          ? `Found **${totalMatched}** ${plan.module} ${totalMatched === 1 ? 'record' : 'records'}${scopeLabel}${filterLabel}${preview ? `: ${preview}` : ''}.`
+          : `No ${plan.module} records found${scopeLabel}${filterLabel}.`;
+    }
   } else {
     // sum
     if (totalMatched === 0) {

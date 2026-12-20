@@ -154,6 +154,35 @@ export function parseDateRange(query: string): DateRangeSpec | undefined {
     return { start: fmtDate(s), end: format(e, 'yyyy-MM-dd'), label: `Q${qNum} ${yr}` };
   }
 
+  // Explicit single dates: "2026-11-28", "28/11/2026", "Nov 28, 2026", "28 Nov 2026", "Nov 28", "28 Nov"
+  const isoMatch = q.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (isoMatch) {
+    return { start: isoMatch[1], end: isoMatch[1], label: isoMatch[1] };
+  }
+  const slashMatch = q.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/);
+  if (slashMatch) {
+    const dStr = `${slashMatch[3]}-${slashMatch[2].padStart(2, '0')}-${slashMatch[1].padStart(2, '0')}`;
+    return { start: dStr, end: dStr, label: dStr };
+  }
+
+  for (let i = 0; i < 12; i++) {
+    const full = MONTH_NAMES[i];
+    const abbr = MONTH_SHORT[i];
+    const mPat = `(?:${full}|${abbr})`;
+    const mFirst = q.match(new RegExp(`\\b${mPat}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(20\\d{2}))?\\b`, 'i'));
+    const dFirst = q.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${mPat}(?:,?\\s+(20\\d{2}))?\\b`, 'i'));
+    const hit = mFirst || dFirst;
+    if (hit) {
+      const dayNum = Number(hit[1]);
+      if (dayNum >= 1 && dayNum <= 31) {
+        const yr = hit[2] ? Number(hit[2]) : now.getUTCFullYear();
+        const mStr = String(i + 1).padStart(2, '0');
+        const dStr = `${yr}-${mStr}-${String(dayNum).padStart(2, '0')}`;
+        return { start: dStr, end: dStr, label: `${abbr.charAt(0).toUpperCase() + abbr.slice(1)} ${dayNum}, ${yr}` };
+      }
+    }
+  }
+
   for (let i = 0; i < 12; i++) {
     const full = MONTH_NAMES[i];
     const abbr = MONTH_SHORT[i];
@@ -190,14 +219,26 @@ function detectMetric(q: string): { metric: QueryMetric; orderBy?: 'asc' | 'desc
   if (/\b(cheapest|lowest|smallest|minimum|min)\b/.test(q)) {
     return { metric: 'min', orderBy: 'asc', limit: 1 };
   }
+  if (/\b(most visited|went to the most|go to the most|visit the most)\b/.test(q) && /\b(restaurant|restaurants|dining|spot|spots|place|places)\b/.test(q)) {
+    return { metric: 'count', orderBy: 'desc', limit: 5 };
+  }
+  if (/\b(spend the most|spent the most|most spent)\b/.test(q)) {
+    return { metric: 'sum', orderBy: 'desc', limit: 5 };
+  }
   if (/^(did i|have i|any |is there|was there)\b/.test(q)) return { metric: 'exists' };
-  if (/^(show|list|which|who|what are|what am i|find|get)\b/.test(q) && !/\b(total|sum|how much)\b/.test(q)) {
+  if (/^(show|list|which|who|what are|what am i|what did i|where did i|recommend|suggest|find|get)\b/.test(q) && !/\b(total|sum|how much)\b/.test(q)) {
     return { metric: 'list' };
   }
+  if (/\b(recommended by|suggested by)\b/.test(q)) return { metric: 'list' };
   return { metric: 'sum' };
 }
 
 function detectGroupBy(q: string): GroupByField | undefined {
+  if (/\b(most visited|went to the most|go to the most|visit the most)\b/.test(q)) return 'restaurantName';
+  if (/\b(spend the most|spent the most|most spent)\b/.test(q)) {
+    if (/\b(category|categories)\b/.test(q)) return 'category';
+    return 'vendor';
+  }
   if (/\b(by|per)\s+category\b|\bcategory breakdown\b/.test(q)) return 'category';
   if (/\b(by|per)\s+(vendor|merchant|store)\b/.test(q)) return 'vendor';
   if (/\b(by|per)\s+month\b|\btrend\b/.test(q)) return 'month';
@@ -214,13 +255,14 @@ function detectModule(q: string, vocab?: EntityVocabulary): RagModuleName {
   if (/\b(split|splits|owe|owed|owes|iou|ious|udhar|borrow|lent)\b/.test(q)) return 'splits';
   if (/\b(fuel|petrol|diesel|cng|mileage|economy|km\/l|kmpl|odometer|garage|refill|liters?|litres?)\b/.test(q)) return 'fuel';
   if (/\b(trip|trips|vacation|holiday)\b/.test(q)) return 'trips';
-  if (/\b(dining|restaurant|restaurants|dish|dishes|cuisine|ate|eat)\b/.test(q)) return 'dining';
-  if (vocab && vocab.restaurants.some((r) => q.includes(r.toLowerCase())) && /\b(visit|visited|rating|rate|review)\b/.test(q)) {
+  if (/\b(dining|restaurant|restaurants|dish|dishes|cuisine|ate|eat|what did i have|recommend.*place|where should i eat)\b/.test(q)) return 'dining';
+  if (vocab && vocab.restaurants.some((r) => q.includes(r.toLowerCase())) && /\b(visit|visited|rating|rate|review|had|have|eat|ate|order|ordered|dish|dishes)\b/.test(q)) {
     return 'dining';
   }
+  if (vocab && vocab.dishes.some((d) => d.length >= 3 && q.includes(d.toLowerCase()))) return 'dining';
   if (vocab && vocab.cuisines.some((c) => c && q.includes(c.toLowerCase()))) return 'dining';
   if (/\b(gym|workout|workouts|exercise|exercises|training|fitness)\b/.test(q)) return 'gym';
-  if (/\b(watchlist|watch next|watching|watched|movie|movies|series|tv shows?|shows|film|films)\b/.test(q)) return 'watchlist';
+  if (/\b(watchlist|watch next|watching|watched|recommend.*movie|recommend.*series|recommend.*show|what should i watch|movie|movies|series|tv shows?|shows|film|films)\b/.test(q)) return 'watchlist';
   if (/\b(contacts?|friends?)\b/.test(q) && !/\bowe\b/.test(q)) return 'contacts';
   return 'expenses';
 }
@@ -262,13 +304,29 @@ function extractFiltersFromFragment(
     filters.push({ field: 'type', op: 'eq', value: 'credit' });
   }
 
-  // Watchlist status / type
+  // Watchlist status / type / genre / recommendedBy
   if (module === 'watchlist') {
     if (/\bmovies?\b/.test(q)) filters.push({ field: 'type', op: 'eq', value: 'movie' });
     if (/\b(series|tv shows?|shows)\b/.test(q)) filters.push({ field: 'type', op: 'eq', value: 'series' });
     if (/\bwatching\b/.test(q)) filters.push({ field: 'status', op: 'eq', value: 'watching' });
     else if (/\bwatched\b/.test(q)) filters.push({ field: 'status', op: 'eq', value: 'watched' });
-    else if (/\b(next|queue|to watch)\b/.test(q)) filters.push({ field: 'status', op: 'eq', value: 'to_watch' });
+    else if (/\b(next|queue|to watch|recommend|suggest|should i watch)\b/.test(q)) {
+      filters.push({ field: 'status', op: 'eq', value: 'to_watch' });
+    }
+    for (const g of vocab.mediaGenres) {
+      if (g && q.includes(g.toLowerCase())) {
+        filters.push({ field: 'genres', op: 'contains', value: g });
+        matchedEntities.push(g);
+        break;
+      }
+    }
+    for (const c of vocab.contacts) {
+      if (new RegExp(`\\b${c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(q)) {
+        filters.push({ field: 'recommendedBy', op: 'contains', value: c.name });
+        matchedEntities.push(c.name);
+        break;
+      }
+    }
   }
 
   // Match contacts
@@ -346,19 +404,30 @@ function extractFiltersFromFragment(
     if (filters.length === 0) {
       const prepMatch = frag.match(/\b(?:at|on|from)\s+([a-zA-Z0-9][a-zA-Z0-9\s]{1,24}?)(?:\s+(?:this|last|in|today|yesterday|during|for)\b|[?.!]|$)/i);
       const candidate = prepMatch ? prepMatch[1].trim() : '';
-      const stopCandidates = new Set(['all', 'expenses', 'claims', 'this', 'last', 'today', 'yesterday', 'total', 'average']);
-      if (candidate.length >= 3 && !stopCandidates.has(candidate.toLowerCase())) {
+      const stopCandidates = new Set(['all', 'expenses', 'claims', 'this', 'last', 'today', 'yesterday', 'total', 'average', 'month', 'week', 'year', 'day', 'fy']);
+      const candWords = candidate.toLowerCase().split(/\s+/);
+      if (candidate.length >= 3 && !candWords.every((w) => stopCandidates.has(w))) {
         filters.push({ field: 'vendor', op: 'contains', value: candidate });
       }
     }
   }
 
-  // Dining restaurant / cuisine
+  // Dining restaurant / cuisine / dishes / recommendations
   if (module === 'dining') {
+    if (/\b(recommend|recommendation|recommendations|saved|try|where should i eat)\b/.test(q)) {
+      filters.push({ field: 'isRecommendation', op: 'eq', value: true });
+    }
     for (const r of vocab.restaurants) {
       if (q.includes(r.toLowerCase())) {
         filters.push({ field: 'restaurantName', op: 'contains', value: r });
         matchedEntities.push(r);
+        break;
+      }
+    }
+    for (const d of vocab.dishes) {
+      if (d.length >= 3 && q.includes(d.toLowerCase())) {
+        filters.push({ field: 'dishes', op: 'contains', value: d });
+        matchedEntities.push(d);
         break;
       }
     }

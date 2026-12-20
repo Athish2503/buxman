@@ -16,6 +16,8 @@ export interface EntityVocabulary {
   vehicles: string[];
   restaurants: string[];
   cuisines: string[];
+  dishes: string[];
+  mediaGenres: string[];
   tags: string[];
   vendorToCategory: Map<string, string>;
 }
@@ -156,10 +158,16 @@ export function buildEntityVocabulary(): EntityVocabulary {
   })();
   const restaurants = Array.from(new Set(dining.map((d) => d.restaurantName).filter(Boolean)));
   const cuisines = Array.from(new Set(dining.map((d) => d.cuisine || '').filter(Boolean)));
+  const dishes = Array.from(
+    new Set(dining.flatMap((d) => (d.dishes || []).map((x) => x.name)).filter(Boolean))
+  );
 
-  // Touch gym & media so they're warm if needed
-  try { gymService.getWorkoutLogs(); } catch {}
-  try { mediaService.getMedia(); } catch {}
+  let mediaGenres: string[] = [];
+  try {
+    gymService.getWorkoutLogs();
+    const media = mediaService.getMedia();
+    mediaGenres = Array.from(new Set(media.flatMap((m) => m.genres || []).filter(Boolean)));
+  } catch {}
 
   return {
     vendors: Array.from(vendorSet),
@@ -169,6 +177,8 @@ export function buildEntityVocabulary(): EntityVocabulary {
     vehicles,
     restaurants,
     cuisines,
+    dishes,
+    mediaGenres,
     tags: Array.from(tagSet),
     vendorToCategory,
   };
