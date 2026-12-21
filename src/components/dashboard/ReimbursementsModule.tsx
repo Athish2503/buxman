@@ -253,6 +253,59 @@ export function ReimbursementsModule({
                 </p>
               </div>
             </div>
+
+            {(pending > 0 || approved > 0) && (
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/50">
+                {pending > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pendingIds = claims.filter((c) => c.status === 'pending').map((c) => c.id);
+                        if (pendingIds.length === 0) return;
+                        haptics.success();
+                        onBatchStatus(pendingIds, 'approved');
+                        toast.success(`Approved ${pendingIds.length} pending claim${pendingIds.length > 1 ? 's' : ''}`);
+                      }}
+                      className="min-h-[36px] px-3 rounded-full bg-success/15 text-success type-caption font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Approve all pending</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pendingIds = claims.filter((c) => c.status === 'pending').map((c) => c.id);
+                        haptics.selection();
+                        setSelectedIds(pendingIds);
+                        setReportStep(1);
+                        setReportSheetOpen(true);
+                      }}
+                      className="min-h-[36px] px-3 rounded-full bg-surface-2 text-foreground type-caption font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      <span>Export pending</span>
+                    </button>
+                  </>
+                )}
+                {approved > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const approvedIds = claims.filter((c) => c.status === 'approved').map((c) => c.id);
+                      if (approvedIds.length === 0) return;
+                      haptics.success();
+                      onBatchStatus(approvedIds, 'reimbursed');
+                      toast.success(`Marked ${approvedIds.length} claim${approvedIds.length > 1 ? 's' : ''} as reimbursed`);
+                    }}
+                    className="min-h-[36px] px-3 rounded-full bg-primary/15 text-primary type-caption font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Settle approved</span>
+                  </button>
+                )}
+              </div>
+            )}
           </Card>
 
           <ExpenseList

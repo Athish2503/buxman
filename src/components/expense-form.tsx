@@ -65,6 +65,7 @@ const expenseSchema = z.object({
   vendor: z.string().min(1, 'Vendor is required'),
   amount: z.number().min(0.01, 'Enter an amount > 0'),
   date: z.string().min(1, 'Date is required'),
+  time: z.string().optional(),
   category: z.string().min(1, 'Pick a category'),
   description: z.string().optional(),
   status: z.string().min(1, 'Pick a status'),
@@ -172,6 +173,7 @@ export function ExpenseForm({
           vendor: initialData.vendor,
           amount: initialData.amount,
           date: format(new Date(initialData.date), 'yyyy-MM-dd'),
+          time: format(new Date(initialData.date), 'HH:mm'),
           category: initialData.category,
           description: initialData.description,
           status: initialData.status,
@@ -183,6 +185,7 @@ export function ExpenseForm({
           vendor: '',
           amount: 0,
           date: format(new Date(), 'yyyy-MM-dd'),
+          time: format(new Date(), 'HH:mm'),
           category: categories[0]?.id || 'food',
           description: '',
           status: 'pending',
@@ -372,11 +375,32 @@ export function ExpenseForm({
     if (isProcessing) return;
     setIsProcessing(true);
     try {
+      const now = new Date();
+      let expenseDate: string;
+      const initialDateStr = initialData?.date ? format(new Date(initialData.date), 'yyyy-MM-dd') : null;
+      const initialTimeStr = initialData?.date ? format(new Date(initialData.date), 'HH:mm') : null;
+      if (isEdit && initialData?.date && initialDateStr === data.date && initialTimeStr === data.time) {
+        expenseDate = initialData.date;
+      } else {
+        const [year, month, day] = data.date.split('-').map(Number);
+        const [hours, minutes] = data.time ? data.time.split(':').map(Number) : [now.getHours(), now.getMinutes()];
+        const combined = new Date(
+          year,
+          month - 1,
+          day,
+          Number.isFinite(hours) ? hours : now.getHours(),
+          Number.isFinite(minutes) ? minutes : now.getMinutes(),
+          now.getSeconds(),
+          now.getMilliseconds()
+        );
+        expenseDate = combined.toISOString();
+      }
+
       const expense: Expense = {
         id: initialData?.id || crypto.randomUUID(),
         vendor: data.vendor,
         amount: data.amount,
-        date: data.date,
+        date: expenseDate,
         category: data.category as ExpenseCategory,
         description: data.description || '',
         status: data.isReimbursement ? (data.status as ExpenseStatus) : 'approved',
@@ -417,6 +441,7 @@ export function ExpenseForm({
           vendor: '',
           amount: 0,
           date: format(new Date(), 'yyyy-MM-dd'),
+          time: format(new Date(), 'HH:mm'),
           category: categories[0]?.id || 'food',
           description: '',
           status: 'pending',
@@ -851,18 +876,44 @@ export function ExpenseForm({
         />
       </Sheet>
 
-      {/* Date Picker Sheet */}
-      <Sheet open={dateSheetOpen} onOpenChange={setDateSheetOpen} title="Select date">
-        <div className="space-y-4 pb-2">
-          <Input
-            type="date"
-            value={dateVal || format(new Date(), 'yyyy-MM-dd')}
-            onChange={(e) => {
-              setValue('date', e.target.value, { shouldValidate: true });
-              setDateSheetOpen(false);
-            }}
-            className="min-h-[48px] rounded-input bg-surface-2 border-transparent"
-          />
+      {/* Date & Time Picker Sheet */}
+      <Sheet
+        open={dateSheetOpen}
+        onOpenChange={setDateSheetOpen}
+        title="Select date & time"
+        footer={
+          <button
+            type="button"
+            onClick={() => setDateSheetOpen(false)}
+            className="w-full min-h-[48px] rounded-tile bg-primary text-primary-foreground type-label font-semibold"
+          >
+            Done
+          </button>
+        }
+      >
+        <div className="grid grid-cols-2 gap-3 pb-2">
+          <div className="space-y-1.5">
+            <label className="type-caption text-muted-foreground">Date</label>
+            <Input
+              type="date"
+              value={dateVal || format(new Date(), 'yyyy-MM-dd')}
+              onChange={(e) => {
+                setValue('date', e.target.value, { shouldValidate: true });
+              }}
+              className="min-h-[48px] rounded-input bg-surface-2 border-transparent"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="type-caption text-muted-foreground">Time (optional)</label>
+            <Input
+              type="time"
+              value={watch('time') || format(new Date(), 'HH:mm')}
+              onChange={(e) => {
+                setValue('time', e.target.value, { shouldValidate: true });
+              }}
+              className="min-h-[48px] rounded-input bg-surface-2 border-transparent"
+            />
+          </div>
         </div>
       </Sheet>
 

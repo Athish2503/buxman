@@ -443,6 +443,74 @@ export function ExpenseDetailView({
             </Card>
           )}
 
+          {expense.isReimbursement && (
+            <Card className="p-4 space-y-3">
+              <p className="type-caption font-semibold text-muted-foreground">Status timeline</p>
+              <div className="flex items-center justify-between gap-1">
+                {(() => {
+                  const isRejected = expense.status === 'rejected';
+                  const steps = isRejected
+                    ? [
+                        { key: 'created', label: 'Created', done: true },
+                        { key: 'pending', label: 'Submitted', done: true },
+                        { key: 'rejected', label: 'Rejected', done: true, isError: true },
+                      ]
+                    : [
+                        { key: 'created', label: 'Created', done: true },
+                        { key: 'pending', label: 'Submitted', done: ['pending', 'approved', 'reimbursed'].includes(expense.status) },
+                        { key: 'approved', label: 'Approved', done: ['approved', 'reimbursed'].includes(expense.status) },
+                        { key: 'reimbursed', label: 'Settled', done: expense.status === 'reimbursed' },
+                      ];
+                  return steps.map((step, idx) => (
+                    <div key={step.key} className="flex-1 flex items-center">
+                      <div className="flex flex-col items-center gap-1 min-w-0">
+                        <div
+                          className={cn(
+                            'h-3 w-3 rounded-full border-2 transition-colors',
+                            step.isError
+                              ? 'bg-destructive border-destructive'
+                              : step.done
+                              ? 'bg-primary border-primary'
+                              : 'bg-surface-2 border-border'
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            'type-micro truncate',
+                            step.isError
+                              ? 'text-destructive font-semibold'
+                              : step.done
+                              ? 'text-foreground font-semibold'
+                              : 'text-muted-foreground'
+                          )}
+                        >
+                          {step.label}
+                        </span>
+                      </div>
+                      {idx < steps.length - 1 && (
+                        <div
+                          className={cn(
+                            'h-0.5 flex-1 mx-1 -mt-4 rounded-full',
+                            steps[idx + 1].done
+                              ? steps[idx + 1].isError
+                                ? 'bg-destructive/60'
+                                : 'bg-primary'
+                              : 'bg-border'
+                          )}
+                        />
+                      )}
+                    </div>
+                  ));
+                })()}
+              </div>
+              {expense.updatedAt && expense.updatedAt !== expense.createdAt && (
+                <p className="type-micro text-muted-foreground text-right">
+                  Updated {format(new Date(expense.updatedAt), 'MMM d, h:mm a')}
+                </p>
+              )}
+            </Card>
+          )}
+
           <p className="type-micro text-subtle-foreground text-center flex items-center justify-center gap-1.5 pb-4">
             <Clock className="h-3 w-3" />
             Added {format(new Date(expense.createdAt || expense.date), 'MMM d, h:mm a')}

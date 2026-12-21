@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { format, isToday, isYesterday } from 'date-fns';
+import { format, isToday, isYesterday, isThisWeek } from 'date-fns';
 import {
   Search,
   X,
@@ -132,17 +132,26 @@ export function ExpenseList({
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [expenses, flowFilter, initialFilterType, filterCategory, filterStatus, filterTripId, filterDateRange, search]);
 
-  // Group by day with daily totals
+  // Group by relative time period (Today, Yesterday, This Week, Earlier) with subtotals
   const dayGroups = useMemo(() => {
     const map = new Map<string, { key: string; label: string; total: number; items: Expense[] }>();
     for (const exp of filtered) {
       const d = new Date(exp.date);
-      const key = format(d, 'yyyy-MM-dd');
-      const label = isToday(d)
-        ? 'Today'
-        : isYesterday(d)
-        ? 'Yesterday'
-        : format(d, 'EEE, MMM d');
+      let key: string;
+      let label: string;
+      if (isToday(d)) {
+        key = 'today';
+        label = 'Today';
+      } else if (isYesterday(d)) {
+        key = 'yesterday';
+        label = 'Yesterday';
+      } else if (isThisWeek(d, { weekStartsOn: 1 })) {
+        key = 'this_week';
+        label = 'This Week';
+      } else {
+        key = 'earlier';
+        label = 'Earlier';
+      }
       const share = calculateUserShare(exp);
       const signed =
         flowFilter === 'credit'
@@ -360,7 +369,7 @@ export function ExpenseList({
         <div className="space-y-5">
           {dayGroups.map((group) => (
             <section key={group.key} className="space-y-2">
-              <div className="py-1.5 px-1 flex items-center justify-between">
+              <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-2 px-1 flex items-center justify-between">
                 <span className="type-label font-semibold text-muted-foreground">
                   {group.label}
                 </span>
