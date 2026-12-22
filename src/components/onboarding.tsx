@@ -217,6 +217,9 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           <div className="space-y-6">
             <div>
               <h1 className="type-title-l text-foreground">Smart permissions</h1>
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-muted-foreground leading-relaxed">
+                <strong className="text-foreground">Android 13+ sideload tip:</strong> If a permission toggle is greyed out, open <strong className="text-foreground">Settings → Apps → Buxman → ⋮ (top right) → Allow restricted settings</strong>, then return here.
+              </div>
               <p className="type-body text-muted-foreground mt-1">
                 Optional native features for auto-capture and security.
               </p>

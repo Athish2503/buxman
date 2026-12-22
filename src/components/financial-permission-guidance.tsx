@@ -86,6 +86,10 @@ export function FinancialPermissionGuidance({ onComplete }: { onComplete: () => 
           </div>
 
           {/* Permissions */}
+          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-muted-foreground leading-relaxed mb-3">
+            <strong className="text-foreground">If a toggle is greyed out (Android 13+):</strong> Open <strong className="text-foreground">Settings → Apps → Buxman → ⋮ (top right) → Allow restricted settings</strong>, then come back and enable it.
+          </div>
+
           <div className="space-y-3">
             <div 
               onClick={!status.notifications ? handleRequestNotifications : undefined}
