@@ -29,6 +29,7 @@ import { SecurityModule } from './settings/SecurityModule';
 import { DataManagementModule } from './settings/DataManagementModule';
 import { NavigationSettingsModule } from './settings/NavigationSettingsModule';
 import { SpotifySettingsModule } from './settings/SpotifySettingsModule';
+import { OmdbSettingsModule } from './settings/OmdbSettingsModule';
 import { Field } from './settings/Common';
 import { FullScreenSheet } from '@/components/ui/m';
 
@@ -36,6 +37,7 @@ const TAB_TITLES: Record<SettingsTab, string> = {
   overview: 'You',
   profile: 'Personal Profile',
   spotify: 'Spotify',
+  omdb: 'OMDb API',
   organization: 'Organization & Billing',
   smart: 'Smart Features',
   categories: 'Categories',
@@ -45,7 +47,7 @@ const TAB_TITLES: Record<SettingsTab, string> = {
   data: 'Data & Backup',
 };
 
-type SettingsTab = 'overview' | 'profile' | 'spotify' | 'organization' | 'smart' | 'security' | 'categories' | 'budgets' | 'data' | 'navigation';
+type SettingsTab = 'overview' | 'profile' | 'spotify' | 'omdb' | 'organization' | 'smart' | 'security' | 'categories' | 'budgets' | 'data' | 'navigation';
 
 interface SettingsPageProps {
   theme: 'dark' | 'light';
@@ -178,6 +180,8 @@ export function SettingsPage({ theme, onThemeToggle }: SettingsPageProps) {
         return <ProfileModule settings={settings} updateSettings={updateSettings} onBack={() => setActiveTab('overview')} />;
       case 'spotify':
         return <SpotifySettingsModule onBack={() => setActiveTab('overview')} />;
+      case 'omdb':
+        return <OmdbSettingsModule onBack={() => setActiveTab('overview')} />;
       case 'organization':
         return <OrganizationModule settings={settings} updateSettings={updateSettings} onBack={() => setActiveTab('overview')} />;
       case 'smart':

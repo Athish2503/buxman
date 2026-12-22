@@ -8,6 +8,7 @@ import {
   Database,
   Plus,
   Music,
+  Clapperboard,
   ChevronRight,
   Terminal,
 } from 'lucide-react';
@@ -255,6 +256,13 @@ export function OverviewModule({ onNavigate }: OverviewModuleProps) {
             title="Spotify"
             subtitle="Workout music playback controls"
             onClick={() => onNavigate('spotify')}
+          />
+          <ListRow
+            icon={Clapperboard}
+            iconColor="#F59E0B"
+            title="OMDb API"
+            subtitle="Watchlist title search & poster art"
+            onClick={() => onNavigate('omdb')}
           />
           <ListRow
             icon={Building}
