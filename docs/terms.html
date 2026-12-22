@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Service — Buxman</title>
+  <meta name="description" content="Terms of Service for Buxman (Pixel Reimburse)." />
+  <meta property="og:title" content="Terms of Service — Buxman" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235659E8'/><text x='16' y='22' font-family='sans-serif' font-weight='bold' font-size='18' fill='white' text-anchor='middle'>B</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">B</span>
+        <span>Buxman</span>
+      </a>
+      <div class="nav-actions">
+        <a href="./index.html" class="btn btn-secondary btn-sm">Home</a>
+        <a href="./privacy.html" class="btn btn-secondary btn-sm">Privacy</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-wrap">
+    <article class="legal-card">
+      <h1>Terms of Service</h1>
+      <p class="mono" style="font-size: 12px;">Effective Date: [EFFECTIVE_DATE] · Developer: [DEVELOPER_NAME]</p>
+
+      <nav class="toc" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <ul>
+          <li><a href="#acceptance">1. Acceptance &amp; MIT License</a></li>
+          <li><a href="#accuracy">2. Accuracy, Advice &amp; Payments</a></li>
+          <li><a href="#backups">3. Backups &amp; Contacts Responsibility</a></li>
+          <li><a href="#third-party">4. Third-Party Services &amp; Acceptable Use</a></li>
+          <li><a href="#liability">5. Warranty, Liability &amp; Governing Law</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="acceptance">1. Acceptance &amp; MIT License</h2>
+      <p>
+        By downloading or using Buxman, you agree to these Terms of Service. Buxman's source code is licensed under the <strong>MIT License</strong> (available in the GitHub repository); these Terms govern your use of the distributed application and its integrations.
+      </p>
+
+      <h2 id="accuracy">2. Accuracy, Advice &amp; Payments</h2>
+      <ul>
+        <li><strong>Verify automated entries:</strong> Auto-detected bank SMS/notifications, receipt OCR, and voice entries can contain errors. You are responsible for reviewing all amounts, dates, and details before submitting any reimbursement claim.</li>
+        <li><strong>Not professional advice:</strong> Buxman is a personal utility tool and does not provide financial, tax, legal, or accounting advice.</li>
+        <li><strong>No payment processing:</strong> Buxman does not process payments. UPI QR codes hand off to third-party UPI apps installed on your device.</li>
+      </ul>
+
+      <h2 id="backups">3. Backups &amp; Contacts Responsibility</h2>
+      <p>
+        Because your data is stored locally on your device, you are responsible for maintaining backups (via JSON/CSV export or Google Drive backup). You are also responsible for ensuring you have the right to store and use any third-party contact details or UPI IDs you enter for bill splits.
+      </p>
+
+      <h2 id="third-party">4. Third-Party Services &amp; Acceptable Use</h2>
+      <p>
+        Optional integrations (Google Drive, Spotify, OMDb, OpenStreetMap/Nominatim) are subject to their own terms. You agree not to misuse the app or attempt to bypass third-party API limits.
+      </p>
+
+      <h2 id="liability">5. Warranty, Liability &amp; Governing Law</h2>
+      <p>
+        Buxman is provided <strong>"AS IS"</strong> without warranties of any kind. To the maximum extent permitted by law, [DEVELOPER_NAME] shall not be liable for any indirect, incidental, or consequential damages, or loss of local data. We may update or discontinue features at any time.
+      </p>
+      <p>
+        These Terms are governed by the laws of <strong>[JURISDICTION]</strong>. Questions? Contact <a href="mailto:[CONTACT_EMAIL]">[CONTACT_EMAIL]</a>.
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© <span id="year"></span> [DEVELOPER_NAME]</span>
+      <div class="footer-links">
+        <a href="./index.html">Home</a>
+        <a href="./privacy.html">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>

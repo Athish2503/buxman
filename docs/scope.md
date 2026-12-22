@@ -91,3 +91,14 @@ Designed with a luxury-minimalist aesthetic, Pixel Reimburse enables individuals
 1. **Zero External Telemetry:** No user analytics, crash reporting payloads, or tracking pixels are embedded in the source code.
 2. **Local-First Precedence:** Primary application data lives inside `localStorage` and Capacitor native `Preferences`. In-memory state sync ensures sub-50ms render latency.
 3. **Sandboxed Backup Scope:** Cloud sync communicates directly between the user's browser/device and Google Drive API endpoints using sandboxed application data scope (`https://www.googleapis.com/auth/drive.appdata`).
+
+
+---
+
+## Current Scope Updates (December 2026)
+
+- **In Scope (Implemented)**:
+  - Native Android/iOS SQLite storage for heavy/relational modules (`expenses`, `transactions`, `gym`, `media`) + `Capacitor Preferences` for lightweight settings/theme.
+  - 1-tap Spotify & Google Drive OAuth (build-time `.env` Client IDs, no user-facing Client ID setup).
+  - Standalone **OMDb API** settings under **Integrations**.
+  - Static GitHub Pages site (`docs/index.html`, `docs/privacy.html`, `docs/terms.html`) for APK distribution and OAuth compliance.

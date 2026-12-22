@@ -271,3 +271,12 @@ Pixel Reimburse utilizes a dark-mode-first HSL token model, allowing fluid theme
 ### 7.2 Glassmorphism & Micro-Animations
 *   **Glass Styling**: UI panels use backdrop filter blur (`backdrop-blur-md`), semi-transparent background tints (`bg-background/80`), and subtle sub-pixel border highlights (`border-white/10`).
 *   **Motion Architecture**: UI transitions utilize `framer-motion` spring dynamics for tab switching, modal slide-ins, and animated category progress rings.
+
+
+---
+
+## Architecture & Design Updates (December 2026)
+
+- **Hybrid Storage Layer**: `storageEngine` (`src/lib/storage-engine.ts`) routes heavy keys to `sqliteStorage` (`src/lib/sqlite-storage.ts`, `@capacitor-community/sqlite`) and lightweight keys to `Capacitor Preferences`, hydrating into `localStorage` at boot for synchronous UI reads.
+- **Settings Navigation**: `OverviewModule.tsx` and `settings-page.tsx` expose **Spotify**, **OMDb API**, and **Organization & Billing** under **Integrations**.
+- **Public Web Presence**: `docs/index.html`, `docs/privacy.html`, and `docs/terms.html` mirror the **Indigo Flow** palette (`#5659E8`, `#F5F5F8` / `#14141B`) and typography (`Plus Jakarta Sans`, `Inter`, `JetBrains Mono`).

@@ -150,3 +150,13 @@ By coupling luxury minimalist UI aesthetics with native device integration (Capa
 ### NFR-4: Design Standards & Usability
 *   **Responsive Layout:** Fully responsive UI layout optimized for mobile screens (320px width minimum) up to desktop viewports.
 *   **Accessibility:** High contrast text ratios, standard semantic HTML tags, dynamic screen reader labels, and touch targets conforming to minimum 44x44px dimensions.
+
+
+---
+
+## Recent Product & Technical Updates (December 2026)
+
+- **Mobile-First SQLite Persistence**: Migrated heavy/relational data (expenses, transactions, gym, media) to `@capacitor-community/sqlite` using a cache-backed hydration pattern, with automatic one-time migration from `Capacitor Preferences` and full JSON/CSV backup & restore compatibility (`data-migration.ts`).
+- **Zero-Config Integrations**: Spotify and Google Drive OAuth flows use bundled build-time Client IDs (`.env`) so non-technical users can connect in one tap without entering developer credentials.
+- **Dedicated OMDb Integration**: Moved OMDb API key management under **Settings → Integrations → OMDb API**.
+- **Public Landing & Legal Pages**: Added `docs/index.html`, `docs/privacy.html`, and `docs/terms.html` for GitHub Pages distribution and Google OAuth verification.

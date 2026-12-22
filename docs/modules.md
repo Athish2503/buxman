@@ -283,3 +283,14 @@ A hidden developer dashboard for inspecting native background logs, testing bank
 
 #### 4. Native & Hardware Dependencies
 *   Capacitor Native Event Bridge.
+
+
+---
+
+## Recent Updates (December 2026)
+
+- **Native SQLite Storage (`src/lib/sqlite-storage.ts`, `src/lib/storage-engine.ts`)**: Heavy/relational datasets (`reimburse_expenses_v2`, `transaction-storage`, `gym`, `media`) are persisted in native SQLite (`@capacitor-community/sqlite`) with `heavy_kv` and indexed `expenses` tables, hydrated into memory at startup. Lightweight settings and theme remain in `Capacitor Preferences`.
+- **Settings & Integrations (`src/components/settings/`)**:
+  - **OMDb API (`OmdbSettingsModule.tsx`)**: Moved out of Data & Backup into its own **OMDb API** row under **Integrations**.
+  - **1-Tap Spotify & Google Drive**: Removed developer Client ID configuration forms from the UI (`SpotifySettingsModule.tsx`, `DataManagementModule.tsx`); Client IDs are bundled via `.env` (`VITE_SPOTIFY_CLIENT_ID`, `VITE_GOOGLE_DRIVE_CLIENT_ID`) so users simply tap **Connect**.
+- **GitHub Pages Site (`docs/index.html`, `docs/privacy.html`, `docs/terms.html`)**: Static landing page, Privacy Policy, and Terms of Service matching the Indigo Flow design system.

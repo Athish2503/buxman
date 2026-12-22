@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buxman — Track Money, Claim It Back</title>
+  <meta name="description" content="Buxman is a local-first personal finance and life utility app for Android. Track expenses, scan receipts, and export PDF reimbursement claims." />
+  <meta property="og:title" content="Buxman — Track Money, Claim It Back" />
+  <meta property="og:description" content="Local-first personal finance, receipt OCR, bill splits, trips, and PDF reimbursement claims for Android." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235659E8'/><text x='16' y='22' font-family='sans-serif' font-weight='bold' font-size='18' fill='white' text-anchor='middle'>B</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">B</span>
+        <span>Buxman</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="#install">Download</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-secondary btn-sm" id="themeToggle" type="button" aria-label="Toggle color theme">Theme</button>
+        <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary btn-sm">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="container hero">
+      <div>
+        <span class="eyebrow mono">ANDROID · LOCAL-FIRST · MIT</span>
+        <h1>Track every rupee. Claim it back without the spreadsheet.</h1>
+        <p class="hero-sub">
+          Buxman captures expenses from bank alerts, receipt scans, or voice, organises them on your device in SQLite, and exports clean PDF reimbursement claims.
+        </p>
+        <div class="hero-cta">
+          <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary">Download for Android</a>
+          <a href="https://github.com/Athish2503/pixel-reimburse" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">View on GitHub</a>
+        </div>
+      </div>
+
+      <div class="phone-frame" aria-label="Sample app preview with placeholder data">
+        <div class="phone-notch"></div>
+        <div class="phone-card-hero">
+          <div class="mono" style="font-size: 11px; opacity: 0.85;">CLAIMABLE THIS MONTH</div>
+          <div class="mono" style="font-size: 26px; font-weight: 700; margin: 4px 0;">₹12,480</div>
+          <div style="font-size: 12px; opacity: 0.9;">4 receipts ready for PDF export</div>
+        </div>
+        <div class="phone-row">
+          <span>Airport Cab</span>
+          <span class="mono" style="font-weight: 600;">₹840</span>
+        </div>
+        <div class="phone-row">
+          <span>Team Lunch</span>
+          <span class="mono" style="font-weight: 600;">₹2,150</span>
+        </div>
+        <div class="phone-row" style="margin-bottom: 0;">
+          <span>Hotel Stay</span>
+          <span class="mono" style="font-weight: 600;">₹9,490</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="flow">
+      <div class="container">
+        <div class="section-head">
+          <h2>Three steps from spend to claim</h2>
+          <p>Built for mobile speed so you don't lose receipts at the end of the month.</p>
+        </div>
+        <div class="steps-grid">
+          <div class="card">
+            <div class="icon-box mono">01</div>
+            <h3>Capture</h3>
+            <p>Log manually, scan a paper receipt with local OCR, speak an entry, or confirm from an optional bank SMS/notification overlay.</p>
+          </div>
+          <div class="card">
+            <div class="icon-box mono">02</div>
+            <h3>Organise</h3>
+            <p>Tag expenses as claimable, group them into trips, split bills with friends, and attach receipt images.</p>
+          </div>
+          <div class="card">
+            <div class="icon-box mono">03</div>
+            <h3>Export PDF Claim</h3>
+            <p>Generate a formatted PDF reimbursement report with totals, itemized receipts, and an optional UPI QR code.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Everything inside Buxman</h2>
+          <p>Grouped by how you actually use it—finance first, with everyday life utilities built in.</p>
+        </div>
+        <div class="feature-grid">
+          <div class="card">
+            <h3>Money</h3>
+            <ul>
+              <li>Expense &amp; income tracking with custom categories</li>
+              <li>Receipt wallet with attached images &amp; PDFs</li>
+              <li>PDF &amp; CSV claim exports with UPI QR handoff</li>
+              <li>Monthly spend &amp; category analytics</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Automation</h3>
+            <ul>
+              <li>Optional bank SMS &amp; notification detection with confirm overlay</li>
+              <li>On-device receipt OCR via Tesseract.js</li>
+              <li>Natural language &amp; voice entry</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Shared &amp; Travel</h3>
+            <ul>
+              <li>Bill splits with participant balances &amp; reminders</li>
+              <li>Trip budgets, itineraries, and grouped expenses</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Life</h3>
+            <ul>
+              <li>Garage Pro: fuel logs, mileage &amp; maintenance</li>
+              <li>Dining map &amp; dish journal</li>
+              <li>Watchlist with optional OMDb poster search</li>
+              <li>Gym routines &amp; optional Spotify playback</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Control</h3>
+            <ul>
+              <li>Biometric / PIN app lock</li>
+              <li>Light &amp; dark Indigo Flow themes</li>
+              <li>JSON/CSV export &amp; optional Google Drive backup</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Ask Bux (Copilot)</h3>
+            <ul>
+              <li>Query your own expenses, trips, and budgets locally</li>
+              <li>Runs over your on-device data without a central server</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="privacy">
+      <div class="container">
+        <div class="section-head">
+          <h2>What stays on your phone vs. what goes online</h2>
+          <p>Plain-English transparency—no vague promises.</p>
+        </div>
+        <div class="feature-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+          <div class="card">
+            <h3>Stays on your device</h3>
+            <p>Expenses, transactions, gym logs, and media lists are stored in native SQLite. Settings, categories, trips, and contacts stay in Capacitor Preferences. Receipt OCR runs locally.</p>
+          </div>
+          <div class="card">
+            <h3>Goes online only when you use it</h3>
+            <p>Google Drive backup (only files Buxman creates), Spotify playback, OMDb title search, OpenStreetMap/Nominatim geocoding for dining, and voice recognition if handled by your OS/browser.</p>
+          </div>
+        </div>
+        <p style="margin-top: 20px;">
+          <a href="./privacy.html" class="btn btn-secondary btn-sm">Read the full Privacy Policy &rarr;</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-head">
+          <h2>Install on Android</h2>
+          <p>Sideload the APK in under a minute. Notification and overlay permissions are completely optional.</p>
+        </div>
+        <div class="card" style="max-width: 760px;">
+          <ol style="padding-left: 20px; display: grid; gap: 10px;">
+            <li>Tap <a href="[APK_DOWNLOAD_URL]">Download for Android</a> to get the latest APK.</li>
+            <li>Open the downloaded file. If prompted, allow <strong>Install unknown apps</strong> for your browser or file manager.</li>
+            <li>Launch Buxman. Grant only the permissions you want:
+              <ul style="margin-top: 6px;">
+                <li><strong>Camera / Storage:</strong> for scanning and attaching receipts (optional).</li>
+                <li><strong>Notifications / Overlay / SMS:</strong> only if you want automatic bank alert detection (optional—you can always add expenses manually).</li>
+                <li><strong>Microphone:</strong> only if you use voice entry (optional).</li>
+                <li><strong>Biometric:</strong> only if you enable app lock (optional).</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2>Frequently Asked Questions</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Do I need to create an account?</summary>
+            <p>No. Buxman works immediately with no sign-up. You only sign in to Google or Spotify if you choose to connect those optional integrations.</p>
+          </details>
+          <details>
+            <summary>Are SMS and Notification permissions required?</summary>
+            <p>No. They are completely optional and only used if you want Buxman to detect bank/UPI alerts and show a quick confirm overlay.</p>
+          </details>
+          <details>
+            <summary>Does Buxman process UPI payments?</summary>
+            <p>No. Buxman generates UPI QR codes for convenience and hands off to your installed UPI app (such as Google Pay, PhonePe, or Paytm).</p>
+          </details>
+          <details>
+            <summary>How do I back up my data?</summary>
+            <p>You can export a full JSON or CSV backup anytime in Settings → Data &amp; Backup, or connect Google Drive for one-tap cloud backups.</p>
+          </details>
+          <details>
+            <summary>Is there an iOS version?</summary>
+            <p>Not currently. Buxman is built and distributed for Android.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© <span id="year"></span> [DEVELOPER_NAME] · MIT License</span>
+      <div class="footer-links">
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="https://github.com/Athish2503/pixel-reimburse" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="mailto:[CONTACT_EMAIL]">[CONTACT_EMAIL]</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const root = document.documentElement;
+    const saved = localStorage.getItem('buxman_site_theme');
+    if (saved === 'dark') root.classList.add('dark');
+    if (saved === 'light') root.classList.add('light');
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const isDark = root.classList.contains('dark') ||
+        (!root.classList.contains('light') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.classList.toggle('dark', !isDark);
+      root.classList.toggle('light', isDark);
+      localStorage.setItem('buxman_site_theme', !isDark ? 'dark' : 'light');
+    });
+  </script>
+</body>
+</html>
