@@ -188,14 +188,6 @@ export function DataManagementModule({
                 </div>
               </div>
               
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowConfig(!showConfig)}
-                className={cn("rounded-full hover:bg-muted/50 transition-transform duration-200", showConfig && "rotate-45")}
-              >
-                <Settings className="h-4 w-4 text-muted-foreground" />
-              </Button>
             </div>
 
             {/* Custom Client ID Config Drawer */}
