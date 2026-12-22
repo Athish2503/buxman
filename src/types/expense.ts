@@ -83,6 +83,7 @@ export interface AppSettings {
   biometricLock?: boolean;
   privacyScreen?: boolean;
   hapticsEnabled?: boolean;
+  soundEnabled?: boolean;
   navOrder?: string[];
   upiId?: string;
   googleDriveClientId?: string;

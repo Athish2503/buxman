@@ -735,3 +735,21 @@ a {
   color: var(--text);
   text-decoration: underline;
 }
+
+/* Bux Mascot */
+.bux-mascot {
+  display: block;
+  flex-shrink: 0;
+  animation: buxFloat 2.8s ease-in-out infinite;
+}
+
+@keyframes buxFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bux-mascot {
+    animation: none;
+  }
+}

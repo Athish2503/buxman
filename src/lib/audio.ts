@@ -3,6 +3,8 @@
  * This avoids external assets and ensures zero-latency playback across mobile devices.
  */
 
+import { settingsService } from './settings';
+
 class AudioService {
   private ctx: AudioContext | null = null;
   private isUnlocked = false;
@@ -17,6 +19,7 @@ class AudioService {
   }
 
   private init() {
+    if (!settingsService.get().soundEnabled) return null;
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
     }
@@ -24,8 +27,9 @@ class AudioService {
   }
 
   public async unlock() {
-    if (this.isUnlocked) return;
+    if (this.isUnlocked || !settingsService.get().soundEnabled) return;
     const ctx = this.init();
+    if (!ctx) return;
     if (ctx.state === 'suspended') {
       await ctx.resume();
     }
