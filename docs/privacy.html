@@ -4,111 +4,113 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy — Buxman</title>
-  <meta name="description" content="Code-audited Privacy Policy for Buxman (Pixel Reimburse) explaining local SQLite storage, permissions, and optional third-party integrations." />
-  <meta property="og:title" content="Privacy Policy — Buxman" />
-  <meta property="og:type" content="website" />
+  <meta name="description" content="Privacy Policy for Buxman (pixel-reimburse), an Android personal finance and life utility app." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235659E8'/><text x='16' y='22' font-family='sans-serif' font-weight='bold' font-size='18' fill='white' text-anchor='middle'>B</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./site.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <header class="site-header">
     <div class="container nav-inner">
       <a href="./index.html" class="brand">
         <span class="brand-mark" aria-hidden="true">B</span>
         <span>Buxman</span>
       </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="./index.html#story">How it works</a>
+        <a href="./index.html#features">Features</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./terms.html">Terms</a>
+      </nav>
       <div class="nav-actions">
-        <a href="./index.html" class="btn btn-secondary btn-sm">Home</a>
-        <a href="./terms.html" class="btn btn-secondary btn-sm">Terms</a>
+        <button class="btn btn-secondary btn-sm" id="themeToggle" type="button" aria-label="Switch color theme">Dark</button>
+        <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary btn-sm">Download</a>
       </div>
     </div>
   </header>
 
-  <main class="legal-wrap">
-    <article class="legal-card">
-      <h1>Privacy Policy</h1>
-      <p class="mono" style="font-size: 12px;">Effective Date: December 2026 · Developer: Athish</p>
+  <main id="main" class="container" style="padding-top: 48px; padding-bottom: 64px; max-width: 780px;">
+    <h1 style="font-size: clamp(28px, 4vw, 40px); margin-bottom: 10px;">Privacy Policy</h1>
+    <p class="mono" style="font-size: 13px; color: var(--text-muted); margin-bottom: 32px;">Last updated: December 22, 2026 · Developer: Athish</p>
 
-      <nav class="toc" aria-label="Table of contents">
-        <strong>Contents</strong>
-        <ul>
-          <li><a href="#storage">1. Data We Store Locally</a></li>
-          <li><a href="#sms-notif">2. SMS &amp; Notification Detection</a></li>
-          <li><a href="#permissions">3. Android Permissions</a></li>
-          <li><a href="#third-parties">4. Third-Party Services &amp; Voice Input</a></li>
-          <li><a href="#google-policy">5. Google API Services User Data Policy</a></li>
-          <li><a href="#control">6. Deleting Data &amp; Revoking Access</a></li>
-          <li><a href="#children">7. Children, Changes &amp; Contact</a></li>
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+      <section class="card">
+        <h3>1. Overview</h3>
+        <p style="margin-top: 8px;">Buxman (<code>pixel-reimburse</code>) is a local-first Android application developed by Athish. We do not operate any backend servers, user accounts, or analytics trackers. Your financial records, receipt photos, and personal logs are stored on your device.</p>
+      </section>
+
+      <section class="card">
+        <h3>2. Data Stored on Your Device</h3>
+        <p style="margin-top: 8px;">The app stores your expenses, categories, receipt images, bill splits, trip itineraries, vehicle/fuel logs, dining notes, watchlist items, and gym logs locally using on-device SQLite, preferences, and filesystem storage.</p>
+      </section>
+
+      <section class="card">
+        <h3>3. Android Permissions</h3>
+        <ul class="feature-list" style="margin-top: 8px;">
+          <li><strong>Notification Listener &amp; SMS (Optional):</strong> Used only on your device to detect bank debit alerts and show a quick-log card. Raw SMS/notification text is parsed locally and is not transmitted to us.</li>
+          <li><strong>Accessibility Service (Optional):</strong> Used only as a fallback monitor if you enable it for transaction detection.</li>
+          <li><strong>Camera &amp; Photos:</strong> Used to capture and attach receipt images to your expenses.</li>
+          <li><strong>Biometrics (Optional):</strong> Used to lock and unlock the app using your device's hardware biometric prompt.</li>
+          <li><strong>Local Notifications:</strong> Used for reminders and split nudges.</li>
         </ul>
-      </nav>
+      </section>
 
-      <p>
-        Buxman (package <code>com.pixel.reimburse</code>) is a local-first personal finance and life utility app. We do not operate central servers that collect, sell, or read your personal data. However, certain optional features communicate with third-party services as described below.
-      </p>
+      <section class="card">
+        <h3>4. Third-Party Services</h3>
+        <p style="margin-top: 8px;">Certain optional features connect directly from your device to third-party services only when you use or configure them:</p>
+        <ul class="feature-list" style="margin-top: 8px;">
+          <li><strong>Google Drive:</strong> If you enable cloud backup, Buxman uses Google OAuth2 to save and restore your backup files in your own Google Drive. Buxman's use and transfer of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
+          <li><strong>OMDb API:</strong> Used when you search for movie or show metadata in the Watchlist module.</li>
+          <li><strong>Spotify:</strong> Used only if you connect your Spotify account in Settings.</li>
+          <li><strong>Maps (Leaflet):</strong> Used to render maps in the Dining and Trips modules, which loads map tiles from tile providers.</li>
+          <li><strong>Voice Input:</strong> Uses your device/browser speech recognition when you tap voice entry.</li>
+        </ul>
+      </section>
 
-      <h2 id="storage">1. Data We Store Locally</h2>
-      <ul>
-        <li><strong>Native SQLite (<code>pixel_reimburse_db</code>):</strong> Expenses, queued transactions, gym routines/logs, and media watchlists.</li>
-        <li><strong>Capacitor Preferences &amp; <code>localStorage</code>:</strong> App settings, themes, categories, contacts and UPI IDs (for bill splits), vehicle/trip/dining records, and Ask Bux local index data.</li>
-        <li><strong>Device Filesystem (<code>@capacitor/filesystem</code>):</strong> Receipt images, PDFs, and exported reports.</li>
-      </ul>
-
-      <h2 id="sms-notif">2. SMS &amp; Notification Detection</h2>
-      <p>
-        If you optionally enable transaction detection, <code>SmsReceiver</code> and <code>TransactionNotificationListener</code> read incoming SMS or notification text locally in memory to filter for financial/bank/UPI alerts and display a confirmation overlay. Non-financial messages are ignored. Detected transaction metadata is stored locally on your device. Diagnostic logs, if viewed on-device, remain local unless you manually export or share them.
-      </p>
-
-      <h2 id="permissions">3. Android Permissions</h2>
-      <p>Every permission declared in <code>AndroidManifest.xml</code> is used only for its corresponding feature:</p>
-      <ul>
-        <li><code>INTERNET</code>: Optional Google Drive backup, Spotify, OMDb, geocoding, and fonts.</li>
-        <li><code>CAMERA</code> &amp; <code>READ_EXTERNAL_STORAGE</code> (API &le; 32): Scanning and attaching receipt images.</li>
-        <li><code>RECORD_AUDIO</code>: Optional voice-to-text expense entry.</li>
-        <li><code>USE_BIOMETRIC</code> / <code>USE_FINGERPRINT</code>: Optional app lock.</li>
-        <li><code>SYSTEM_ALERT_WINDOW</code>, <code>POST_NOTIFICATIONS</code>, <code>RECEIVE_SMS</code>, <code>READ_SMS</code>, <code>RECEIVE_BOOT_COMPLETED</code>, <code>FOREGROUND_SERVICE</code>, <code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code>: Optional background bank/UPI alert detection and confirm overlay.</li>
-        <li><code>NFC</code> (optional hardware): Contactless expense/split exchange.</li>
-      </ul>
-
-      <h2 id="third-parties">4. Third-Party Services &amp; Voice Input</h2>
-      <ul>
-        <li><strong>Voice Input:</strong> Uses Android <code>RecognizerIntent</code> or the browser Web Speech API (<code>SpeechRecognition</code>). Depending on your device/OS, voice audio may be sent to an online speech recognition service.</li>
-        <li><strong>Google Drive Backup:</strong> Stores and restores your backup files in your own Google Drive.</li>
-        <li><strong>Spotify:</strong> OAuth 2.0 PKCE connection for workout music playback and playlists.</li>
-        <li><strong>OMDb API:</strong> Queries <code>omdbapi.com</code> when you search for movie/series posters (requires your API key).</li>
-        <li><strong>Geocoding &amp; Maps:</strong> Dining address/URL resolution queries OpenStreetMap (<code>nominatim.openstreetmap.org</code>), <code>photon.komoot.io</code>, and CORS proxies (<code>api.codetabs.com</code>, <code>corsproxy.io</code>, <code>api.allorigins.win</code>).</li>
-        <li><strong>Google Fonts:</strong> Loads <code>Plus Jakarta Sans</code>, <code>Inter</code>, and <code>JetBrains Mono</code>.</li>
-      </ul>
-
-      <h2 id="google-policy">5. Google API Services User Data Policy</h2>
-      <p>
-        Buxman's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the <strong>Limited Use</strong> requirements.
-      </p>
-      <p>
-        Buxman requests only <code>https://www.googleapis.com/auth/drive.file</code> (access only to backup files created by Buxman) and <code>https://www.googleapis.com/auth/userinfo.email</code> (to display your connected account). We do not use Google user data for advertising, and no human reads your data.
-      </p>
-
-      <h2 id="control">6. Deleting Data &amp; Revoking Access</h2>
-      <ul>
-        <li><strong>Delete all local data:</strong> Use <strong>Settings &rarr; Data &amp; Backup &rarr; Clear All Data</strong> or uninstall the app.</li>
-        <li><strong>Revoke permissions:</strong> Disable any permission anytime in Android <strong>Settings &rarr; Apps &rarr; Buxman &rarr; Permissions</strong>.</li>
-        <li><strong>Disconnect Google or Spotify:</strong> Tap <strong>Disconnect</strong> in Buxman Settings, or revoke access in your Google Account / Spotify Account security settings.</li>
-      </ul>
-
-      <h2 id="children">7. Children, Changes &amp; Contact</h2>
-      <p>Buxman is not directed at children under 13. We may update this policy as the app evolves and will update the effective date above. Questions? Contact <a href="mailto:hathish113@gmail.com">hathish113@gmail.com</a>.</p>
-    </article>
+      <section class="card">
+        <h3>5. Contact</h3>
+        <p style="margin-top: 8px;">If you have questions about this Privacy Policy, contact Athish at <a href="mailto:hathish113@gmail.com" style="color: var(--accent);">hathish113@gmail.com</a>.</p>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>© <span id="year"></span> [DEVELOPER_NAME]</span>
+      <div>Buxman · MIT License · Built by Athish</div>
       <div class="footer-links">
         <a href="./index.html">Home</a>
-        <a href="./terms.html">Terms of Service</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./terms.html">Terms</a>
+        <a href="https://github.com/Athish2503/pixel-reimburse" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="mailto:hathish113@gmail.com">hathish113@gmail.com</a>
       </div>
     </div>
   </footer>
-  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      const saved = localStorage.getItem('buxman-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const initial = saved || (prefersDark ? 'dark' : 'light');
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        if (toggle) toggle.textContent = theme === 'dark' ? 'Light' : 'Dark';
+      }
+      applyTheme(initial);
+      if (toggle) {
+        toggle.addEventListener('click', () => {
+          const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          localStorage.setItem('buxman-theme', next);
+          applyTheme(next);
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

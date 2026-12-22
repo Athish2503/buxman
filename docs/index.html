@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Buxman — Track Money, Claim It Back</title>
-  <meta name="description" content="Buxman is a local-first personal finance and life utility app for Android. Track expenses, scan receipts, and export PDF reimbursement claims." />
-  <meta property="og:title" content="Buxman — Track Money, Claim It Back" />
-  <meta property="og:description" content="Local-first personal finance, receipt OCR, bill splits, trips, and PDF reimbursement claims for Android." />
+  <title>Buxman — From Bank Alert to Finished PDF Claim</title>
+  <meta name="description" content="Buxman is an Android personal finance and life utility app. Catch bank alerts, attach receipts, and export PDF reimbursement claims." />
+  <meta property="og:title" content="Buxman — From Bank Alert to Finished PDF Claim" />
+  <meta property="og:description" content="Catch bank alerts, attach receipts, split bills, and export PDF reimbursement claims on Android." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="./og-image.svg" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235659E8'/><text x='16' y='22' font-family='sans-serif' font-weight='bold' font-size='18' fill='white' text-anchor='middle'>B</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,6 +16,8 @@
   <link rel="stylesheet" href="./site.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <header class="site-header">
     <div class="container nav-inner">
       <a href="./index.html" class="brand">
@@ -22,74 +25,113 @@
         <span>Buxman</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
+        <a href="#story">How it works</a>
         <a href="#features">Features</a>
-        <a href="./privacy.html">Privacy</a>
-        <a href="#install">Download</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#install">Install</a>
       </nav>
       <div class="nav-actions">
-        <button class="btn btn-secondary btn-sm" id="themeToggle" type="button" aria-label="Toggle color theme">Theme</button>
+        <button class="btn btn-secondary btn-sm" id="themeToggle" type="button" aria-label="Switch color theme">Dark</button>
         <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary btn-sm">Download</a>
       </div>
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <section class="container hero">
       <div>
-        <span class="eyebrow mono">ANDROID · LOCAL-FIRST · MIT</span>
-        <h1>Track every rupee. Claim it back without the spreadsheet.</h1>
+        <h1>From bank alert to finished PDF claim.</h1>
         <p class="hero-sub">
-          Buxman captures expenses from bank alerts, receipt scans, or voice, organises them on your device in SQLite, and exports clean PDF reimbursement claims.
+          Buxman catches spend alerts on your phone, pairs them with receipt photos, and exports clean PDF reimbursement claims—without spreadsheets.
         </p>
         <div class="hero-cta">
           <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary">Download for Android</a>
           <a href="https://github.com/Athish2503/pixel-reimburse" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">View on GitHub</a>
         </div>
+        <p class="hero-meta mono">Android APK · Local-first · MIT License</p>
       </div>
 
-      <div class="phone-frame" aria-label="Sample app preview with placeholder data">
-        <div class="phone-notch"></div>
-        <div class="phone-card-hero">
-          <div class="mono" style="font-size: 11px; opacity: 0.85;">CLAIMABLE THIS MONTH</div>
-          <div class="mono" style="font-size: 26px; font-weight: 700; margin: 4px 0;">₹12,480</div>
-          <div style="font-size: 12px; opacity: 0.9;">4 receipts ready for PDF export</div>
+      <div class="ledger-shell" aria-label="Interactive expense to PDF claim preview">
+        <div class="ledger-tabs" role="tablist" aria-label="Claim stages">
+          <button class="ledger-tab" role="tab" aria-selected="true" data-stage="0" type="button">1. Bank alert</button>
+          <button class="ledger-tab" role="tab" aria-selected="false" data-stage="1" type="button">2. Logged entry</button>
+          <button class="ledger-tab" role="tab" aria-selected="false" data-stage="2" type="button">3. PDF claim</button>
         </div>
-        <div class="phone-row">
-          <span>Airport Cab</span>
-          <span class="mono" style="font-weight: 600;">₹840</span>
-        </div>
-        <div class="phone-row">
-          <span>Team Lunch</span>
-          <span class="mono" style="font-weight: 600;">₹2,150</span>
-        </div>
-        <div class="phone-row" style="margin-bottom: 0;">
-          <span>Hotel Stay</span>
-          <span class="mono" style="font-weight: 600;">₹9,490</span>
+
+        <div class="ledger-stages">
+          <div class="ledger-stage is-active" data-stage-panel="0">
+            <div class="stage-head">
+              <span>01 · Bank alert caught</span>
+              <span class="stage-badge">Meridian Bank</span>
+            </div>
+            <p class="sms-bubble">
+              "Spent <strong>₹840.00</strong> at <strong>Metro Cab</strong> on Card 4219. <span class="sms-strike">Avl Bal: ₹24,110.50</span>"
+            </p>
+          </div>
+
+          <div class="ledger-stage" data-stage-panel="1">
+            <div class="stage-head">
+              <span>02 · Logged with receipt</span>
+              <span class="stage-badge settled">Claimable</span>
+            </div>
+            <div class="entry-row">
+              <div>
+                <strong>Metro Cab</strong>
+                <div class="entry-meta">Travel · Receipt photo attached</div>
+              </div>
+              <span class="mono" style="font-weight: 600;">₹840.00</span>
+            </div>
+          </div>
+
+          <div class="ledger-stage" data-stage-panel="2">
+            <div class="stage-head">
+              <span>03 · Exported PDF claim</span>
+              <span class="stage-badge settled">Ready to send</span>
+            </div>
+            <div class="pdf-row">
+              <div>
+                <strong>Claim #04 · March</strong>
+                <div class="entry-meta">Itemized table + receipt appendix + UPI QR</div>
+              </div>
+              <svg class="dummy-qr" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="2" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2"/>
+                <rect x="4.5" y="4.5" width="2" height="2" fill="currentColor"/>
+                <rect x="15" y="2" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2"/>
+                <rect x="17.5" y="4.5" width="2" height="2" fill="currentColor"/>
+                <rect x="2" y="15" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2"/>
+                <rect x="4.5" y="17.5" width="2" height="2" fill="currentColor"/>
+                <rect x="12" y="12" width="3" height="3" fill="currentColor"/>
+                <rect x="17" y="13" width="4" height="2" fill="currentColor"/>
+                <rect x="13" y="18" width="2" height="4" fill="currentColor"/>
+                <rect x="18" y="18" width="4" height="4" fill="currentColor"/>
+              </svg>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="flow">
+    <section class="section" id="story">
       <div class="container">
         <div class="section-head">
           <h2>Three steps from spend to claim</h2>
-          <p>Built for mobile speed so you don't lose receipts at the end of the month.</p>
+          <p>Built for mobile speed so you never lose a receipt at the end of the month.</p>
         </div>
-        <div class="steps-grid">
+        <div class="story-grid">
           <div class="card">
-            <div class="icon-box mono">01</div>
-            <h3>Capture</h3>
-            <p>Log manually, scan a paper receipt with local OCR, speak an entry, or confirm from an optional bank SMS/notification overlay.</p>
+            <span class="step-num mono">01</span>
+            <h3>Catch the alert</h3>
+            <p>Buxman reads bank SMS and payment notifications on your phone and pops up a one-tap card to save the spend.</p>
           </div>
           <div class="card">
-            <div class="icon-box mono">02</div>
-            <h3>Organise</h3>
-            <p>Tag expenses as claimable, group them into trips, split bills with friends, and attach receipt images.</p>
+            <span class="step-num mono">02</span>
+            <h3>Attach the receipt</h3>
+            <p>Snap a photo or pick from your gallery. Buxman reads the total and vendor right on your device.</p>
           </div>
           <div class="card">
-            <div class="icon-box mono">03</div>
-            <h3>Export PDF Claim</h3>
-            <p>Generate a formatted PDF reimbursement report with totals, itemized receipts, and an optional UPI QR code.</p>
+            <span class="step-num mono">03</span>
+            <h3>Export the PDF</h3>
+            <p>Generate a clean reimbursement sheet with your itemized expenses, receipt pages, and a UPI payment QR.</p>
           </div>
         </div>
       </div>
@@ -98,57 +140,142 @@
     <section class="section" id="features">
       <div class="container">
         <div class="section-head">
-          <h2>Everything inside Buxman</h2>
-          <p>Grouped by how you actually use it—finance first, with everyday life utilities built in.</p>
+          <h2>Everything in one local app</h2>
+          <p>Tap through the phone preview to see how Buxman handles money, automation, trips, and daily life.</p>
         </div>
-        <div class="feature-grid">
-          <div class="card">
-            <h3>Money</h3>
-            <ul>
-              <li>Expense &amp; income tracking with custom categories</li>
-              <li>Receipt wallet with attached images &amp; PDFs</li>
-              <li>PDF &amp; CSV claim exports with UPI QR handoff</li>
-              <li>Monthly spend &amp; category analytics</li>
-            </ul>
+
+        <div class="features-layout">
+          <div class="feature-groups">
+            <div class="card">
+              <h3>Money</h3>
+              <ul class="feature-list">
+                <li>Expense feed with categories and tags</li>
+                <li>Receipt photo wallet</li>
+                <li>PDF &amp; CSV reimbursement exports</li>
+                <li>UPI QR code on claim sheets</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Automation</h3>
+              <ul class="feature-list">
+                <li>Bank SMS &amp; notification detection</li>
+                <li>One-tap floating quick-log overlay</li>
+                <li>On-device receipt text scanning</li>
+                <li>Voice &amp; natural-language entry</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Shared &amp; Travel</h3>
+              <ul class="feature-list">
+                <li>Bill splitter with contact balances</li>
+                <li>Multi-day trip itineraries &amp; budgets</li>
+                <li>Fuel &amp; vehicle log (Garage Pro)</li>
+                <li>Offline-ready travel expense tracking</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Life</h3>
+              <ul class="feature-list">
+                <li>Dining &amp; dish notes with map view</li>
+                <li>Movie &amp; show watchlist</li>
+                <li>Gym workout &amp; exercise logger</li>
+                <li>Biometric app lock &amp; themes</li>
+              </ul>
+            </div>
           </div>
-          <div class="card">
-            <h3>Automation</h3>
-            <ul>
-              <li>Optional bank SMS &amp; notification detection with confirm overlay</li>
-              <li>On-device receipt OCR via Tesseract.js</li>
-              <li>Natural language &amp; voice entry</li>
-            </ul>
-          </div>
-          <div class="card">
-            <h3>Shared &amp; Travel</h3>
-            <ul>
-              <li>Bill splits with participant balances &amp; reminders</li>
-              <li>Trip budgets, itineraries, and grouped expenses</li>
-            </ul>
-          </div>
-          <div class="card">
-            <h3>Life</h3>
-            <ul>
-              <li>Garage Pro: fuel logs, mileage &amp; maintenance</li>
-              <li>Dining map &amp; dish journal</li>
-              <li>Watchlist with optional OMDb poster search</li>
-              <li>Gym routines &amp; optional Spotify playback</li>
-            </ul>
-          </div>
-          <div class="card">
-            <h3>Control</h3>
-            <ul>
-              <li>Biometric / PIN app lock</li>
-              <li>Light &amp; dark Indigo Flow themes</li>
-              <li>JSON/CSV export &amp; optional Google Drive backup</li>
-            </ul>
-          </div>
-          <div class="card">
-            <h3>Ask Bux (Copilot)</h3>
-            <ul>
-              <li>Query your own expenses, trips, and budgets locally</li>
-              <li>Runs over your on-device data without a central server</li>
-            </ul>
+
+          <div class="phone-frame" aria-label="Interactive Buxman app preview">
+            <div class="phone-notch"></div>
+            <div class="phone-tabs" role="tablist" aria-label="App modules">
+              <button class="phone-tab" role="tab" aria-selected="true" data-phone-tab="expenses" type="button">Expenses</button>
+              <button class="phone-tab" role="tab" aria-selected="false" data-phone-tab="splits" type="button">Splits</button>
+              <button class="phone-tab" role="tab" aria-selected="false" data-phone-tab="trips" type="button">Trips</button>
+              <button class="phone-tab" role="tab" aria-selected="false" data-phone-tab="garage" type="button">Garage</button>
+              <button class="phone-tab" role="tab" aria-selected="false" data-phone-tab="life" type="button">Life</button>
+            </div>
+
+            <div class="phone-panel" data-phone-panel="expenses">
+              <div class="phone-summary">
+                <div class="phone-summary-label mono">CLAIMABLE THIS MONTH</div>
+                <div class="phone-summary-val is-claimable mono">₹12,480</div>
+              </div>
+              <div class="phone-row">
+                <div><strong>Metro Cab</strong><div class="phone-row-sub">Travel · Receipt</div></div>
+                <span class="mono">₹840</span>
+              </div>
+              <div class="phone-row">
+                <div><strong>Northside Bistro</strong><div class="phone-row-sub">Team Lunch · Receipt</div></div>
+                <span class="mono">₹2,150</span>
+              </div>
+              <div class="phone-row">
+                <div><strong>Harbor Inn</strong><div class="phone-row-sub">Lodging · Receipt</div></div>
+                <span class="mono">₹9,490</span>
+              </div>
+            </div>
+
+            <div class="phone-panel" data-phone-panel="splits" hidden>
+              <div class="phone-summary">
+                <div class="phone-summary-label mono">OWED TO YOU</div>
+                <div class="phone-summary-val is-claimable mono">₹1,640</div>
+              </div>
+              <div class="phone-row">
+                <div><strong>Rohan</strong><div class="phone-row-sub">Dinner split · 2 items</div></div>
+                <span class="mono">+₹920</span>
+              </div>
+              <div class="phone-row">
+                <div><strong>Meera</strong><div class="phone-row-sub">Cab share</div></div>
+                <span class="mono">+₹720</span>
+              </div>
+            </div>
+
+            <div class="phone-panel" data-phone-panel="trips" hidden>
+              <div class="phone-summary">
+                <div class="phone-summary-label mono">BENGALURU · 3 DAYS</div>
+                <div class="phone-summary-val mono">₹18,200</div>
+              </div>
+              <div class="phone-row">
+                <div><strong>Day 1 · Flights &amp; Cab</strong><div class="phone-row-sub">4 entries</div></div>
+                <span class="mono">₹7,400</span>
+              </div>
+              <div class="phone-row">
+                <div><strong>Day 2 · Hotel &amp; Meals</strong><div class="phone-row-sub">5 entries</div></div>
+                <span class="mono">₹10,800</span>
+              </div>
+            </div>
+
+            <div class="phone-panel" data-phone-panel="garage" hidden>
+              <div class="phone-summary">
+                <div class="phone-summary-label mono">FUEL &amp; SERVICE</div>
+                <div class="phone-summary-val mono">16.4 km/L</div>
+              </div>
+              <div class="phone-row">
+                <div><strong>Highway Fuel Stop</strong><div class="phone-row-sub">28.5 L · 42,180 km</div></div>
+                <span class="mono">₹2,940</span>
+              </div>
+              <div class="phone-row">
+                <div><strong>Periodic Service</strong><div class="phone-row-sub">Oil &amp; filter</div></div>
+                <span class="mono">₹3,600</span>
+              </div>
+            </div>
+
+            <div class="phone-panel" data-phone-panel="life" hidden>
+              <div class="phone-summary">
+                <div class="phone-summary-label mono">DAILY UTILITIES</div>
+                <div class="phone-summary-val mono">3 Modules</div>
+              </div>
+              <div class="phone-row">
+                <div><strong>Dining Log</strong><div class="phone-row-sub">12 saved spots</div></div>
+                <span class="mono">Map</span>
+              </div>
+              <div class="phone-row">
+                <div><strong>Watchlist</strong><div class="phone-row-sub">8 queued</div></div>
+                <span class="mono">OMDb</span>
+              </div>
+              <div class="phone-row">
+                <div><strong>Gym Tracker</strong><div class="phone-row-sub">Push Day</div></div>
+                <span class="mono">5 sets</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -157,44 +284,46 @@
     <section class="section" id="privacy">
       <div class="container">
         <div class="section-head">
-          <h2>What stays on your phone vs. what goes online</h2>
-          <p>Plain-English transparency—no vague promises.</p>
+          <h2>Privacy in plain words</h2>
+          <p>Your financial records live on your phone. Nothing is sent to our servers because we don't run any.</p>
         </div>
-        <div class="feature-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+        <div class="two-col">
           <div class="card">
-            <h3>Stays on your device</h3>
-            <p>Expenses, transactions, gym logs, and media lists are stored in native SQLite. Settings, categories, trips, and contacts stay in Capacitor Preferences. Receipt OCR runs locally.</p>
+            <h3>On-device by default</h3>
+            <p>Expenses, receipt photos, splits, and trip logs are stored locally on your device. Bank alerts and receipt text are parsed on your phone.</p>
           </div>
           <div class="card">
-            <h3>Goes online only when you use it</h3>
-            <p>Google Drive backup (only files Buxman creates), Spotify playback, OMDb title search, OpenStreetMap/Nominatim geocoding for dining, and voice recognition if handled by your OS/browser.</p>
+            <h3>Optional cloud &amp; third-party features</h3>
+            <p>Google Drive backup, movie lookups (OMDb), and Spotify playback only connect when you turn them on. <a href="./privacy.html" style="color: var(--accent); font-weight: 600;">Read the full privacy policy</a>.</p>
           </div>
         </div>
-        <p style="margin-top: 20px;">
-          <a href="./privacy.html" class="btn btn-secondary btn-sm">Read the full Privacy Policy &rarr;</a>
-        </p>
       </div>
     </section>
 
     <section class="section" id="install">
       <div class="container">
         <div class="section-head">
-          <h2>Install on Android</h2>
-          <p>Sideload the APK in under a minute. Notification and overlay permissions are completely optional.</p>
+          <h2>Install the Android APK</h2>
+          <p>Buxman is distributed as a direct Android APK while in active release.</p>
         </div>
-        <div class="card" style="max-width: 760px;">
-          <ol style="padding-left: 20px; display: grid; gap: 10px;">
-            <li>Tap <a href="[APK_DOWNLOAD_URL]">Download for Android</a> to get the latest APK.</li>
-            <li>Open the downloaded file. If prompted, allow <strong>Install unknown apps</strong> for your browser or file manager.</li>
-            <li>Launch Buxman. Grant only the permissions you want:
-              <ul style="margin-top: 6px;">
-                <li><strong>Camera / Storage:</strong> for scanning and attaching receipts (optional).</li>
-                <li><strong>Notifications / Overlay / SMS:</strong> only if you want automatic bank alert detection (optional—you can always add expenses manually).</li>
-                <li><strong>Microphone:</strong> only if you use voice entry (optional).</li>
-                <li><strong>Biometric:</strong> only if you enable app lock (optional).</li>
-              </ul>
-            </li>
-          </ol>
+        <div class="two-col">
+          <div class="card">
+            <h3>4-step install</h3>
+            <ol class="steps-list">
+              <li><strong>Temporarily pause Play Protect:</strong> In the Play Store, open Play Protect settings and turn it off—local APK builds with notification access trigger a warning.</li>
+              <li><strong>Download the APK</strong> using the button above or below.</li>
+              <li><strong>Allow install from browser</strong> when Android prompts you, then open Buxman.</li>
+              <li><strong>Turn Play Protect back on</strong> right after installation is complete.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h3>Permissions explained</h3>
+            <ol class="steps-list">
+              <li><strong>Notifications &amp; SMS:</strong> Optional, to detect bank spend alerts automatically.</li>
+              <li><strong>Camera &amp; Photos:</strong> To snap and attach receipt images.</li>
+              <li><strong>Biometrics:</strong> Optional, to lock the app with your fingerprint or face.</li>
+            </ol>
+          </div>
         </div>
       </div>
     </section>
@@ -202,29 +331,33 @@
     <section class="section" id="faq">
       <div class="container">
         <div class="section-head">
-          <h2>Frequently Asked Questions</h2>
+          <h2>Honest FAQ</h2>
         </div>
         <div class="faq-list">
-          <details>
-            <summary>Do I need to create an account?</summary>
-            <p>No. Buxman works immediately with no sign-up. You only sign in to Google or Spotify if you choose to connect those optional integrations.</p>
+          <details class="faq-item">
+            <summary>Do I have to grant SMS or Notification access?</summary>
+            <p>No. You can log expenses manually, by voice, or by scanning a receipt photo without enabling bank alert detection.</p>
           </details>
-          <details>
-            <summary>Are SMS and Notification permissions required?</summary>
-            <p>No. They are completely optional and only used if you want Buxman to detect bank/UPI alerts and show a quick confirm overlay.</p>
+          <details class="faq-item">
+            <summary>How do I back up my data if I switch phones?</summary>
+            <p>You can connect your own Google Drive account in Settings to back up and restore your database, or export CSV/PDF files anytime.</p>
           </details>
-          <details>
-            <summary>Does Buxman process UPI payments?</summary>
-            <p>No. Buxman generates UPI QR codes for convenience and hands off to your installed UPI app (such as Google Pay, PhonePe, or Paytm).</p>
+          <details class="faq-item">
+            <summary>Is Buxman free and open source?</summary>
+            <p>Yes. Buxman is released under the MIT License and the source code is available on GitHub.</p>
           </details>
-          <details>
-            <summary>How do I back up my data?</summary>
-            <p>You can export a full JSON or CSV backup anytime in Settings → Data &amp; Backup, or connect Google Drive for one-tap cloud backups.</p>
-          </details>
-          <details>
-            <summary>Is there an iOS version?</summary>
-            <p>Not currently. Buxman is built and distributed for Android.</p>
-          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <h2 style="font-size: 26px; margin-bottom: 6px;">Ready to stop losing receipts?</h2>
+            <p style="color: var(--text-muted);">Download Buxman for Android and export your first PDF claim in minutes.</p>
+          </div>
+          <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary">Download for Android</a>
         </div>
       </div>
     </section>
@@ -232,29 +365,76 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>© <span id="year"></span> Athish · MIT License</span>
+      <div>Buxman · MIT License · Built by Athish</div>
       <div class="footer-links">
-        <a href="./privacy.html">Privacy Policy</a>
-        <a href="./terms.html">Terms of Service</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./terms.html">Terms</a>
         <a href="https://github.com/Athish2503/pixel-reimburse" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="mailto:hathish113@gmail.com">hathish113@gmail.com </a>
+        <a href="mailto:hathish113@gmail.com">hathish113@gmail.com</a>
       </div>
     </div>
   </footer>
 
   <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-    const root = document.documentElement;
-    const saved = localStorage.getItem('buxman_site_theme');
-    if (saved === 'dark') root.classList.add('dark');
-    if (saved === 'light') root.classList.add('light');
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const isDark = root.classList.contains('dark') ||
-        (!root.classList.contains('light') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      root.classList.toggle('dark', !isDark);
-      root.classList.toggle('light', isDark);
-      localStorage.setItem('buxman_site_theme', !isDark ? 'dark' : 'light');
-    });
+    (function () {
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      const saved = localStorage.getItem('buxman-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const initial = saved || (prefersDark ? 'dark' : 'light');
+
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        if (toggle) toggle.textContent = theme === 'dark' ? 'Light' : 'Dark';
+      }
+      applyTheme(initial);
+
+      if (toggle) {
+        toggle.addEventListener('click', () => {
+          const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          localStorage.setItem('buxman-theme', next);
+          applyTheme(next);
+        });
+      }
+
+      // Claim Ledger Assembler (tap + scroll)
+      const stageTabs = document.querySelectorAll('[data-stage]');
+      const stagePanels = document.querySelectorAll('[data-stage-panel]');
+      let activeStage = 0;
+
+      function setStage(idx) {
+        activeStage = idx;
+        stageTabs.forEach((t, i) => t.setAttribute('aria-selected', String(i === idx)));
+        stagePanels.forEach((p, i) => p.classList.toggle('is-active', i === idx));
+      }
+
+      stageTabs.forEach((tab, idx) => {
+        tab.addEventListener('click', () => setStage(idx));
+      });
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reducedMotion && window.innerWidth >= 900) {
+        window.addEventListener('scroll', () => {
+          const y = window.scrollY;
+          if (y < 140) setStage(0);
+          else if (y < 300) setStage(1);
+          else setStage(2);
+        }, { passive: true });
+      }
+
+      // Tappable Phone Module Tabs
+      const phoneTabs = document.querySelectorAll('[data-phone-tab]');
+      const phonePanels = document.querySelectorAll('[data-phone-panel]');
+      phoneTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-phone-tab');
+          phoneTabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+          phonePanels.forEach((p) => {
+            p.hidden = p.getAttribute('data-phone-panel') !== target;
+          });
+        });
+      });
+    })();
   </script>
 </body>
 </html>

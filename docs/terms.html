@@ -4,84 +4,105 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Terms of Service — Buxman</title>
-  <meta name="description" content="Terms of Service for Buxman (Pixel Reimburse)." />
-  <meta property="og:title" content="Terms of Service — Buxman" />
-  <meta property="og:type" content="website" />
+  <meta name="description" content="Terms of Service for Buxman (pixel-reimburse)." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235659E8'/><text x='16' y='22' font-family='sans-serif' font-weight='bold' font-size='18' fill='white' text-anchor='middle'>B</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./site.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <header class="site-header">
     <div class="container nav-inner">
       <a href="./index.html" class="brand">
         <span class="brand-mark" aria-hidden="true">B</span>
         <span>Buxman</span>
       </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="./index.html#story">How it works</a>
+        <a href="./index.html#features">Features</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./terms.html">Terms</a>
+      </nav>
       <div class="nav-actions">
-        <a href="./index.html" class="btn btn-secondary btn-sm">Home</a>
-        <a href="./privacy.html" class="btn btn-secondary btn-sm">Privacy</a>
+        <button class="btn btn-secondary btn-sm" id="themeToggle" type="button" aria-label="Switch color theme">Dark</button>
+        <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary btn-sm">Download</a>
       </div>
     </div>
   </header>
 
-  <main class="legal-wrap">
-    <article class="legal-card">
-      <h1>Terms of Service</h1>
-      <p class="mono" style="font-size: 12px;">Effective Date: December 2026 · Developer: Athish</p>
+  <main id="main" class="container" style="padding-top: 48px; padding-bottom: 64px; max-width: 780px;">
+    <h1 style="font-size: clamp(28px, 4vw, 40px); margin-bottom: 10px;">Terms of Service</h1>
+    <p class="mono" style="font-size: 13px; color: var(--text-muted); margin-bottom: 32px;">Last updated: December 22, 2026 · Developer: Athish</p>
 
-      <nav class="toc" aria-label="Table of contents">
-        <strong>Contents</strong>
-        <ul>
-          <li><a href="#acceptance">1. Acceptance &amp; MIT License</a></li>
-          <li><a href="#accuracy">2. Accuracy, Advice &amp; Payments</a></li>
-          <li><a href="#backups">3. Backups &amp; Contacts Responsibility</a></li>
-          <li><a href="#third-party">4. Third-Party Services &amp; Acceptable Use</a></li>
-          <li><a href="#liability">5. Warranty, Liability &amp; Governing Law</a></li>
-        </ul>
-      </nav>
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+      <section class="card">
+        <h3>1. MIT License</h3>
+        <p style="margin-top: 8px;">Buxman (<code>pixel-reimburse</code>) is open-source software licensed under the MIT License. You may use, copy, modify, and distribute the software in accordance with the terms of the MIT License.</p>
+      </section>
 
-      <h2 id="acceptance">1. Acceptance &amp; MIT License</h2>
-      <p>
-        By downloading or using Buxman, you agree to these Terms of Service. Buxman's source code is licensed under the <strong>MIT License</strong> (available in the GitHub repository); these Terms govern your use of the distributed application and its integrations.
-      </p>
+      <section class="card">
+        <h3>2. Auto-Detection &amp; OCR Accuracy</h3>
+        <p style="margin-top: 8px;">Bank alert parsing, notification detection, and receipt OCR are automated helpers and may occasionally misread amounts, merchant names, or dates. You are responsible for reviewing all entries and generated PDF claims before submitting them.</p>
+      </section>
 
-      <h2 id="accuracy">2. Accuracy, Advice &amp; Payments</h2>
-      <ul>
-        <li><strong>Verify automated entries:</strong> Auto-detected bank SMS/notifications, receipt OCR, and voice entries can contain errors. You are responsible for reviewing all amounts, dates, and details before submitting any reimbursement claim.</li>
-        <li><strong>Not professional advice:</strong> Buxman is a personal utility tool and does not provide financial, tax, legal, or accounting advice.</li>
-        <li><strong>No payment processing:</strong> Buxman does not process payments. UPI QR codes hand off to third-party UPI apps installed on your device.</li>
-      </ul>
+      <section class="card">
+        <h3>3. No Financial or Tax Advice</h3>
+        <p style="margin-top: 8px;">Buxman is a personal organization and expense-tracking utility. Nothing in the app constitutes financial, accounting, legal, or tax advice.</p>
+      </section>
 
-      <h2 id="backups">3. Backups &amp; Contacts Responsibility</h2>
-      <p>
-        Because your data is stored locally on your device, you are responsible for maintaining backups (via JSON/CSV export or Google Drive backup). You are also responsible for ensuring you have the right to store and use any third-party contact details or UPI IDs you enter for bill splits.
-      </p>
+      <section class="card">
+        <h3>4. Backups &amp; Data Loss</h3>
+        <p style="margin-top: 8px;">Because your data is stored locally on your device, uninstalling the app or losing your device may result in permanent data loss unless you maintain your own backups (such as Google Drive backup or CSV/PDF exports).</p>
+      </section>
 
-      <h2 id="third-party">4. Third-Party Services &amp; Acceptable Use</h2>
-      <p>
-        Optional integrations (Google Drive, Spotify, OMDb, OpenStreetMap/Nominatim) are subject to their own terms. You agree not to misuse the app or attempt to bypass third-party API limits.
-      </p>
+      <section class="card">
+        <h3>5. Limitation of Liability</h3>
+        <p style="margin-top: 8px;">To the fullest extent permitted by law, the developer (Athish) provides Buxman "as is" without warranties of any kind and shall not be liable for any direct, indirect, incidental, or consequential damages arising from your use of the app.</p>
+      </section>
 
-      <h2 id="liability">5. Warranty, Liability &amp; Governing Law</h2>
-      <p>
-        Buxman is provided <strong>"AS IS"</strong> without warranties of any kind. To the maximum extent permitted by law, [DEVELOPER_NAME] shall not be liable for any indirect, incidental, or consequential damages, or loss of local data. We may update or discontinue features at any time.
-      </p>
-      <p>
-        These Terms are governed by the laws of <strong>India</strong>. Questions? Contact <a href="mailto:hathish113@gmail.com">hathish113@gmail.com</a>.
-      </p>
-    </article>
+      <section class="card">
+        <h3>6. Governing Law &amp; Contact</h3>
+        <p style="margin-top: 8px;">These terms are governed by the laws of India. For questions, contact Athish at <a href="mailto:hathish113@gmail.com" style="color: var(--accent);">hathish113@gmail.com</a>.</p>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>© <span id="year"></span> Athish</span>
+      <div>Buxman · MIT License · Built by Athish</div>
       <div class="footer-links">
         <a href="./index.html">Home</a>
-        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./terms.html">Terms</a>
+        <a href="https://github.com/Athish2503/pixel-reimburse" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="mailto:hathish113@gmail.com">hathish113@gmail.com</a>
       </div>
     </div>
   </footer>
-  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      const saved = localStorage.getItem('buxman-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const initial = saved || (prefersDark ? 'dark' : 'light');
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        if (toggle) toggle.textContent = theme === 'dark' ? 'Light' : 'Dark';
+      }
+      applyTheme(initial);
+      if (toggle) {
+        toggle.addEventListener('click', () => {
+          const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          localStorage.setItem('buxman-theme', next);
+          applyTheme(next);
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
