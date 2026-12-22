@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Buxman — From Bank Alert to Finished PDF Claim</title>
-  <meta name="description" content="Buxman is an Android personal finance and life utility app. Catch bank alerts, attach receipts, and export PDF reimbursement claims." />
-  <meta property="og:title" content="Buxman — From Bank Alert to Finished PDF Claim" />
-  <meta property="og:description" content="Catch bank alerts, attach receipts, split bills, and export PDF reimbursement claims on Android." />
+  <title>Buxman — One-Tap Expense Logging from Bank Alerts</title>
+  <meta name="description" content="Buxman detects bank alerts on Android, shows a one-tap overlay to log expenses instantly, and includes bill splits, trips, and PDF reimbursement claims." />
+  <meta property="og:title" content="Buxman — One-Tap Expense Logging from Bank Alerts" />
+  <meta property="og:description" content="Bank alert arrives, overlay pops up, one tap logs your expense. Plus bill splits, trips, and PDF reimbursement claims." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="./logo.png" />
   <link rel="icon" type="image/png" href="./logo.png" />
@@ -40,28 +40,38 @@
   <main id="main">
     <section class="container hero">
       <div>
-        <h1>From bank alert to finished PDF claim.</h1>
+        <h1>One-tap expense logging from every bank alert.</h1>
         <p class="hero-sub">
-          Buxman catches spend alerts on your phone, pairs them with receipt photos, and exports clean PDF reimbursement claims—without spreadsheets.
+          A bank message arrives, Buxman pops up an overlay over any app, and one tap logs the spend. Track daily money, split bills, or export PDF reimbursement claims.
         </p>
-        <div class="hero-cta">
+        <div class="hero-cta" style="align-items: center;">
           <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary">Download for Android</a>
           <a href="https://github.com/Athish2503/pixel-reimburse" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">View on GitHub</a>
+          <svg class="bux-mascot" width="44" height="44" viewBox="0 0 200 200" aria-hidden="true" title="Peek-a-boo Bux">
+            <circle cx="100" cy="100" r="88" fill="var(--accent-soft)"/>
+            <rect x="48" y="76" width="104" height="76" rx="22" fill="#FFFFFF" stroke="#D7D7E0" stroke-width="4"/>
+            <rect x="120" y="102" width="38" height="22" rx="10" fill="#5659E8"/>
+            <circle cx="132" cy="113" r="4" fill="#FFFFFF"/>
+            <circle cx="80" cy="102" r="6" fill="#14141B"/>
+            <circle cx="106" cy="102" r="6" fill="#14141B"/>
+            <ellipse cx="76" cy="76" rx="14" ry="10" fill="#FFFFFF" stroke="#D7D7E0" stroke-width="4"/>
+            <ellipse cx="114" cy="76" rx="14" ry="10" fill="#FFFFFF" stroke="#D7D7E0" stroke-width="4"/>
+          </svg>
         </div>
         <p class="hero-meta mono">Android APK · Local-first · MIT License</p>
       </div>
 
       <div class="ledger-shell" aria-label="Interactive expense to PDF claim preview">
-        <div class="ledger-tabs" role="tablist" aria-label="Claim stages">
+        <div class="ledger-tabs" role="tablist" aria-label="One-tap logging stages">
           <button class="ledger-tab" role="tab" aria-selected="true" data-stage="0" type="button">1. Bank alert</button>
-          <button class="ledger-tab" role="tab" aria-selected="false" data-stage="1" type="button">2. Logged entry</button>
-          <button class="ledger-tab" role="tab" aria-selected="false" data-stage="2" type="button">3. PDF claim</button>
+          <button class="ledger-tab" role="tab" aria-selected="false" data-stage="1" type="button">2. One-tap overlay</button>
+          <button class="ledger-tab" role="tab" aria-selected="false" data-stage="2" type="button">3. Logged</button>
         </div>
 
         <div class="ledger-stages">
           <div class="ledger-stage is-active" data-stage-panel="0">
             <div class="stage-head">
-              <span>01 · Bank alert caught</span>
+              <span>01 · Bank alert arrives</span>
               <span class="stage-badge">Meridian Bank</span>
             </div>
             <p class="sms-bubble">
@@ -71,13 +81,13 @@
 
           <div class="ledger-stage" data-stage-panel="1">
             <div class="stage-head">
-              <span>02 · Logged with receipt</span>
-              <span class="stage-badge settled">Claimable</span>
+              <span>02 · One-tap overlay</span>
+              <span class="stage-badge" style="background: var(--accent-soft); color: var(--accent);">Tap to log</span>
             </div>
             <div class="entry-row">
               <div>
                 <strong>Metro Cab</strong>
-                <div class="entry-meta">Travel · Receipt photo attached</div>
+                <div class="entry-meta">Detected over any app · 1 tap to save</div>
               </div>
               <span class="mono" style="font-weight: 600;">₹840.00</span>
             </div>
@@ -85,13 +95,13 @@
 
           <div class="ledger-stage" data-stage-panel="2">
             <div class="stage-head">
-              <span>03 · Exported PDF claim</span>
-              <span class="stage-badge settled">Ready to send</span>
+              <span>03 · Saved in ledger</span>
+              <span class="stage-badge settled">Claimable</span>
             </div>
             <div class="pdf-row">
               <div>
-                <strong>Claim #04 · March</strong>
-                <div class="entry-meta">Itemized table + receipt appendix + UPI QR</div>
+                <strong>Metro Cab · Travel</strong>
+                <div class="entry-meta">Ready to track, split, or export to PDF</div>
               </div>
               <svg class="dummy-qr" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="2" y="2" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -114,24 +124,24 @@
     <section class="section" id="story">
       <div class="container">
         <div class="section-head">
-          <h2>Three steps from spend to claim</h2>
-          <p>Built for mobile speed so you never lose a receipt at the end of the month.</p>
+          <h2>From bank alert to logged expense in one tap</h2>
+          <p>No opening the app, no typing amounts—just tap the overlay and move on.</p>
         </div>
         <div class="story-grid">
           <div class="card">
             <span class="step-num mono">01</span>
-            <h3>Catch the alert</h3>
-            <p>Buxman reads bank SMS and payment notifications on your phone and pops up a one-tap card to save the spend.</p>
+            <h3>Alert arrives</h3>
+            <p>Buxman detects bank SMS and payment notifications on your phone the moment you spend.</p>
           </div>
           <div class="card">
             <span class="step-num mono">02</span>
-            <h3>Attach the receipt</h3>
-            <p>Snap a photo or pick from your gallery. Buxman reads the total and vendor right on your device.</p>
+            <h3>One-tap overlay</h3>
+            <p>A quick card pops up over whatever app you're using. Tap once to log the amount and merchant.</p>
           </div>
           <div class="card">
             <span class="step-num mono">03</span>
-            <h3>Export the PDF</h3>
-            <p>Generate a clean reimbursement sheet with your itemized expenses, receipt pages, and a UPI payment QR.</p>
+            <h3>Track, split, or claim</h3>
+            <p>Keep it in your daily ledger, split it with friends, or export it later in a PDF reimbursement claim.</p>
           </div>
         </div>
       </div>
@@ -381,8 +391,8 @@
               <path d="M137 64 l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <div>
-              <h2 style="font-size: 26px; margin-bottom: 6px;">Ready to stop losing receipts?</h2>
-              <p style="color: var(--text-muted);">Download Buxman for Android and export your first PDF claim in minutes.</p>
+              <h2 style="font-size: 26px; margin-bottom: 6px;">Ready to log expenses in one tap?</h2>
+              <p style="color: var(--text-muted);">Download Buxman for Android and let bank alerts log themselves.</p>
             </div>
           </div>
           <a href="[APK_DOWNLOAD_URL]" class="btn btn-primary">Download for Android</a>
@@ -425,10 +435,11 @@
         });
       }
 
-      // Claim Ledger Assembler (tap + scroll)
+      // Claim Ledger Assembler (auto-cycle + tap + scroll)
       const stageTabs = document.querySelectorAll('[data-stage]');
       const stagePanels = document.querySelectorAll('[data-stage-panel]');
       let activeStage = 0;
+      let autoTimer = null;
 
       function setStage(idx) {
         activeStage = idx;
@@ -436,14 +447,29 @@
         stagePanels.forEach((p, i) => p.classList.toggle('is-active', i === idx));
       }
 
+      function stopAuto() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+      }
+
       stageTabs.forEach((tab, idx) => {
-        tab.addEventListener('click', () => setStage(idx));
+        tab.addEventListener('click', () => {
+          stopAuto();
+          setStage(idx);
+        });
       });
 
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!reducedMotion && window.innerWidth >= 900) {
+        autoTimer = setInterval(() => {
+          setStage((activeStage + 1) % 3);
+        }, 2800);
+
         window.addEventListener('scroll', () => {
           const y = window.scrollY;
+          if (y > 40) stopAuto();
           if (y < 140) setStage(0);
           else if (y < 300) setStage(1);
           else setStage(2);

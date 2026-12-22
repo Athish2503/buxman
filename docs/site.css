@@ -392,11 +392,13 @@ a {
   }
   .ledger-stage {
     opacity: 0.55;
+    transition: opacity 260ms ease, border-color 260ms ease, background-color 260ms ease, transform 260ms ease;
   }
   .ledger-stage.is-active {
     opacity: 1;
     border-color: var(--accent);
     background: var(--surface);
+    transform: translateY(-2px);
   }
 }
 
