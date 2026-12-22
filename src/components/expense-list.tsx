@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { format, isToday, isYesterday, isThisWeek } from 'date-fns';
+import { format, isToday, isYesterday, isSameMonth } from 'date-fns';
 import {
   Search,
   X,
@@ -16,7 +16,7 @@ import {
 import { Expense, ExpenseStatus } from '@/types/expense';
 import { categoryService, iconMap } from '@/lib/category-service';
 import { tripService } from '@/lib/trip-service';
-import { generateExpensesPDF } from '@/lib/pdf-generator';
+import { generateTransactionsPDF } from '@/lib/pdf-generator';
 import { exportCSV } from '@/lib/csv-exporter';
 import { settingsService } from '@/lib/settings';
 import { haptics } from '@/lib/haptics';
@@ -97,6 +97,7 @@ export function ExpenseList({
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportMode, setExportMode] = useState<'pdf' | 'csv'>('pdf');
 
   const categories = useMemo(() => categoryService.getAll(), []);
   const trips = useMemo(() => {
@@ -132,25 +133,28 @@ export function ExpenseList({
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [expenses, flowFilter, initialFilterType, filterCategory, filterStatus, filterTripId, filterDateRange, search]);
 
-  // Group by relative time period (Today, Yesterday, This Week, Earlier) with subtotals
+  const [visibleGroupCount, setVisibleGroupCount] = useState(12);
+
+  // Group current month by day, and past months by month, with subtotals
   const dayGroups = useMemo(() => {
+    const now = new Date();
     const map = new Map<string, { key: string; label: string; total: number; items: Expense[] }>();
     for (const exp of filtered) {
       const d = new Date(exp.date);
       let key: string;
       let label: string;
-      if (isToday(d)) {
-        key = 'today';
-        label = 'Today';
-      } else if (isYesterday(d)) {
-        key = 'yesterday';
-        label = 'Yesterday';
-      } else if (isThisWeek(d, { weekStartsOn: 1 })) {
-        key = 'this_week';
-        label = 'This Week';
+      if (isSameMonth(d, now)) {
+        key = format(d, 'yyyy-MM-dd');
+        if (isToday(d)) {
+          label = 'Today';
+        } else if (isYesterday(d)) {
+          label = 'Yesterday';
+        } else {
+          label = format(d, 'EEE, MMM d');
+        }
       } else {
-        key = 'earlier';
-        label = 'Earlier';
+        key = format(d, 'yyyy-MM');
+        label = format(d, 'MMMM yyyy');
       }
       const share = calculateUserShare(exp);
       const signed =
@@ -185,32 +189,34 @@ export function ExpenseList({
     [filtered, selected]
   );
 
-  const handleExportPDF = async (shareMessage = '') => {
-    const list = selected.size > 0 ? selectedList : filtered;
-    const settings = settingsService.get();
-    const summary = {
-      total: list.reduce((s, e) => s + e.amount, 0),
-      pending: list.filter((e) => e.status === 'pending').reduce((s, e) => s + e.amount, 0),
-      approved: list.filter((e) => e.status === 'approved').reduce((s, e) => s + e.amount, 0),
-      reimbursed: list.filter((e) => e.status === 'reimbursed').reduce((s, e) => s + e.amount, 0),
-      rejected: list.filter((e) => e.status === 'rejected').reduce((s, e) => s + e.amount, 0),
-      count: list.length,
-    };
-    await generateExpensesPDF(list, summary, {
+  const handleExportPDF = async (shareMessage = '', overrideList?: Expense[]) => {
+    const list = overrideList ?? (selected.size > 0 ? selectedList : filtered);
+    await generateTransactionsPDF(list, {
+      title: 'Buxman Transaction Statement',
       shareMessage,
-      billedTo: settings.billedTo,
-      billedFrom: settings.billedFrom,
     });
     rewardBurst();
-    toast.success('PDF report generated');
+    toast.success('Transaction PDF exported');
     setSelected(new Set());
   };
 
-  const handleExportCSV = () => {
-    const list = selected.size > 0 ? selectedList : filtered;
-    exportCSV(list);
-    toast.success('CSV exported');
-    setSelected(new Set());
+  const handleExportConfirm = async (message: string, range?: { fromDate: string; toDate: string }) => {
+    let list = selected.size > 0 ? selectedList : filtered;
+    if (range?.fromDate) {
+      const fromTs = new Date(range.fromDate).setHours(0, 0, 0, 0);
+      list = list.filter((e) => new Date(e.date).getTime() >= fromTs);
+    }
+    if (range?.toDate) {
+      const toTs = new Date(range.toDate).setHours(23, 59, 59, 999);
+      list = list.filter((e) => new Date(e.date).getTime() <= toTs);
+    }
+    if (exportMode === 'csv') {
+      exportCSV(list);
+      toast.success('CSV exported');
+      setSelected(new Set());
+      return;
+    }
+    await handleExportPDF(message, list);
   };
 
   const activeFilterCount =
@@ -367,7 +373,7 @@ export function ExpenseList({
         />
       ) : (
         <div className="space-y-5">
-          {dayGroups.map((group) => (
+          {dayGroups.slice(0, visibleGroupCount).map((group) => (
             <section key={group.key} className="space-y-2">
               <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-2 px-1 flex items-center justify-between">
                 <span className="type-label font-semibold text-muted-foreground">
@@ -425,6 +431,17 @@ export function ExpenseList({
               </div>
             </section>
           ))}
+          {dayGroups.length > visibleGroupCount && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleGroupCount((c) => c + 12)}
+                className="min-h-[44px] px-5 rounded-full border border-border bg-surface text-sm font-medium text-foreground hover:bg-muted/40 transition-colors"
+              >
+                Load more ({dayGroups.length - visibleGroupCount} more)
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -617,8 +634,8 @@ export function ExpenseList({
       <ExportDialog
         isOpen={exportDialogOpen}
         onClose={() => setExportDialogOpen(false)}
-        onConfirm={handleExportPDF}
-        title="Export Expenses"
+        onConfirm={handleExportConfirm}
+        title={exportMode === 'csv' ? 'Export CSV' : 'Export Expenses'}
         count={selected.size > 0 ? selected.size : filtered.length}
       />
 
@@ -627,7 +644,10 @@ export function ExpenseList({
         <div className="flex items-center justify-end gap-2 pt-2">
           <button
             type="button"
-            onClick={handleExportCSV}
+            onClick={() => {
+              setExportMode('csv');
+              setExportDialogOpen(true);
+            }}
             className="min-h-[44px] px-4 rounded-full bg-surface-2 type-label font-semibold text-muted-foreground flex items-center gap-1.5 active:scale-95 transition-transform"
           >
             <FileSpreadsheet className="h-4 w-4" />
@@ -635,7 +655,10 @@ export function ExpenseList({
           </button>
           <button
             type="button"
-            onClick={() => setExportDialogOpen(true)}
+            onClick={() => {
+              setExportMode('pdf');
+              setExportDialogOpen(true);
+            }}
             className="min-h-[44px] px-4 rounded-full bg-primary-container text-primary-on-container type-label font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
           >
             <FileText className="h-4 w-4" />

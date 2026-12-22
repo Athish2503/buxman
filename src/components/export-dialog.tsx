@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FileText, Download, Share2, X, MessageSquare, ArrowRight, Radio } from 'lucide-react';
+import { format, startOfMonth, endOfMonth, subMonths, subDays } from 'date-fns';
+import { FileText, Download, Share2, X, MessageSquare, ArrowRight, Radio, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -9,24 +10,50 @@ import { haptics } from '@/lib/haptics';
 import { ContactlessExchangeModal } from '@/components/nfc/ContactlessExchangeModal';
 import { NfcReportPayload } from '@/types/nfc';
 
+export interface ExportDateRange {
+  fromDate: string;
+  toDate: string;
+}
+
 interface ExportDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (message: string) => void;
+  onConfirm: (message: string, range?: ExportDateRange) => void;
   title: string;
   count: number;
 }
 
 export function ExportDialog({ isOpen, onClose, onConfirm, title, count }: ExportDialogProps) {
   const [message, setMessage] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isNfcOpen, setIsNfcOpen] = useState(false);
+
+  const applyPreset = (preset: 'this_month' | 'last_month' | 'last_30' | 'all') => {
+    haptics.selection();
+    const now = new Date();
+    if (preset === 'this_month') {
+      setFromDate(format(startOfMonth(now), 'yyyy-MM-dd'));
+      setToDate(format(endOfMonth(now), 'yyyy-MM-dd'));
+    } else if (preset === 'last_month') {
+      const prev = subMonths(now, 1);
+      setFromDate(format(startOfMonth(prev), 'yyyy-MM-dd'));
+      setToDate(format(endOfMonth(prev), 'yyyy-MM-dd'));
+    } else if (preset === 'last_30') {
+      setFromDate(format(subDays(now, 30), 'yyyy-MM-dd'));
+      setToDate(format(now, 'yyyy-MM-dd'));
+    } else {
+      setFromDate('');
+      setToDate('');
+    }
+  };
 
   const handleAction = async () => {
     setIsProcessing(true);
     haptics.medium();
     try {
-      await onConfirm(message);
+      await onConfirm(message, { fromDate, toDate });
     } finally {
       setIsProcessing(false);
       onClose();
@@ -48,6 +75,51 @@ export function ExportDialog({ isOpen, onClose, onConfirm, title, count }: Expor
           </div>
 
           <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="h-3 w-3" /> Date Range (Optional)
+              </Label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'this_month', label: 'This Month' },
+                  { id: 'last_month', label: 'Last Month' },
+                  { id: 'last_30', label: 'Last 30 Days' },
+                  { id: 'all', label: 'All Time' },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p.id as 'this_month' | 'last_month' | 'last_30' | 'all')}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted/40 border border-border/50 hover:bg-muted/70 transition-colors"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label htmlFor="export-from" className="text-[11px] text-muted-foreground">From</Label>
+                  <input
+                    id="export-from"
+                    type="date"
+                    value={fromDate}
+                    onChange={(e) => setFromDate(e.target.value)}
+                    className="w-full h-9 px-2.5 rounded-lg bg-muted/30 border border-border/40 text-xs"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="export-to" className="text-[11px] text-muted-foreground">To</Label>
+                  <input
+                    id="export-to"
+                    type="date"
+                    value={toDate}
+                    onChange={(e) => setToDate(e.target.value)}
+                    className="w-full h-9 px-2.5 rounded-lg bg-muted/30 border border-border/40 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
                 <MessageSquare className="h-3 w-3" /> Share Message (Optional)

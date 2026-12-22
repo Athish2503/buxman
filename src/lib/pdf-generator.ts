@@ -1019,3 +1019,82 @@ export const generateExpensesPDF = async (
 
   return { invoiceNo: claimNo, fileName };
 };
+
+
+export async function generateTransactionsPDF(
+  expenses: Expense[],
+  options?: { title?: string; subtitle?: string; shareMessage?: string }
+): Promise<void> {
+  const { default: jsPDF } = await import('jspdf');
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+  const M = 14;
+  let y = 18;
+
+  const title = options?.title || 'Transaction Statement';
+  const total = expenses.reduce((s, e) => s + (e.type === 'credit' ? -e.amount : e.amount), 0);
+
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(16);
+  pdf.setTextColor(20, 20, 27);
+  pdf.text(title, M, y);
+
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(9);
+  pdf.setTextColor(100, 100, 115);
+  pdf.text(
+    `${expenses.length} transactions · Net Total: INR ${total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    M,
+    y + 6
+  );
+  y += 14;
+
+  const drawHeader = () => {
+    pdf.setFillColor(245, 245, 248);
+    pdf.rect(M, y, pageW - M * 2, 7, 'F');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8);
+    pdf.setTextColor(82, 82, 96);
+    pdf.text('DATE', M + 2, y + 4.8);
+    pdf.text('MERCHANT', M + 28, y + 4.8);
+    pdf.text('CATEGORY', M + 96, y + 4.8);
+    pdf.text('AMOUNT', pageW - M - 2, y + 4.8, { align: 'right' });
+    y += 9;
+  };
+
+  drawHeader();
+
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(9);
+
+  for (const exp of expenses) {
+    if (y > pageH - 16) {
+      pdf.addPage();
+      y = 16;
+      drawHeader();
+    }
+    const d = new Date(exp.date);
+    const dateStr = isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
+    const vendor = (exp.vendor || 'Expense').slice(0, 32);
+    const cat = (exp.category || 'Other').slice(0, 18);
+    const sign = exp.type === 'credit' ? '+' : '';
+    const amtStr = `${sign}INR ${exp.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    pdf.setTextColor(82, 82, 96);
+    pdf.text(dateStr, M + 2, y + 4);
+    pdf.setTextColor(20, 20, 27);
+    pdf.text(vendor, M + 28, y + 4);
+    pdf.setTextColor(100, 100, 115);
+    pdf.text(cat, M + 96, y + 4);
+    pdf.setTextColor(20, 20, 27);
+    pdf.text(amtStr, pageW - M - 2, y + 4, { align: 'right' });
+
+    pdf.setDrawColor(232, 232, 238);
+    pdf.line(M, y + 6.5, pageW - M, y + 6.5);
+    y += 8;
+  }
+
+  const filename = `buxman-transactions-${new Date().toISOString().slice(0, 10)}.pdf`;
+  pdf.save(filename);
+}
